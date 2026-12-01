@@ -1,0 +1,91 @@
+import { COPY } from "./constants";
+
+export type PinoutErrorCode =
+  | "rate_limit"
+  | "duplicate"
+  | "link_spam"
+  | "banned"
+  | "nsfw"
+  | "too_large"
+  | "bad_type"
+  | "handle_taken"
+  | "bad_handle"
+  | "sprint_running"
+  | "not_signed_in"
+  | "not_onboarded"
+  | "bad_poll"
+  | "empty"
+  | "unknown";
+
+export class PinoutError extends Error {
+  code: PinoutErrorCode;
+  constructor(code: PinoutErrorCode, message?: string) {
+    super(message || messageFor(code));
+    this.code = code;
+  }
+}
+
+export function messageFor(code: PinoutErrorCode): string {
+  switch (code) {
+    case "rate_limit":
+      return COPY.rateLimit;
+    case "duplicate":
+      return COPY.duplicate;
+    case "link_spam":
+      return COPY.linkSpam;
+    case "banned":
+      return COPY.banned;
+    case "nsfw":
+      return COPY.nsfw;
+    case "too_large":
+      return COPY.tooLarge;
+    case "bad_type":
+      return COPY.badType;
+    case "handle_taken":
+      return "That name's already soldered to someone else.";
+    case "bad_handle":
+      return "2 to 24 characters. Letters, numbers, dots, dashes, underscores.";
+    case "sprint_running":
+      return "A sprint is already running in here.";
+    case "bad_poll":
+      return 'Format: /poll "Question" "Option A" "Option B"';
+    case "empty":
+      return "Nothing to send.";
+    case "not_signed_in":
+      return "Sign in first.";
+    case "not_onboarded":
+      return "Finish setting up your pin first.";
+    default:
+      return "Something shorted out. Try again.";
+  }
+}
+
+const KNOWN: PinoutErrorCode[] = [
+  "rate_limit",
+  "duplicate",
+  "link_spam",
+  "banned",
+  "nsfw",
+  "too_large",
+  "bad_type",
+  "sprint_running",
+  "not_signed_in",
+  "not_onboarded",
+  "bad_poll",
+  "empty",
+];
+
+/** Map a raw Supabase/Postgres error into a PinoutError. */
+export function toPinoutError(err: unknown): PinoutError {
+  if (err instanceof PinoutError) return err;
+  const msg =
+    typeof err === "object" && err && "message" in err
+      ? String((err as { message: unknown }).message)
+      : String(err);
+  const code = KNOWN.find((c) => msg.includes(c));
+  if (code) return new PinoutError(code);
+  if (msg.includes("profiles_handle_lower") || msg.includes("duplicate key"))
+    return new PinoutError("handle_taken");
+  if (msg.includes("handle_format")) return new PinoutError("bad_handle");
+  return new PinoutError("unknown");
+}

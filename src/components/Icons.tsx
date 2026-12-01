@@ -1,0 +1,203 @@
+import type { SVGProps } from "react";
+
+// Hand-drawn 16px icons, 1.5px strokes, square-ish terminals to match the PCB look.
+type P = SVGProps<SVGSVGElement> & { size?: number };
+
+function Base({ size = 16, children, ...rest }: P) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...rest}
+    >
+      {children}
+    </svg>
+  );
+}
+
+/* Hardware stamps */
+export const BoltIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M9 1.75 3.75 9h4l-1 5.25L12.25 7h-4l.75-5.25Z" />
+  </Base>
+);
+export const BugIcon = (p: P) => (
+  <Base {...p}>
+    <rect x="5" y="5.5" width="6" height="8" rx="3" />
+    <path d="M6.25 5.5a1.75 1.75 0 0 1 3.5 0M8 8v5.5M5 8.5H2.5M11 8.5h2.5M5 11.5l-2 1M11 11.5l2 1M5.25 6.5 3.5 5M10.75 6.5 12.5 5" />
+  </Base>
+);
+export const BulbIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M5.75 11.25h4.5M6.25 13.75h3.5M8 1.75a4.25 4.25 0 0 0-2.5 7.7c.5.4.75.9.75 1.55v.25h3.5V11c0-.65.25-1.15.75-1.55A4.25 4.25 0 0 0 8 1.75Z" />
+  </Base>
+);
+export const FireIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M8 14.25c2.6 0 4.5-1.8 4.5-4.4 0-2.9-2.4-4.3-3.1-7.1-1.5 1.1-2.2 2.7-2.1 4.3-.8-.4-1.3-1.2-1.4-2.1-1.4 1.2-2.4 2.9-2.4 4.9 0 2.6 1.9 4.4 4.5 4.4Z" />
+    <path d="M8 14.25c-1.1 0-1.9-.8-1.9-1.9 0-1.1.9-1.7 1.4-2.8.9.6 2.4 1.5 2.4 2.8 0 1.1-.8 1.9-1.9 1.9Z" />
+  </Base>
+);
+export const CheckIcon = (p: P) => (
+  <Base {...p}>
+    <rect x="1.75" y="1.75" width="12.5" height="12.5" rx="2.5" />
+    <path d="m4.75 8.25 2.25 2.25 4.25-4.75" />
+  </Base>
+);
+
+/* UI */
+export const ReplyIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M6 4.5 2.75 7.75 6 11" />
+    <path d="M2.75 7.75H10a3.25 3.25 0 0 1 3.25 3.25v1.25" />
+  </Base>
+);
+export const StampIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M5.5 9.5h5l1.5 2.25H4L5.5 9.5ZM6.25 9.5 6 6.25a2 2 0 1 1 4 0L9.75 9.5M3.5 14.25h9" />
+  </Base>
+);
+export const TrashIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M2.75 4.25h10.5M6.25 4.25V2.75h3.5v1.5M4.25 4.25l.6 9h6.3l.6-9" />
+  </Base>
+);
+export const BanIcon = (p: P) => (
+  <Base {...p}>
+    <circle cx="8" cy="8" r="5.75" />
+    <path d="m3.9 3.9 8.2 8.2" />
+  </Base>
+);
+export const PaperclipIcon = (p: P) => (
+  <Base {...p}>
+    <path d="m13 7.25-5.4 5.4a3.25 3.25 0 0 1-4.6-4.6l5.6-5.6a2.1 2.1 0 0 1 3 3l-5.5 5.5a1 1 0 0 1-1.4-1.4l5-5" />
+  </Base>
+);
+export const SoundOnIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M2.25 6h2.5l3.5-3v10l-3.5-3h-2.5V6ZM10.75 5.5a3.5 3.5 0 0 1 0 5M12.75 3.75a6 6 0 0 1 0 8.5" />
+  </Base>
+);
+export const SoundOffIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M2.25 6h2.5l3.5-3v10l-3.5-3h-2.5V6ZM10.5 6l3.5 4M14 6l-3.5 4" />
+  </Base>
+);
+export const MenuIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />
+  </Base>
+);
+export const UsersIcon = (p: P) => (
+  <Base {...p}>
+    <circle cx="6" cy="5.5" r="2.5" />
+    <path d="M1.75 13.25c.4-2.3 2.1-3.75 4.25-3.75s3.85 1.45 4.25 3.75M10.5 3.25a2.5 2.5 0 0 1 0 4.75M12 9.75c1.2.5 2 1.75 2.25 3.5" />
+  </Base>
+);
+export const CloseIcon = (p: P) => (
+  <Base {...p}>
+    <path d="m4 4 8 8M12 4l-8 8" />
+  </Base>
+);
+export const DownloadIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M8 2.25v8M4.75 7 8 10.25 11.25 7M2.75 13.75h10.5" />
+  </Base>
+);
+export const CopyIcon = (p: P) => (
+  <Base {...p}>
+    <rect x="5.25" y="5.25" width="8.5" height="8.5" rx="1.5" />
+    <path d="M10.75 5.25V3.75a1.5 1.5 0 0 0-1.5-1.5h-5.5a1.5 1.5 0 0 0-1.5 1.5v5.5a1.5 1.5 0 0 0 1.5 1.5h1.5" />
+  </Base>
+);
+export const GearIcon = (p: P) => (
+  <Base {...p}>
+    <circle cx="8" cy="8" r="2.25" />
+    <path d="M8 1.75v1.5M8 12.75v1.5M14.25 8h-1.5M3.25 8h-1.5M12.4 3.6l-1.05 1.05M4.65 11.35 3.6 12.4M12.4 12.4l-1.05-1.05M4.65 4.65 3.6 3.6" />
+  </Base>
+);
+export const ArrowRightIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M2.75 8h10.5M9.25 4l4 4-4 4" />
+  </Base>
+);
+export const LinkIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M6.75 9.25a2.75 2.75 0 0 0 3.9 0l2.1-2.1a2.75 2.75 0 0 0-3.9-3.9l-.6.6M9.25 6.75a2.75 2.75 0 0 0-3.9 0l-2.1 2.1a2.75 2.75 0 0 0 3.9 3.9l.6-.6" />
+  </Base>
+);
+export const FileIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M9.25 1.75H4.25a1.5 1.5 0 0 0-1.5 1.5v9.5a1.5 1.5 0 0 0 1.5 1.5h7.5a1.5 1.5 0 0 0 1.5-1.5V5.75l-4-4Z" />
+    <path d="M9.25 1.75v4h4" />
+  </Base>
+);
+
+/* Socials: simplified monochrome marks */
+export const GitHubIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M6 13.5c-3 .9-3-1.5-4.25-1.75M10 14.25v-2.1c0-.6.05-.85-.3-1.2 1.65-.2 3.3-.8 3.3-3.6a2.8 2.8 0 0 0-.75-1.95 2.6 2.6 0 0 0-.05-1.95s-.6-.2-2 .75a6.9 6.9 0 0 0-3.6 0c-1.4-.95-2-.75-2-.75a2.6 2.6 0 0 0-.05 1.95A2.8 2.8 0 0 0 3.8 7.35c0 2.8 1.65 3.4 3.3 3.6-.35.35-.35.7-.3 1.2v2.1" />
+  </Base>
+);
+export const XIcon = (p: P) => (
+  <Base {...p}>
+    <path d="m2.5 2.5 8 11h3l-8-11h-3ZM13.25 2.5 8.9 7.3M2.75 13.5l4.35-4.8" />
+  </Base>
+);
+export const ThreadsIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M11.4 7.4c-.3-2-1.6-3-3.4-3-2.2 0-3.6 1.6-3.6 3.6S5.8 11.6 8 11.6c1.7 0 2.9-.9 2.9-2.4 0-1.5-1.2-2.2-2.7-2.2-1.4 0-2.3.7-2.3 1.7s.8 1.5 1.8 1.5c1.6 0 2.6-1.3 2.6-3.9" />
+    <path d="M13.5 8c0 3.5-2.2 5.75-5.5 5.75S2.5 11.5 2.5 8 4.7 2.25 8 2.25c2.4 0 4.1 1.1 4.9 3.1" />
+  </Base>
+);
+export const InstagramIcon = (p: P) => (
+  <Base {...p}>
+    <rect x="2.25" y="2.25" width="11.5" height="11.5" rx="3.25" />
+    <circle cx="8" cy="8" r="2.6" />
+    <circle cx="11.4" cy="4.6" r=".4" fill="currentColor" />
+  </Base>
+);
+export const YouTubeIcon = (p: P) => (
+  <Base {...p}>
+    <rect x="1.75" y="3.5" width="12.5" height="9" rx="2.5" />
+    <path d="M6.75 6v4l3.5-2-3.5-2Z" />
+  </Base>
+);
+export const GlobeIcon = (p: P) => (
+  <Base {...p}>
+    <circle cx="8" cy="8" r="6" />
+    <path d="M2 8h12M8 2c1.6 1.7 2.4 3.7 2.4 6S9.6 12.3 8 14C6.4 12.3 5.6 10.3 5.6 8S6.4 3.7 8 2Z" />
+  </Base>
+);
+export const GoogleIcon = ({ size = 16 }: { size?: number }) => (
+  <svg viewBox="0 0 18 18" width={size} height={size} aria-hidden="true">
+    <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62Z" />
+    <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18Z" />
+    <path fill="#FBBC05" d="M3.97 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33Z" />
+    <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58Z" />
+  </svg>
+);
+
+export const SOCIAL_ICONS = {
+  github: GitHubIcon,
+  x: XIcon,
+  threads: ThreadsIcon,
+  instagram: InstagramIcon,
+  youtube: YouTubeIcon,
+  site: GlobeIcon,
+} as const;
+
+export const STAMP_ICONS = {
+  hype: BoltIcon,
+  relatable: BugIcon,
+  smart: BulbIcon,
+  cooking: FireIcon,
+  shipped: CheckIcon,
+} as const;

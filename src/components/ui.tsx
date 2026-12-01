@@ -1,0 +1,213 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from "react";
+import { CloseIcon } from "./Icons";
+import type { Profile } from "@/lib/types";
+
+/* ---------------------------------------------------------------------------
+   FlipButton: default label slides up and out, micro-copy slides up from below.
+   `flipped` forces the second face (used for click-confirm states like Copied!).
+   `hover={false}` disables the hover flip so the second face only shows on demand.
+   ------------------------------------------------------------------------- */
+export function FlipButton({
+  label,
+  hoverLabel,
+  variant = "primary",
+  size = "md",
+  flipped,
+  hover = true,
+  className = "",
+  icon,
+  ...rest
+}: {
+  label: ReactNode;
+  hoverLabel: ReactNode;
+  variant?: "primary" | "ghost";
+  size?: "sm" | "md" | "lg";
+  flipped?: boolean;
+  hover?: boolean;
+  icon?: ReactNode;
+} & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      {...rest}
+      data-flipped={flipped ? "true" : undefined}
+      data-hover={hover ? undefined : "false"}
+      className={`flip flip-${variant} ${size !== "md" ? `flip-${size}` : ""} ${className}`}
+    >
+      <span className="flip-track">
+        <span>
+          {icon}
+          {label}
+        </span>
+        <span aria-hidden="true">{hoverLabel}</span>
+      </span>
+    </button>
+  );
+}
+
+export function Flag({ code, size = 14 }: { code: string | null | undefined; size?: number }) {
+  if (!code) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`/flags/${code}.svg`}
+      alt={code}
+      title={code}
+      width={Math.round(size * 1.5)}
+      height={size}
+      className="inline-block flex-none rounded-[2px]"
+      style={{ width: size * 1.5, height: size, boxShadow: "0 0 0 1px var(--line)" }}
+      loading="lazy"
+    />
+  );
+}
+
+export function Avatar({ profile, size = 28 }: { profile: Pick<Profile, "handle" | "avatar_url" | "pin"> | null | undefined; size?: number }) {
+  const initial = (profile?.handle || "?").slice(0, 1).toUpperCase();
+  if (profile?.avatar_url) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={profile.avatar_url}
+        alt=""
+        width={size}
+        height={size}
+        className="flex-none rounded-full object-cover"
+        style={{ width: size, height: size, boxShadow: "0 0 0 1px var(--line)" }}
+        referrerPolicy="no-referrer"
+      />
+    );
+  }
+  // pad-style fallback avatar: a solder pad with the initial
+  return (
+    <span
+      className="mono flex flex-none items-center justify-center rounded-full font-semibold"
+      style={{
+        width: size,
+        height: size,
+        fontSize: size * 0.42,
+        background: "var(--ink)",
+        color: "var(--bg)",
+        boxShadow: `inset 0 0 0 ${Math.max(2, size * 0.09)}px var(--ink), inset 0 0 0 ${Math.max(3, size * 0.14)}px var(--ink-3)`,
+      }}
+      aria-hidden="true"
+    >
+      {initial}
+    </span>
+  );
+}
+
+export function Modal({
+  open,
+  onClose,
+  children,
+  width,
+  label,
+}: {
+  open: boolean;
+  onClose?: () => void;
+  children: ReactNode;
+  width?: number;
+  label?: string;
+}) {
+  useEffect(() => {
+    if (!open || !onClose) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <>
+      <div className="scrim" onClick={onClose} />
+      <div className="modal" role="dialog" aria-modal="true" aria-label={label} style={width ? { width: `min(${width}px, calc(100vw - 24px))` } : undefined}>
+        {onClose && (
+          <button className="icon-btn absolute right-3 top-3" onClick={onClose} aria-label="Close">
+            <CloseIcon />
+          </button>
+        )}
+        {children}
+      </div>
+    </>
+  );
+}
+
+/* Toasts */
+const ToastCtx = createContext<(msg: string) => void>(() => {});
+export const useToast = () => useContext(ToastCtx);
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const timer = useRef<number | null>(null);
+  const show = useCallback((m: string) => {
+    setMsg(m);
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setMsg(null), 3200);
+  }, []);
+  return (
+    <ToastCtx.Provider value={show}>
+      {children}
+      {msg && (
+        <div className="toast" role="status">
+          {msg}
+        </div>
+      )}
+    </ToastCtx.Provider>
+  );
+}
+
+/* Physical toggle */
+export function Switch({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+}) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} className="switch" onClick={() => onChange(!checked)} />
+  );
+}
+
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: { id: T; label: string }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="inline-flex rounded-md border p-0.5" style={{ borderColor: "var(--line)", background: "var(--surface-2)" }}>
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          onClick={() => onChange(o.id)}
+          className="mono rounded-[5px] px-2 py-0.5 text-[10.5px] tracking-wider transition-colors"
+          style={
+            value === o.id
+              ? { background: "var(--surface)", color: "var(--ink)", boxShadow: "var(--shadow)" }
+              : { color: "var(--ink-3)" }
+          }
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}

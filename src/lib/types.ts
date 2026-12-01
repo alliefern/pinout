@@ -1,0 +1,162 @@
+export type Stamp = "hype" | "relatable" | "smart" | "cooking" | "shipped";
+export type MessageKind = "text" | "ship" | "prompt" | "poll";
+export type CardTheme =
+  | "paper"
+  | "pcb"
+  | "1990s"
+  | "2000s"
+  | "rainbow"
+  | "progress"
+  | "trans"
+  | "bi"
+  | "lesbian"
+  | "pan"
+  | "nonbinary"
+  | "ace"
+  | "queer";
+
+export type Socials = Partial<
+  Record<"github" | "x" | "threads" | "instagram" | "youtube" | "site", string>
+>;
+
+export interface Profile {
+  id: string;
+  pin: number;
+  handle: string | null;
+  country: string | null;
+  timezone: string | null;
+  avatar_url: string | null;
+  status: string;
+  wiring_note: string | null;
+  wiring_note_at: string | null;
+  stack_tags: string[];
+  socials: Socials;
+  card_theme: CardTheme;
+  is_admin: boolean;
+  banned_at: string | null;
+  last_seen_at: string | null;
+  created_at: string;
+}
+
+export interface Room {
+  id: string;
+  slug: string;
+  description: string;
+  position: number;
+}
+
+export interface Attachment {
+  id: string;
+  url: string;
+  name: string;
+  mime: string;
+  size: number;
+}
+
+export interface PollData {
+  question: string;
+  options: string[];
+}
+
+export interface Message {
+  id: string;
+  room_id: string;
+  user_id: string;
+  kind: MessageKind;
+  body: string;
+  data: Partial<PollData> & Record<string, unknown>;
+  reply_to: string | null;
+  attachment: Attachment | null;
+  deleted_at: string | null;
+  created_at: string;
+}
+
+export interface Reaction {
+  message_id: string;
+  user_id: string;
+  stamp: Stamp;
+}
+
+export interface PollVote {
+  message_id: string;
+  user_id: string;
+  option_index: number;
+}
+
+export interface Sprint {
+  id: string;
+  room_id: string;
+  created_by: string;
+  minutes: number;
+  ends_at: string;
+  created_at: string;
+  participants: string[];
+}
+
+export interface Idea {
+  id: string;
+  kind: "room" | "feature";
+  title: string;
+  pitch: string;
+  user_id: string;
+  status: "open" | "shipped";
+  votes: number;
+  created_at: string;
+}
+
+export interface Sponsor {
+  id: string;
+  name: string;
+  url: string;
+  description: string;
+  icon_url: string | null;
+  active: boolean;
+  impressions: number;
+  clicks: number;
+}
+
+export interface SponsorInquiry {
+  id: string;
+  tool_name: string;
+  url: string;
+  pitch: string;
+  email: string;
+  status: "new" | "approved" | "declined";
+  created_at: string;
+}
+
+export interface ProfileStats {
+  ships: number;
+  focus_minutes: number;
+  prompts_copied: number;
+  top_stamp: { stamp: Stamp; count: number } | null;
+  home_room: string | null;
+}
+
+export interface LinkPreview {
+  url: string;
+  title: string | null;
+  description: string | null;
+  domain: string;
+}
+
+/** Live presence, one entry per connected user (last tab wins). */
+export interface PresenceState {
+  user_id: string;
+  room_id: string | null;
+  idle: boolean;
+}
+
+/** Ephemeral events broadcast over realtime. Never written to the database. */
+export type BroadcastEvent =
+  | { type: "typing"; user_id: string; room_id: string }
+  | { type: "enter"; user_id: string; room_id: string }
+  | { type: "leave"; user_id: string; room_id: string };
+
+export type ChangeEvent =
+  | { table: "messages"; row: Message }
+  | { table: "reactions"; row: Reaction; deleted?: boolean }
+  | { table: "poll_votes"; row: PollVote; deleted?: boolean }
+  | { table: "sprints"; row: Sprint }
+  | { table: "profiles"; row: Profile }
+  | { table: "ideas"; row: Idea };

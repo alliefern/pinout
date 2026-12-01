@@ -1,0 +1,103 @@
+import type {
+  Attachment,
+  BroadcastEvent,
+  ChangeEvent,
+  Idea,
+  LinkPreview,
+  Message,
+  MessageKind,
+  PollData,
+  PollVote,
+  PresenceState,
+  Profile,
+  ProfileStats,
+  Reaction,
+  Room,
+  Sponsor,
+  SponsorInquiry,
+  Sprint,
+  Stamp,
+} from "../types";
+
+export interface PostInput {
+  roomId: string;
+  kind: MessageKind;
+  body: string;
+  data?: PollData;
+  replyTo?: string | null;
+  attachmentId?: string | null;
+}
+
+export interface RealtimeHandlers {
+  onPresence: (states: PresenceState[]) => void;
+  onBroadcast: (event: BroadcastEvent) => void;
+  onChange: (event: ChangeEvent) => void;
+}
+
+export interface RealtimeConnection {
+  track: (state: PresenceState) => void;
+  send: (event: BroadcastEvent) => void;
+  close: () => void;
+}
+
+export interface Backend {
+  mode: "supabase" | "demo";
+
+  // auth
+  getUserId(): Promise<string | null>;
+  signIn(provider: "google" | "github"): Promise<void>;
+  signOut(): Promise<void>;
+
+  // profiles
+  getMyProfile(): Promise<Profile | null>;
+  updateMyProfile(patch: Partial<Profile>): Promise<Profile>;
+  listProfiles(): Promise<Profile[]>;
+  getProfileByHandle(handle: string): Promise<Profile | null>;
+  uploadAvatar(file: File): Promise<string>;
+
+  // rooms + messages
+  listRooms(): Promise<Room[]>;
+  listMessages(roomId: string, limit?: number): Promise<Message[]>;
+  postMessage(input: PostInput): Promise<Message>;
+  uploadAttachment(file: File): Promise<Attachment>;
+  listShips(userId: string, limit?: number): Promise<Message[]>;
+
+  // reactions, polls, prompt copies
+  listReactions(messageIds: string[]): Promise<Reaction[]>;
+  toggleReaction(messageId: string, stamp: Stamp, on: boolean): Promise<void>;
+  listPollVotes(messageIds: string[]): Promise<PollVote[]>;
+  votePoll(messageId: string, optionIndex: number | null): Promise<void>;
+  recordPromptCopy(messageId: string): Promise<void>;
+
+  // sprints
+  getActiveSprint(roomId: string): Promise<Sprint | null>;
+  startSprint(roomId: string, minutes: number): Promise<Sprint>;
+  joinSprint(sprintId: string): Promise<void>;
+
+  // vote box
+  listIdeas(): Promise<Idea[]>;
+  myIdeaVotes(): Promise<string[]>;
+  createIdea(kind: Idea["kind"], title: string, pitch: string): Promise<Idea>;
+  toggleIdeaVote(ideaId: string, on: boolean): Promise<void>;
+
+  // sponsors
+  listSponsors(): Promise<Sponsor[]>;
+  trackSponsor(id: string, event: "impression" | "click"): void;
+  createSponsorInquiry(input: Omit<SponsorInquiry, "id" | "status" | "created_at">): Promise<void>;
+
+  // admin
+  adminDeleteMessage(id: string): Promise<void>;
+  adminBanUser(userId: string, ban: boolean): Promise<void>;
+  adminListInquiries(): Promise<SponsorInquiry[]>;
+  adminApproveInquiry(id: string): Promise<void>;
+  adminSetIdeaStatus(id: string, status: Idea["status"]): Promise<void>;
+  adminListSponsors(): Promise<Sponsor[]>;
+  adminSetSponsorActive(id: string, active: boolean): Promise<void>;
+
+  // stats + previews
+  getProfileStats(userId: string, since: Date | null): Promise<ProfileStats>;
+  getLinkPreview(url: string): Promise<LinkPreview | null>;
+
+  // realtime
+  connect(userId: string, handlers: RealtimeHandlers): RealtimeConnection;
+}

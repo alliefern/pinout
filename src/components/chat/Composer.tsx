@@ -1,0 +1,196 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { COPY, MAX_FILE_BYTES } from "@/lib/constants";
+import type { Attachment, Message, Profile } from "@/lib/types";
+import { CloseIcon, FileIcon, PaperclipIcon } from "../Icons";
+import { FlipButton } from "../ui";
+
+const HINTS = [
+  { cmd: "/ship", desc: "post a shipped card" },
+  { cmd: "/prompt", desc: "copyable prompt card" },
+  { cmd: '/poll "Q" "A" "B"', desc: "dip-switch poll" },
+  { cmd: "/sprint 25", desc: "shared focus timer" },
+];
+
+export function Composer({
+  disabled,
+  replyTo,
+  replyAuthor,
+  onCancelReply,
+  onSend,
+  onUpload,
+  onTyping,
+}: {
+  disabled?: boolean;
+  replyTo: Message | null;
+  replyAuthor: Profile | undefined;
+  onCancelReply: () => void;
+  onSend: (text: string, attachment: Attachment | null) => Promise<boolean>;
+  onUpload: (file: File) => Promise<Attachment | null>;
+  onTyping: () => void;
+}) {
+  const [text, setText] = useState("");
+  const [att, setAtt] = useState<Attachment | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [drag, setDrag] = useState(false);
+  const ta = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (replyTo) ta.current?.focus();
+  }, [replyTo]);
+
+  // auto-grow
+  useEffect(() => {
+    const el = ta.current;
+    if (!el) return;
+    el.style.height = "0px";
+    el.style.height = Math.min(160, el.scrollHeight) + "px";
+  }, [text]);
+
+  const pick = async (f: File) => {
+    setUploading(true);
+    const a = await onUpload(f);
+    setUploading(false);
+    if (a) setAtt(a);
+  };
+
+  const submit = async () => {
+    if (disabled || uploading) return;
+    if (!text.trim() && !att) return;
+    const ok = await onSend(text, att);
+    if (ok) {
+      setText("");
+      setAtt(null);
+    }
+  };
+
+  const showHints = text.startsWith("/") && !text.includes(" ");
+  const hints = HINTS.filter((h) => h.cmd.startsWith(text.split(" ")[0]));
+
+  return (
+    <div
+      className="relative px-3 pb-3 sm:px-4 sm:pb-4"
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDrag(true);
+      }}
+      onDragLeave={() => setDrag(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDrag(false);
+        const f = e.dataTransfer.files?.[0];
+        if (f) void pick(f);
+      }}
+    >
+      {showHints && hints.length > 0 && (
+        <div className="panel absolute bottom-full left-4 right-4 mb-1 overflow-hidden p-1 sm:right-auto sm:w-[320px]">
+          {hints.map((h) => (
+            <button
+              key={h.cmd}
+              type="button"
+              className="flex w-full items-baseline justify-between gap-3 rounded-md px-2.5 py-1.5 text-left hover:bg-[var(--surface-2)]"
+              onClick={() => {
+                setText(h.cmd.split(" ")[0] + " ");
+                ta.current?.focus();
+              }}
+            >
+              <span className="mono text-[12px]">{h.cmd}</span>
+              <span className="text-[11.5px] text-ink-3">{h.desc}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div
+        className="panel overflow-hidden transition-colors"
+        style={drag ? { borderColor: "var(--ink-2)", background: "var(--surface-2)" } : undefined}
+      >
+        {replyTo && (
+          <div className="flex items-center gap-2 border-b px-3 py-1.5 text-[12px] text-ink-3" style={{ borderColor: "var(--line)" }}>
+            <span className="mono">↳</span>
+            <span className="truncate">
+              <span className="font-medium text-ink-2">{replyAuthor?.handle}</span> {replyTo.body || "attachment"}
+            </span>
+            <button className="icon-btn ml-auto h-6 w-6" onClick={onCancelReply} aria-label="Cancel reply">
+              <CloseIcon size={12} />
+            </button>
+          </div>
+        )}
+        {(att || uploading) && (
+          <div className="flex items-center gap-2 border-b px-3 py-1.5" style={{ borderColor: "var(--line)" }}>
+            {uploading ? (
+              <span className="mono text-[11px] text-ink-3">scanning file...</span>
+            ) : att ? (
+              <>
+                {att.mime.startsWith("image/") ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={att.url} alt="" className="h-9 w-9 rounded object-cover" style={{ boxShadow: "0 0 0 1px var(--line)" }} />
+                ) : (
+                  <FileIcon />
+                )}
+                <span className="mono truncate text-[11.5px]">{att.name}</span>
+                <button className="icon-btn ml-auto h-6 w-6" onClick={() => setAtt(null)} aria-label="Remove file">
+                  <CloseIcon size={12} />
+                </button>
+              </>
+            ) : null}
+          </div>
+        )}
+        <div className="flex items-end gap-2 p-2">
+          <textarea
+            ref={ta}
+            rows={1}
+            value={text}
+            disabled={disabled}
+            onChange={(e) => {
+              setText(e.target.value);
+              if (e.target.value) onTyping();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                void submit();
+              }
+              if (e.key === "Escape" && replyTo) onCancelReply();
+            }}
+            placeholder={COPY.placeholder}
+            className="max-h-40 min-h-[34px] flex-1 resize-none bg-transparent px-1.5 py-[7px] text-[14px] leading-[1.45] outline-none placeholder:text-ink-3"
+            aria-label="Message"
+            maxLength={2000}
+          />
+          <input
+            ref={fileRef}
+            type="file"
+            hidden
+            accept="image/png,image/jpeg,image/gif,image/webp,application/json,.json,text/markdown,.md,application/pdf"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) void pick(f);
+            }}
+          />
+          <FlipButton
+            variant="ghost"
+            className="hidden sm:inline-flex"
+            label="Attach"
+            hoverLabel="Drop a file"
+            onClick={() => fileRef.current?.click()}
+            disabled={disabled || uploading}
+            title={`Max ${MAX_FILE_BYTES / 1024 / 1024}MB`}
+          />
+          <button
+            type="button"
+            className="icon-btn h-[34px] w-[34px] sm:hidden"
+            onClick={() => fileRef.current?.click()}
+            aria-label="Attach file"
+          >
+            <PaperclipIcon />
+          </button>
+          <FlipButton label="Send" hoverLabel="Transmit" onClick={submit} disabled={disabled || uploading || (!text.trim() && !att)} />
+        </div>
+      </div>
+    </div>
+  );
+}

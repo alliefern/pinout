@@ -1,0 +1,751 @@
+"use client";
+
+// Local demo backend: runs entirely in the browser (localStorage + BroadcastChannel)
+// so the preview works before Supabase is connected. Same interface as the real one.
+
+import { preflight } from "../commands";
+import { ALLOWED_FILES, MAX_FILE_BYTES } from "../constants";
+import { PinoutError } from "../errors";
+import type {
+  BroadcastEvent,
+  ChangeEvent,
+  Idea,
+  Message,
+  PollVote,
+  PresenceState,
+  Profile,
+  Reaction,
+  Room,
+  Sponsor,
+  SponsorInquiry,
+  Sprint,
+} from "../types";
+import type { Backend, RealtimeConnection } from "./types";
+
+const KEY = "pinout-demo-db-v1";
+const UID_KEY = "pinout-demo-uid";
+const CHANNEL = "pinout-demo";
+
+interface DB {
+  pinSeq: number;
+  profiles: Record<string, Profile>;
+  rooms: Room[];
+  messages: Message[];
+  reactions: Reaction[];
+  poll_votes: PollVote[];
+  prompt_copies: { message_id: string; user_id: string; created_at: string }[];
+  sprints: Omit<Sprint, "participants">[];
+  sprint_participants: { sprint_id: string; user_id: string }[];
+  ideas: Idea[];
+  idea_votes: { idea_id: string; user_id: string }[];
+  sponsors: Sponsor[];
+  inquiries: SponsorInquiry[];
+}
+
+const id = () => crypto.randomUUID();
+const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+
+function botProfile(p: Partial<Profile> & { id: string; pin: number; handle: string }): Profile {
+  return {
+    country: null,
+    timezone: null,
+    avatar_url: null,
+    status: "building",
+    wiring_note: null,
+    wiring_note_at: null,
+    stack_tags: [],
+    socials: {},
+    card_theme: "paper",
+    is_admin: false,
+    banned_at: null,
+    last_seen_at: ago(3),
+    created_at: ago(60 * 24 * 9),
+    ...p,
+  };
+}
+
+const ROOMS: Room[] = [
+  ["lobby", "Plug in, say hi, drop what you're wiring up today."],
+  ["vibe-coding", "Claude, Cursor, Windsurf, and praying the build passes."],
+  ["image-and-video", "Prompts, workflows, LoRAs, and fighting with weird hands."],
+  ["agents-and-auto", "Scrapers, cron jobs, and bots doing the boring stuff."],
+  ["ship-it", "Drop your live links. Hype only, no unsolicited critiques."],
+  ["rubber-duck", "Short-circuited on a bug? Talk it out here until it clicks."],
+  ["lounge", "Unplugged chat. Pets, snacks, desk setups, and touching grass."],
+].map(([slug, description], i) => ({ id: `room-${slug}`, slug, description, position: i + 1 }));
+
+const BOTS = [
+  botProfile({
+    id: "bot-mara",
+    pin: 1,
+    handle: "mara.builds",
+    country: "PT",
+    timezone: "Europe/Lisbon",
+    status: "shipping",
+    stack_tags: ["Claude", "Next.js"],
+    wiring_note: "onboarding emails that don't read like a robot wrote them",
+    wiring_note_at: ago(90),
+    card_theme: "trans",
+    socials: { github: "https://github.com", site: "https://example.com" },
+  }),
+  botProfile({
+    id: "bot-devon",
+    pin: 2,
+    handle: "devon_ships",
+    country: "US",
+    timezone: "America/Chicago",
+    status: "debugging",
+    stack_tags: ["Cursor", "Supabase"],
+    wiring_note: "auth redirect loop, day two",
+    wiring_note_at: ago(200),
+    card_theme: "1990s",
+    socials: { x: "https://x.com" },
+  }),
+  botProfile({
+    id: "bot-kofi",
+    pin: 3,
+    handle: "kofi",
+    country: "GH",
+    timezone: "Africa/Accra",
+    status: "prompting",
+    stack_tags: ["ComfyUI", "Python"],
+    card_theme: "2000s",
+    socials: { instagram: "https://instagram.com", youtube: "https://youtube.com" },
+  }),
+  botProfile({
+    id: "bot-lin",
+    pin: 4,
+    handle: "lin.zhao",
+    country: "SG",
+    timezone: "Asia/Singapore",
+    status: "in the zone",
+    stack_tags: ["n8n"],
+    card_theme: "progress",
+  }),
+  botProfile({
+    id: "bot-ren",
+    pin: 5,
+    handle: "ren",
+    country: "JP",
+    timezone: "Asia/Tokyo",
+    status: "sleeping zzz",
+    stack_tags: ["Figma"],
+    card_theme: "pcb",
+    last_seen_at: ago(400),
+  }),
+];
+
+/** Bots that look "online" in demo mode so the LEDs and roster have something to show. */
+const BOT_PRESENCE: PresenceState[] = [
+  { user_id: "bot-mara", room_id: "room-lobby", idle: false },
+  { user_id: "bot-devon", room_id: "room-rubber-duck", idle: false },
+  { user_id: "bot-kofi", room_id: "room-image-and-video", idle: false },
+  { user_id: "bot-lin", room_id: "room-lobby", idle: true },
+];
+
+function seed(): DB {
+  const m = (room: string, user: string, minAgo: number, body: string, extra: Partial<Message> = {}): Message => ({
+    id: id(),
+    room_id: `room-${room}`,
+    user_id: user,
+    kind: "text",
+    body,
+    data: {},
+    reply_to: null,
+    attachment: null,
+    deleted_at: null,
+    created_at: ago(minAgo),
+    ...extra,
+  });
+  const ship = m("ship-it", "bot-mara", 50, "waitlist page is live https://vercel.com", { kind: "ship" });
+  const prompt = m(
+    "vibe-coding",
+    "bot-kofi",
+    35,
+    "You are a senior reviewer. Read this diff and list only the bugs that would break prod. No style notes. No praise.",
+    { kind: "prompt" },
+  );
+  const q = m("vibe-coding", "bot-devon", 30, "Cursor or Claude Code for a fresh Next.js repo?");
+  const reply = m("vibe-coding", "bot-lin", 28, "Claude Code for the scaffold, Cursor for the fiddly UI stuff after.", {
+    reply_to: q.id,
+  });
+  const poll = m("lobby", "bot-lin", 20, "Best time to ship?", {
+    kind: "poll",
+    data: { question: "Best time to ship?", options: ["Friday 5pm, live dangerously", "Tuesday morning", "Whenever it builds"] },
+  });
+  const messages = [
+    m("lobby", "bot-mara", 70, "morning board. coffee #2 and a very angry stripe webhook"),
+    m("lobby", "bot-kofi", 64, "hands are finally rendering with five fingers. small wins"),
+    poll,
+    ship,
+    q,
+    reply,
+    prompt,
+    m("rubber-duck", "bot-devon", 15, "why does my session vanish after the oauth redirect. it was fine yesterday"),
+    m("rubber-duck", "bot-devon", 14, "oh. cookie domain. never mind. thanks duck"),
+  ];
+  return {
+    pinSeq: BOTS.length,
+    profiles: Object.fromEntries(BOTS.map((b) => [b.id, b])),
+    rooms: ROOMS,
+    messages,
+    reactions: [
+      { message_id: ship.id, user_id: "bot-devon", stamp: "hype" },
+      { message_id: ship.id, user_id: "bot-kofi", stamp: "hype" },
+      { message_id: ship.id, user_id: "bot-lin", stamp: "shipped" },
+      { message_id: prompt.id, user_id: "bot-mara", stamp: "smart" },
+      { message_id: q.id, user_id: "bot-kofi", stamp: "relatable" },
+    ],
+    poll_votes: [
+      { message_id: poll.id, user_id: "bot-mara", option_index: 2 },
+      { message_id: poll.id, user_id: "bot-kofi", option_index: 2 },
+      { message_id: poll.id, user_id: "bot-devon", option_index: 0 },
+    ],
+    prompt_copies: [],
+    sprints: [],
+    sprint_participants: [],
+    ideas: [
+      {
+        id: id(),
+        kind: "room",
+        title: "#voice-agents",
+        pitch: "Realtime voice bots, latency fights, phone trees.",
+        user_id: "bot-kofi",
+        status: "open",
+        votes: 2,
+        created_at: ago(300),
+      },
+      {
+        id: id(),
+        kind: "feature",
+        title: "Code blocks with syntax color",
+        pitch: "Paste a snippet and have it look like code.",
+        user_id: "bot-devon",
+        status: "open",
+        votes: 1,
+        created_at: ago(120),
+      },
+    ],
+    idea_votes: [],
+    sponsors: [
+      {
+        id: "sp-cursor",
+        name: "Cursor",
+        url: "https://cursor.com",
+        description: "The AI code editor built for shipping fast.",
+        icon_url: null,
+        active: true,
+        impressions: 0,
+        clicks: 0,
+      },
+      {
+        id: "sp-apify",
+        name: "Apify",
+        url: "https://apify.com",
+        description: "Scrape any site and feed clean data straight to your agents.",
+        icon_url: null,
+        active: true,
+        impressions: 0,
+        clicks: 0,
+      },
+    ],
+    inquiries: [],
+  };
+}
+
+function load(): DB {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return JSON.parse(raw) as DB;
+  } catch {}
+  const db = seed();
+  save(db);
+  return db;
+}
+
+function save(db: DB) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(db));
+  } catch {
+    // storage full: drop the oldest half of messages and retry once
+    db.messages = db.messages.slice(Math.floor(db.messages.length / 2));
+    try {
+      localStorage.setItem(KEY, JSON.stringify(db));
+    } catch {}
+  }
+}
+
+function uid(): string | null {
+  try {
+    return localStorage.getItem(UID_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function requireUid() {
+  const u = uid();
+  if (!u) throw new PinoutError("not_signed_in");
+  return u;
+}
+
+// ---- cross-tab change feed ------------------------------------------------
+type Wire =
+  | { kind: "change"; event: ChangeEvent }
+  | { kind: "broadcast"; event: BroadcastEvent }
+  | { kind: "presence"; tab: string; state: PresenceState; at: number }
+  | { kind: "presence-leave"; tab: string };
+
+const listeners = new Set<(w: Wire) => void>();
+let bc: BroadcastChannel | null = null;
+function wire() {
+  if (!bc && typeof BroadcastChannel !== "undefined") {
+    bc = new BroadcastChannel(CHANNEL);
+    bc.onmessage = (e) => listeners.forEach((l) => l(e.data as Wire));
+  }
+  return bc;
+}
+function emit(event: ChangeEvent) {
+  const w: Wire = { kind: "change", event };
+  listeners.forEach((l) => l(w)); // this tab
+  wire()?.postMessage(w); // other tabs
+}
+
+function sprintWithParticipants(db: DB, s: Omit<Sprint, "participants">): Sprint {
+  return {
+    ...s,
+    participants: db.sprint_participants.filter((p) => p.sprint_id === s.id).map((p) => p.user_id),
+  };
+}
+
+function fileToDataUrl(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+async function demoUpload(file: File) {
+  if (file.size > MAX_FILE_BYTES) throw new PinoutError("too_large");
+  const ok = ALLOWED_FILES[file.type] || file.name.toLowerCase().endsWith(".md");
+  if (!ok) throw new PinoutError("bad_type");
+  // Mock NSFW scanner: any image with "nsfw" in the filename is blocked.
+  if (file.type.startsWith("image/") && /nsfw/i.test(file.name)) throw new PinoutError("nsfw");
+  const url = file.size < 1_500_000 ? await fileToDataUrl(file) : URL.createObjectURL(file);
+  return { id: id(), url, name: file.name, mime: file.type || "text/markdown", size: file.size };
+}
+
+export const demoBackend: Backend = {
+  mode: "demo",
+
+  async getUserId() {
+    const u = uid();
+    return u && load().profiles[u] ? u : null;
+  },
+  async signIn() {
+    const db = load();
+    let u = uid();
+    if (!u || !db.profiles[u]) {
+      u = `demo-${id()}`;
+      db.pinSeq += 1;
+      db.profiles[u] = botProfile({
+        id: u,
+        pin: db.pinSeq,
+        handle: null as unknown as string,
+        is_admin: true, // the demo visitor can try the admin tools
+        last_seen_at: new Date().toISOString(),
+        created_at: new Date().toISOString(),
+      });
+      db.profiles[u].handle = null;
+      save(db);
+      localStorage.setItem(UID_KEY, u);
+    }
+    window.location.href = "/chat";
+  },
+  async signOut() {
+    localStorage.removeItem(UID_KEY);
+  },
+
+  async getMyProfile() {
+    const u = uid();
+    return u ? load().profiles[u] ?? null : null;
+  },
+  async updateMyProfile(patch) {
+    const u = requireUid();
+    const db = load();
+    if (patch.handle !== undefined && patch.handle !== null) {
+      if (!/^[A-Za-z0-9_.-]{2,24}$/.test(patch.handle)) throw new PinoutError("bad_handle");
+      const taken = Object.values(db.profiles).some(
+        (p) => p.id !== u && p.handle?.toLowerCase() === patch.handle!.toLowerCase(),
+      );
+      if (taken) throw new PinoutError("handle_taken");
+    }
+    const { id: _i, pin: _p, is_admin: _a, banned_at: _b, created_at: _c, ...safe } = patch;
+    db.profiles[u] = { ...db.profiles[u], ...safe };
+    save(db);
+    emit({ table: "profiles", row: db.profiles[u] });
+    return db.profiles[u];
+  },
+  async listProfiles() {
+    return Object.values(load().profiles).filter((p) => p.handle);
+  },
+  async getProfileByHandle(handle) {
+    return Object.values(load().profiles).find((p) => p.handle?.toLowerCase() === handle.toLowerCase()) ?? null;
+  },
+  async uploadAvatar(file) {
+    if (!file.type.startsWith("image/")) throw new PinoutError("bad_type");
+    if (file.size > 2 * 1024 * 1024) throw new PinoutError("too_large", "Avatars max out at 2MB.");
+    return (await demoUpload(file)).url;
+  },
+
+  async listRooms() {
+    return load().rooms;
+  },
+  async listMessages(roomId, limit = 80) {
+    return load()
+      .messages.filter((m) => m.room_id === roomId)
+      .slice(-limit);
+  },
+  async postMessage(input) {
+    const u = requireUid();
+    const db = load();
+    const me = db.profiles[u];
+    if (!me?.handle) throw new PinoutError("not_onboarded");
+    if (me.banned_at) throw new PinoutError("banned");
+    const body = input.body.trim();
+    const recent = db.messages
+      .filter((m) => m.user_id === u)
+      .slice(-20)
+      .map((m) => ({ body: m.body, at: new Date(m.created_at).getTime() }));
+    const blocked = preflight(body, recent);
+    if (blocked) throw new PinoutError(blocked);
+    if (!body && !input.attachmentId && input.kind !== "poll") throw new PinoutError("empty");
+    const att = input.attachmentId ? pendingAttachments.get(input.attachmentId) ?? null : null;
+    const msg: Message = {
+      id: id(),
+      room_id: input.roomId,
+      user_id: u,
+      kind: input.kind,
+      body,
+      data: (input.data as Message["data"]) ?? {},
+      reply_to: input.replyTo ?? null,
+      attachment: att,
+      deleted_at: null,
+      created_at: new Date().toISOString(),
+    };
+    db.messages.push(msg);
+    db.profiles[u].last_seen_at = msg.created_at;
+    save(db);
+    emit({ table: "messages", row: msg });
+    return msg;
+  },
+  async uploadAttachment(file) {
+    const a = await demoUpload(file);
+    pendingAttachments.set(a.id, a);
+    return a;
+  },
+  async listShips(userId, limit = 12) {
+    return load()
+      .messages.filter((m) => m.user_id === userId && m.kind === "ship" && !m.deleted_at)
+      .slice(-limit)
+      .reverse();
+  },
+
+  async listReactions(ids) {
+    const set = new Set(ids);
+    return load().reactions.filter((r) => set.has(r.message_id));
+  },
+  async toggleReaction(messageId, stamp, on) {
+    const u = requireUid();
+    const db = load();
+    const row: Reaction = { message_id: messageId, user_id: u, stamp };
+    db.reactions = db.reactions.filter((r) => !(r.message_id === messageId && r.user_id === u && r.stamp === stamp));
+    if (on) db.reactions.push(row);
+    save(db);
+    emit({ table: "reactions", row, deleted: !on });
+  },
+  async listPollVotes(ids) {
+    const set = new Set(ids);
+    return load().poll_votes.filter((v) => set.has(v.message_id));
+  },
+  async votePoll(messageId, optionIndex) {
+    const u = requireUid();
+    const db = load();
+    db.poll_votes = db.poll_votes.filter((v) => !(v.message_id === messageId && v.user_id === u));
+    const row: PollVote = { message_id: messageId, user_id: u, option_index: optionIndex ?? 0 };
+    if (optionIndex !== null) db.poll_votes.push(row);
+    save(db);
+    emit({ table: "poll_votes", row, deleted: optionIndex === null });
+  },
+  async recordPromptCopy(messageId) {
+    const u = uid();
+    if (!u) return;
+    const db = load();
+    const msg = db.messages.find((m) => m.id === messageId);
+    if (!msg || msg.user_id === u || msg.kind !== "prompt") return;
+    if (db.prompt_copies.some((c) => c.message_id === messageId && c.user_id === u)) return;
+    db.prompt_copies.push({ message_id: messageId, user_id: u, created_at: new Date().toISOString() });
+    save(db);
+  },
+
+  async getActiveSprint(roomId) {
+    const db = load();
+    const s = db.sprints.find((x) => x.room_id === roomId && new Date(x.ends_at).getTime() > Date.now());
+    return s ? sprintWithParticipants(db, s) : null;
+  },
+  async startSprint(roomId, minutes) {
+    const u = requireUid();
+    const db = load();
+    if (db.sprints.some((x) => x.room_id === roomId && new Date(x.ends_at).getTime() > Date.now()))
+      throw new PinoutError("sprint_running");
+    const s = {
+      id: id(),
+      room_id: roomId,
+      created_by: u,
+      minutes,
+      ends_at: new Date(Date.now() + minutes * 60_000).toISOString(),
+      created_at: new Date().toISOString(),
+    };
+    db.sprints.push(s);
+    db.sprint_participants.push({ sprint_id: s.id, user_id: u });
+    save(db);
+    const full = sprintWithParticipants(db, s);
+    emit({ table: "sprints", row: full });
+    return full;
+  },
+  async joinSprint(sprintId) {
+    const u = requireUid();
+    const db = load();
+    const s = db.sprints.find((x) => x.id === sprintId);
+    if (!s) return;
+    if (!db.sprint_participants.some((p) => p.sprint_id === sprintId && p.user_id === u))
+      db.sprint_participants.push({ sprint_id: sprintId, user_id: u });
+    save(db);
+    emit({ table: "sprints", row: sprintWithParticipants(db, s) });
+  },
+
+  async listIdeas() {
+    return [...load().ideas].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+  async myIdeaVotes() {
+    const u = uid();
+    return load()
+      .idea_votes.filter((v) => v.user_id === u)
+      .map((v) => v.idea_id);
+  },
+  async createIdea(kind, title, pitch) {
+    const u = requireUid();
+    const db = load();
+    const idea: Idea = {
+      id: id(),
+      kind,
+      title: title.slice(0, 60),
+      pitch: pitch.slice(0, 120),
+      user_id: u,
+      status: "open",
+      votes: 0,
+      created_at: new Date().toISOString(),
+    };
+    db.ideas.push(idea);
+    save(db);
+    emit({ table: "ideas", row: idea });
+    return idea;
+  },
+  async toggleIdeaVote(ideaId, on) {
+    const u = requireUid();
+    const db = load();
+    db.idea_votes = db.idea_votes.filter((v) => !(v.idea_id === ideaId && v.user_id === u));
+    if (on) db.idea_votes.push({ idea_id: ideaId, user_id: u });
+    const idea = db.ideas.find((i) => i.id === ideaId);
+    if (idea) {
+      idea.votes = Math.max(0, idea.votes + (on ? 1 : -1));
+      emit({ table: "ideas", row: idea });
+    }
+    save(db);
+  },
+
+  async listSponsors() {
+    return load().sponsors.filter((s) => s.active);
+  },
+  trackSponsor(sid, event) {
+    const db = load();
+    const s = db.sponsors.find((x) => x.id === sid);
+    if (!s) return;
+    if (event === "impression") s.impressions += 1;
+    else s.clicks += 1;
+    save(db);
+  },
+  async createSponsorInquiry(input) {
+    const db = load();
+    db.inquiries.unshift({ ...input, id: id(), status: "new", created_at: new Date().toISOString() });
+    save(db);
+  },
+
+  async adminDeleteMessage(mid) {
+    const db = load();
+    const m = db.messages.find((x) => x.id === mid);
+    if (!m) return;
+    Object.assign(m, { deleted_at: new Date().toISOString(), body: "", attachment: null, data: {} });
+    save(db);
+    emit({ table: "messages", row: m });
+  },
+  async adminBanUser(userId, ban) {
+    const db = load();
+    const p = db.profiles[userId];
+    if (!p) return;
+    p.banned_at = ban ? new Date().toISOString() : null;
+    save(db);
+    emit({ table: "profiles", row: p });
+  },
+  async adminListInquiries() {
+    return load().inquiries;
+  },
+  async adminApproveInquiry(iid) {
+    const db = load();
+    const q = db.inquiries.find((x) => x.id === iid);
+    if (!q) return;
+    q.status = "approved";
+    db.sponsors.push({
+      id: id(),
+      name: q.tool_name,
+      url: q.url,
+      description: q.pitch.slice(0, 65),
+      icon_url: null,
+      active: true,
+      impressions: 0,
+      clicks: 0,
+    });
+    save(db);
+  },
+  async adminSetIdeaStatus(iid, status) {
+    const db = load();
+    const idea = db.ideas.find((x) => x.id === iid);
+    if (!idea) return;
+    idea.status = status;
+    save(db);
+    emit({ table: "ideas", row: idea });
+  },
+  async adminListSponsors() {
+    return load().sponsors;
+  },
+  async adminSetSponsorActive(sid, active) {
+    const db = load();
+    const s = db.sponsors.find((x) => x.id === sid);
+    if (s) s.active = active;
+    save(db);
+  },
+
+  async getProfileStats(userId, since) {
+    const db = load();
+    const t = since ? since.getTime() : -Infinity;
+    const after = (iso: string) => new Date(iso).getTime() >= t;
+    const mine = db.messages.filter((m) => m.user_id === userId);
+    const mineIds = new Set(mine.map((m) => m.id));
+    const stampCounts = new Map<string, number>();
+    db.reactions
+      .filter((r) => mineIds.has(r.message_id))
+      .filter((r) => after(db.messages.find((m) => m.id === r.message_id)!.created_at))
+      .forEach((r) => stampCounts.set(r.stamp, (stampCounts.get(r.stamp) || 0) + 1));
+    const top = [...stampCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+    const roomCounts = new Map<string, number>();
+    mine.filter((m) => after(m.created_at)).forEach((m) => roomCounts.set(m.room_id, (roomCounts.get(m.room_id) || 0) + 1));
+    const home = [...roomCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+    const focus = db.sprints
+      .filter((s) => new Date(s.ends_at).getTime() <= Date.now() && after(s.ends_at))
+      .filter((s) => db.sprint_participants.some((p) => p.sprint_id === s.id && p.user_id === userId))
+      .reduce((a, s) => a + s.minutes, 0);
+    return {
+      ships: mine.filter((m) => m.kind === "ship" && !m.deleted_at && after(m.created_at)).length,
+      focus_minutes: focus,
+      prompts_copied: db.prompt_copies.filter((c) => mineIds.has(c.message_id) && c.user_id !== userId && after(c.created_at))
+        .length,
+      top_stamp: top ? { stamp: top[0] as Reaction["stamp"], count: top[1] } : null,
+      home_room: home ? db.rooms.find((r) => r.id === home[0])?.slug ?? null : null,
+    };
+  },
+  async getLinkPreview(url) {
+    try {
+      const res = await fetch(`/api/unfurl?url=${encodeURIComponent(url)}`);
+      if (res.ok) return await res.json();
+    } catch {}
+    try {
+      return { url, title: null, description: null, domain: new URL(url).hostname.replace(/^www\./, "") };
+    } catch {
+      return null;
+    }
+  },
+
+  connect(userId, h): RealtimeConnection {
+    const tab = id();
+    const tabs = new Map<string, { state: PresenceState; at: number }>();
+    let mine: PresenceState | null = null;
+    const ch = wire();
+
+    const publish = () => {
+      const now = Date.now();
+      for (const [k, v] of tabs) if (now - v.at > 12_000) tabs.delete(k);
+      const byUser = new Map<string, PresenceState>();
+      BOT_PRESENCE.forEach((b) => byUser.set(b.user_id, b));
+      for (const v of tabs.values()) byUser.set(v.state.user_id, v.state);
+      if (mine) byUser.set(userId, mine);
+      h.onPresence([...byUser.values()]);
+    };
+
+    const onWire = (w: Wire) => {
+      if (w.kind === "change") h.onChange(w.event);
+      else if (w.kind === "broadcast") h.onBroadcast(w.event);
+      else if (w.kind === "presence") {
+        if (w.tab !== tab) {
+          tabs.set(w.tab, { state: w.state, at: w.at });
+          publish();
+        }
+      } else if (w.kind === "presence-leave") {
+        tabs.delete(w.tab);
+        publish();
+      }
+    };
+    listeners.add(onWire);
+
+    const beat = () => {
+      if (mine) ch?.postMessage({ kind: "presence", tab, state: mine, at: Date.now() } satisfies Wire);
+      publish();
+    };
+    const heartbeat = window.setInterval(beat, 4000);
+
+    // Occasional bot typing so room LEDs pulse in the demo.
+    const botTyping = window.setInterval(() => {
+      const b = BOT_PRESENCE.filter((p) => !p.idle)[Math.floor(Math.random() * 3)];
+      if (b?.room_id) h.onBroadcast({ type: "typing", user_id: b.user_id, room_id: b.room_id });
+    }, 9000);
+
+    const leave = () => ch?.postMessage({ kind: "presence-leave", tab } satisfies Wire);
+    window.addEventListener("pagehide", leave);
+
+    return {
+      track(state) {
+        mine = state;
+        beat();
+      },
+      send(event) {
+        ch?.postMessage({ kind: "broadcast", event } satisfies Wire);
+      },
+      close() {
+        leave();
+        listeners.delete(onWire);
+        window.clearInterval(heartbeat);
+        window.clearInterval(botTyping);
+        window.removeEventListener("pagehide", leave);
+      },
+    };
+  },
+};
+
+const pendingAttachments = new Map<string, Message["attachment"] & object>();
+
+/** Reset the local demo board (used by the tiny reset link in demo mode). */
+export function resetDemo() {
+  localStorage.removeItem(KEY);
+  localStorage.removeItem(UID_KEY);
+}

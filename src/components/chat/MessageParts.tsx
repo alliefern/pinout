@@ -1,0 +1,307 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { backend } from "@/lib/backend";
+import { extractUrls, linkify } from "@/lib/commands";
+import { STAMPS } from "@/lib/constants";
+import { exportElementToPng } from "@/lib/exportPng";
+import { playClick } from "@/lib/sound";
+import type { Attachment, LinkPreview, Message, PollVote, Profile, Reaction, Stamp } from "@/lib/types";
+import { ShipShareCard } from "../cards";
+import { FileIcon, STAMP_ICONS } from "../Icons";
+import { FlipButton, useToast } from "../ui";
+
+/* ---------------- text with links ---------------- */
+export function RichText({ text }: { text: string }) {
+  return (
+    <>
+      {linkify(text).map((seg, i) =>
+        seg.href ? (
+          <a key={i} href={seg.href} target="_blank" rel="noopener noreferrer nofollow ugc" className="underline decoration-[var(--line-strong)] underline-offset-2 hover:decoration-[var(--ink)]">
+            {seg.text}
+          </a>
+        ) : (
+          <span key={i}>{seg.text}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+/* ---------------- spec-sheet link cards ---------------- */
+const previewCache = new Map<string, Promise<LinkPreview | null>>();
+function usePreview(url: string) {
+  const [p, setP] = useState<LinkPreview | null>(null);
+  useEffect(() => {
+    let alive = true;
+    if (!previewCache.has(url)) previewCache.set(url, backend.getLinkPreview(url).catch(() => null));
+    previewCache.get(url)!.then((v) => alive && setP(v));
+    return () => {
+      alive = false;
+    };
+  }, [url]);
+  return p;
+}
+
+function SpecCard({ url }: { url: string }) {
+  const p = usePreview(url);
+  if (!p) return null;
+  return (
+    <a className="spec" href={url} target="_blank" rel="noopener noreferrer nofollow ugc">
+      <div className="truncate font-semibold">{p.title || p.domain}</div>
+      <div className="flex items-center gap-1.5 text-[10.5px] text-ink-3">
+        <span className="inline-block h-[5px] w-[5px] rounded-full" style={{ background: "var(--ink-3)" }} />
+        {p.domain}
+      </div>
+      {p.description && <div className="truncate text-ink-2">{p.description}</div>}
+    </a>
+  );
+}
+
+export function LinkCards({ text }: { text: string }) {
+  const urls = useMemo(() => extractUrls(text).slice(0, 2), [text]);
+  return (
+    <>
+      {urls.map((u) => (
+        <SpecCard key={u} url={u} />
+      ))}
+    </>
+  );
+}
+
+/* ---------------- attachments ---------------- */
+export function AttachmentView({ a }: { a: Attachment }) {
+  if (a.mime.startsWith("image/")) {
+    return (
+      <a href={a.url} target="_blank" rel="noopener noreferrer" className="mt-1.5 block w-fit">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={a.url}
+          alt={a.name}
+          className="max-h-[280px] max-w-[min(420px,100%)] rounded-lg object-contain"
+          style={{ boxShadow: "0 0 0 1px var(--line)" }}
+          loading="lazy"
+        />
+      </a>
+    );
+  }
+  return (
+    <a
+      href={a.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      download={a.name}
+      className="mono mt-1.5 inline-flex max-w-full items-center gap-2 rounded-md border px-2.5 py-1.5 text-[11.5px]"
+      style={{ borderColor: "var(--line)", background: "var(--surface)" }}
+    >
+      <FileIcon size={14} />
+      <span className="truncate">{a.name}</span>
+      <span className="text-ink-3">{(a.size / 1024).toFixed(0)} KB</span>
+    </a>
+  );
+}
+
+/* ---------------- hardware stamp reactions ---------------- */
+export function StampRow({
+  reactions,
+  meId,
+  onToggle,
+}: {
+  reactions: Reaction[];
+  meId: string;
+  onToggle: (s: Stamp, on: boolean) => void;
+}) {
+  const counts = STAMPS.map((s) => ({
+    ...s,
+    n: reactions.filter((r) => r.stamp === s.id).length,
+    mine: reactions.some((r) => r.stamp === s.id && r.user_id === meId),
+  })).filter((s) => s.n > 0);
+  if (!counts.length) return null;
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-1">
+      {counts.map((s) => {
+        const Icon = STAMP_ICONS[s.id];
+        return (
+          <button
+            key={s.id}
+            type="button"
+            className="stamp-chip"
+            data-mine={s.mine}
+            data-tip={s.label}
+            aria-label={`${s.label} ${s.n}`}
+            onClick={() => onToggle(s.id, !s.mine)}
+          >
+            <Icon size={13} />
+            {s.n}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function StampPicker({ onPick, mine }: { onPick: (s: Stamp) => void; mine: Set<Stamp> }) {
+  return (
+    <>
+      {STAMPS.map((s) => {
+        const Icon = STAMP_ICONS[s.id];
+        return (
+          <button
+            key={s.id}
+            type="button"
+            data-tip={s.label}
+            aria-label={s.label}
+            onClick={() => onPick(s.id)}
+            style={mine.has(s.id) ? { color: "var(--copper)" } : undefined}
+          >
+            <Icon size={14} />
+          </button>
+        );
+      })}
+    </>
+  );
+}
+
+/* ---------------- /ship ---------------- */
+export function ShipBody({
+  message,
+  author,
+  reactions,
+  isMine,
+}: {
+  message: Message;
+  author: Profile | undefined;
+  reactions: Reaction[];
+  isMine: boolean;
+}) {
+  const fresh = Date.now() - new Date(message.created_at).getTime() < 8000;
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const sparks = useMemo(
+    () =>
+      Array.from({ length: 9 }, (_, i) => {
+        const a = (i / 9) * Math.PI * 2;
+        return { dx: `${Math.cos(a) * 46}px`, dy: `${Math.sin(a) * 30}px`, delay: `${i * 18}ms` };
+      }),
+    [],
+  );
+  return (
+    <div className="ship" data-fresh={fresh}>
+      <span className="ship-stamp">SHIPPED</span>
+      {fresh &&
+        sparks.map((s, i) => (
+          <span key={i} className="spark" style={{ ["--dx" as string]: s.dx, ["--dy" as string]: s.dy, animationDelay: s.delay }} />
+        ))}
+      <div className="pr-24 text-[14px] leading-snug">
+        {message.body ? <RichText text={message.body} /> : <span className="text-ink-3">Shipped.</span>}
+      </div>
+      {message.attachment && <AttachmentView a={message.attachment} />}
+      <LinkCards text={message.body} />
+      {isMine && author && (
+        <div className="mt-3 flex justify-end">
+          <FlipButton
+            size="sm"
+            variant="ghost"
+            label="Share Card"
+            hoverLabel="Export PNG"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await exportElementToPng(
+                  <ShipShareCard message={message} profile={author} reactions={reactions} />,
+                  `pinout-ship-${message.id.slice(0, 8)}.png`,
+                  { width: 1200, height: 675, pixelRatio: 2, theme: "paper" },
+                );
+              } catch {
+                toast("Export failed. Try again.");
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- /prompt ---------------- */
+export function PromptBody({ message, isMine }: { message: Message; isMine: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(message.body);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = message.body;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    setCopied(true);
+    if (!isMine) void backend.recordPromptCopy(message.id);
+    window.setTimeout(() => setCopied(false), 1600);
+  };
+  return (
+    <div className="prompt-card">
+      <pre>{message.body}</pre>
+      <div className="flex justify-end border-t px-2 py-1.5" style={{ borderColor: "var(--line)" }}>
+        <FlipButton size="sm" variant="ghost" label="Copy" hoverLabel="Copied!" hover={false} flipped={copied} onClick={copy} />
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- /poll: dip switches ---------------- */
+export function PollBody({
+  message,
+  votes,
+  meId,
+}: {
+  message: Message;
+  votes: PollVote[];
+  meId: string;
+}) {
+  const options = (message.data.options as string[]) || [];
+  const mine = votes.find((v) => v.user_id === meId)?.option_index ?? null;
+  const total = votes.length;
+  const toast = useToast();
+  const vote = async (i: number) => {
+    playClick();
+    try {
+      await backend.votePoll(message.id, mine === i ? null : i);
+    } catch {
+      toast("Vote didn't land. Try again.");
+    }
+  };
+  return (
+    <div className="mt-1 max-w-[440px] rounded-[10px] border p-3" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
+      <div className="text-[14px] font-medium">{(message.data.question as string) || message.body}</div>
+      <div className="mt-2.5 space-y-1.5">
+        {options.map((o, i) => {
+          const n = votes.filter((v) => v.option_index === i).length;
+          const pct = total ? Math.round((n / total) * 100) : 0;
+          return (
+            <button
+              key={i}
+              type="button"
+              onClick={() => vote(i)}
+              className="relative flex w-full items-center gap-2.5 overflow-hidden rounded-md px-2 py-1.5 text-left transition-colors hover:bg-[var(--surface-2)]"
+            >
+              <span
+                className="absolute inset-y-0 left-0 transition-[width] duration-500"
+                style={{ width: `${pct}%`, background: "color-mix(in srgb, var(--copper) 9%, transparent)" }}
+              />
+              <span role="switch" aria-checked={mine === i} className="dip relative" />
+              <span className="relative flex-1 text-[13px]">{o}</span>
+              <span className="mono relative text-[11px] tabular-nums text-ink-3">{String(n).padStart(2, "0")}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="mono mt-2 text-right text-[10px] text-ink-3">{total} {total === 1 ? "vote" : "votes"}</div>
+    </div>
+  );
+}

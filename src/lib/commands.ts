@@ -1,0 +1,87 @@
+import type { MessageKind, PollData } from "./types";
+
+export type ParsedInput =
+  | { type: "message"; kind: MessageKind; body: string; data?: PollData }
+  | { type: "sprint"; minutes: number }
+  | { type: "zap" }
+  | { type: "error"; error: string };
+
+/** Pull quoted strings out of `"Question" "A" "B"` (also accepts curly quotes). */
+function quoted(s: string) {
+  const out: string[] = [];
+  const re = /["“”]([^"“”]+)["“”]/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(s))) out.push(m[1].trim());
+  return out.filter(Boolean);
+}
+
+export function parseInput(raw: string): ParsedInput {
+  const text = raw.trim();
+  if (!text.startsWith("/")) return { type: "message", kind: "text", body: text };
+
+  const [cmd, ...rest] = text.split(/\s+/);
+  const arg = text.slice(cmd.length).trim();
+
+  switch (cmd.toLowerCase()) {
+    case "/ship":
+      return { type: "message", kind: "ship", body: arg };
+    case "/prompt":
+      if (!arg) return { type: "error", error: "Add the prompt after /prompt." };
+      return { type: "message", kind: "prompt", body: arg };
+    case "/poll": {
+      const parts = quoted(arg);
+      if (parts.length < 3)
+        return { type: "error", error: 'Format: /poll "Question" "Option A" "Option B"' };
+      const [question, ...options] = parts;
+      return {
+        type: "message",
+        kind: "poll",
+        body: question.slice(0, 200),
+        data: { question: question.slice(0, 200), options: options.slice(0, 6).map((o) => o.slice(0, 60)) },
+      };
+    }
+    case "/sprint": {
+      const n = parseInt(rest[0] || "25", 10);
+      if (!Number.isFinite(n) || n < 1 || n > 180)
+        return { type: "error", error: "Sprints run 1 to 180 minutes. Try /sprint 25." };
+      return { type: "sprint", minutes: n };
+    }
+    case "/zap":
+      return { type: "zap" };
+    default:
+      return { type: "message", kind: "text", body: text };
+  }
+}
+
+const URL_RE = /https?:\/\/[^\s<>"')]+/gi;
+
+export function extractUrls(text: string) {
+  return Array.from(new Set(text.match(URL_RE) || [])).slice(0, 3);
+}
+
+/** Split text into plain and link segments for rendering. */
+export function linkify(text: string): { text: string; href?: string }[] {
+  const out: { text: string; href?: string }[] = [];
+  let last = 0;
+  for (const m of text.matchAll(URL_RE)) {
+    const i = m.index ?? 0;
+    if (i > last) out.push({ text: text.slice(last, i) });
+    out.push({ text: m[0], href: m[0] });
+    last = i + m[0].length;
+  }
+  if (last < text.length) out.push({ text: text.slice(last) });
+  return out;
+}
+
+/** Client-side mirror of the server spam rules, for instant feedback. */
+export function preflight(
+  body: string,
+  recent: { body: string; at: number }[],
+): "rate_limit" | "duplicate" | "link_spam" | null {
+  const now = Date.now();
+  if (recent.some((r) => now - r.at < 1500)) return "rate_limit";
+  if (recent.filter((r) => now - r.at < 30_000).length >= 8) return "rate_limit";
+  if (body && recent.some((r) => r.body === body && now - r.at < 120_000)) return "duplicate";
+  if ((body.match(/https?:\/\//g) || []).length > 3) return "link_spam";
+  return null;
+}

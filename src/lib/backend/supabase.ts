@@ -1,0 +1,347 @@
+"use client";
+
+import { createBrowserClient } from "@supabase/ssr";
+import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
+import { toPinoutError, PinoutError } from "../errors";
+import type {
+  Attachment,
+  BroadcastEvent,
+  Idea,
+  LinkPreview,
+  Message,
+  PresenceState,
+  Profile,
+  ProfileStats,
+  Sprint,
+} from "../types";
+import type { Backend, RealtimeConnection, RealtimeHandlers } from "./types";
+import { ALLOWED_FILES, MAX_FILE_BYTES } from "../constants";
+
+let client: SupabaseClient | null = null;
+
+export function getSupabase() {
+  if (!client) {
+    client = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    );
+  }
+  return client;
+}
+
+function must<T>(res: { data: T; error: unknown }): NonNullable<T> {
+  if (res.error) throw toPinoutError(res.error);
+  return (res.data ?? []) as NonNullable<T>;
+}
+
+async function moderatedUpload(file: File, target: "attachment" | "avatar") {
+  if (file.size > MAX_FILE_BYTES) throw new PinoutError("too_large");
+  const ext = ALLOWED_FILES[file.type] || (file.name.toLowerCase().endsWith(".md") ? "md" : null);
+  if (!ext) throw new PinoutError("bad_type");
+  const sb = getSupabase();
+  const { data: auth } = await sb.auth.getSession();
+  const uid = auth.session?.user.id;
+  if (!uid) throw new PinoutError("not_signed_in");
+
+  // 1. land in the private quarantine bucket
+  const path = `${uid}/${crypto.randomUUID()}.${ext}`;
+  const up = await sb.storage
+    .from("quarantine")
+    .upload(path, file, { contentType: file.type || "text/markdown", upsert: false });
+  if (up.error) throw toPinoutError(up.error);
+
+  // 2. server checks magic bytes + NSFW and publishes it if clean
+  const res = await fetch("/api/moderate", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${auth.session!.access_token}`,
+    },
+    body: JSON.stringify({ path, name: file.name, target }),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new PinoutError(json.code || "unknown");
+  return json as Attachment;
+}
+
+async function fetchSprint(sb: SupabaseClient, where: { roomId?: string; id?: string }) {
+  let q = sb.from("sprints").select("*, sprint_participants(user_id)").gt("ends_at", new Date().toISOString());
+  if (where.roomId) q = q.eq("room_id", where.roomId);
+  if (where.id) q = q.eq("id", where.id);
+  const { data } = await q.order("ends_at", { ascending: false }).limit(1).maybeSingle();
+  if (!data) return null;
+  const { sprint_participants, ...rest } = data as Sprint & { sprint_participants: { user_id: string }[] };
+  return { ...rest, participants: sprint_participants.map((p) => p.user_id) } as Sprint;
+}
+
+export const supabaseBackend: Backend = {
+  mode: "supabase",
+
+  async getUserId() {
+    const { data } = await getSupabase().auth.getSession();
+    return data.session?.user.id ?? null;
+  },
+  async signIn(provider) {
+    await getSupabase().auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: `${window.location.origin}/auth/callback?next=/chat` },
+    });
+  },
+  async signOut() {
+    await getSupabase().auth.signOut();
+  },
+
+  async getMyProfile() {
+    const sb = getSupabase();
+    const { data: s } = await sb.auth.getSession();
+    if (!s.session) return null;
+    const { data } = await sb.from("profiles").select("*").eq("id", s.session.user.id).maybeSingle();
+    return (data as Profile) ?? null;
+  },
+  async updateMyProfile(patch) {
+    const sb = getSupabase();
+    const { data: s } = await sb.auth.getSession();
+    if (!s.session) throw new PinoutError("not_signed_in");
+    const { id: _id, pin: _pin, is_admin: _a, banned_at: _b, created_at: _c, ...safe } = patch;
+    return must(
+      await sb.from("profiles").update(safe).eq("id", s.session.user.id).select("*").single(),
+    ) as Profile;
+  },
+  async listProfiles() {
+    const { data } = await getSupabase()
+      .from("profiles")
+      .select("*")
+      .not("handle", "is", null)
+      .order("last_seen_at", { ascending: false, nullsFirst: false })
+      .limit(500);
+    return (data as Profile[]) ?? [];
+  },
+  async getProfileByHandle(handle) {
+    const { data } = await getSupabase().from("profiles").select("*").ilike("handle", handle).maybeSingle();
+    return (data as Profile) ?? null;
+  },
+  async uploadAvatar(file) {
+    const a = await moderatedUpload(file, "avatar");
+    return a.url;
+  },
+
+  async listRooms() {
+    return must(await getSupabase().from("rooms").select("*").order("position"));
+  },
+  async listMessages(roomId, limit = 80) {
+    const data = must(
+      await getSupabase()
+        .from("messages")
+        .select("*")
+        .eq("room_id", roomId)
+        .order("created_at", { ascending: false })
+        .limit(limit),
+    ) as Message[];
+    return data.reverse();
+  },
+  async postMessage(input) {
+    return must(
+      await getSupabase()
+        .rpc("post_message", {
+          p_room_id: input.roomId,
+          p_kind: input.kind,
+          p_body: input.body,
+          p_data: input.data ?? {},
+          p_reply_to: input.replyTo ?? null,
+          p_attachment_id: input.attachmentId ?? null,
+        })
+        .single(),
+    ) as Message;
+  },
+  uploadAttachment: (file) => moderatedUpload(file, "attachment"),
+  async listShips(userId, limit = 12) {
+    return must(
+      await getSupabase()
+        .from("messages")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("kind", "ship")
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false })
+        .limit(limit),
+    ) as Message[];
+  },
+
+  async listReactions(ids) {
+    if (!ids.length) return [];
+    return must(await getSupabase().from("reactions").select("*").in("message_id", ids));
+  },
+  async toggleReaction(messageId, stamp, on) {
+    const sb = getSupabase();
+    const uid = await this.getUserId();
+    if (!uid) throw new PinoutError("not_signed_in");
+    if (on) must(await sb.from("reactions").upsert({ message_id: messageId, user_id: uid, stamp }));
+    else must(await sb.from("reactions").delete().match({ message_id: messageId, user_id: uid, stamp }));
+  },
+  async listPollVotes(ids) {
+    if (!ids.length) return [];
+    return must(await getSupabase().from("poll_votes").select("*").in("message_id", ids));
+  },
+  async votePoll(messageId, optionIndex) {
+    const sb = getSupabase();
+    const uid = await this.getUserId();
+    if (!uid) throw new PinoutError("not_signed_in");
+    if (optionIndex === null) must(await sb.from("poll_votes").delete().match({ message_id: messageId, user_id: uid }));
+    else
+      must(
+        await sb
+          .from("poll_votes")
+          .upsert({ message_id: messageId, user_id: uid, option_index: optionIndex }),
+      );
+  },
+  async recordPromptCopy(messageId) {
+    await getSupabase().rpc("record_prompt_copy", { p_message_id: messageId });
+  },
+
+  getActiveSprint: (roomId) => fetchSprint(getSupabase(), { roomId }),
+  async startSprint(roomId, minutes) {
+    const row = must(
+      await getSupabase().rpc("start_sprint", { p_room_id: roomId, p_minutes: minutes }).single(),
+    ) as Sprint;
+    return (await fetchSprint(getSupabase(), { id: row.id })) ?? { ...row, participants: [row.created_by] };
+  },
+  async joinSprint(sprintId) {
+    const uid = await this.getUserId();
+    must(
+      await getSupabase()
+        .from("sprint_participants")
+        .upsert({ sprint_id: sprintId, user_id: uid }, { ignoreDuplicates: true }),
+    );
+  },
+
+  async listIdeas() {
+    return must(await getSupabase().from("ideas").select("*").order("created_at", { ascending: false }).limit(200));
+  },
+  async myIdeaVotes() {
+    const uid = await this.getUserId();
+    if (!uid) return [];
+    const data = must(await getSupabase().from("idea_votes").select("idea_id").eq("user_id", uid)) as { idea_id: string }[];
+    return data.map((d) => d.idea_id);
+  },
+  async createIdea(kind, title, pitch) {
+    const uid = await this.getUserId();
+    return must(
+      await getSupabase().from("ideas").insert({ kind, title, pitch, user_id: uid }).select("*").single(),
+    ) as Idea;
+  },
+  async toggleIdeaVote(ideaId, on) {
+    const sb = getSupabase();
+    const uid = await this.getUserId();
+    if (on) must(await sb.from("idea_votes").upsert({ idea_id: ideaId, user_id: uid }, { ignoreDuplicates: true }));
+    else must(await sb.from("idea_votes").delete().match({ idea_id: ideaId, user_id: uid }));
+  },
+
+  async listSponsors() {
+    return must(await getSupabase().from("sponsors").select("*").eq("active", true));
+  },
+  trackSponsor(id, event) {
+    void getSupabase().rpc("track_sponsor", { p_id: id, p_event: event });
+  },
+  async createSponsorInquiry(input) {
+    must(await getSupabase().from("sponsor_inquiries").insert(input));
+  },
+
+  async adminDeleteMessage(id) {
+    must(await getSupabase().rpc("admin_delete_message", { p_id: id }));
+  },
+  async adminBanUser(userId, ban) {
+    must(await getSupabase().rpc("admin_ban_user", { p_user: userId, p_ban: ban }));
+  },
+  async adminListInquiries() {
+    return must(await getSupabase().from("sponsor_inquiries").select("*").order("created_at", { ascending: false }));
+  },
+  async adminApproveInquiry(id) {
+    must(await getSupabase().rpc("admin_approve_inquiry", { p_id: id }));
+  },
+  async adminSetIdeaStatus(id, status) {
+    must(await getSupabase().from("ideas").update({ status }).eq("id", id));
+  },
+  async adminListSponsors() {
+    return must(await getSupabase().from("sponsors").select("*").order("created_at"));
+  },
+  async adminSetSponsorActive(id, active) {
+    must(await getSupabase().from("sponsors").update({ active }).eq("id", id));
+  },
+
+  async getProfileStats(userId, since) {
+    return must(
+      await getSupabase().rpc("profile_stats", { p_user: userId, p_since: since?.toISOString() ?? null }),
+    ) as ProfileStats;
+  },
+  async getLinkPreview(url) {
+    const res = await fetch(`/api/unfurl?url=${encodeURIComponent(url)}`);
+    if (!res.ok) return null;
+    return (await res.json()) as LinkPreview;
+  },
+
+  connect(userId, h: RealtimeHandlers): RealtimeConnection {
+    const sb = getSupabase();
+    const channel: RealtimeChannel = sb.channel("pinout:board", {
+      config: { presence: { key: userId }, broadcast: { self: false } },
+    });
+
+    const emitPresence = () => {
+      const state = channel.presenceState<PresenceState>();
+      const list = Object.values(state)
+        .map((metas) => metas[metas.length - 1])
+        .filter(Boolean) as PresenceState[];
+      h.onPresence(list);
+    };
+
+    channel
+      .on("presence", { event: "sync" }, emitPresence)
+      .on("broadcast", { event: "evt" }, ({ payload }) => h.onBroadcast(payload as BroadcastEvent))
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, (p) => {
+        if (p.eventType !== "DELETE") h.onChange({ table: "messages", row: p.new as Message });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "reactions" }, (p) => {
+        const deleted = p.eventType === "DELETE";
+        h.onChange({ table: "reactions", row: (deleted ? p.old : p.new) as never, deleted });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "poll_votes" }, (p) => {
+        const deleted = p.eventType === "DELETE";
+        h.onChange({ table: "poll_votes", row: (deleted ? p.old : p.new) as never, deleted });
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "sprints" }, async (p) => {
+        const s = await fetchSprint(sb, { id: (p.new as Sprint).id });
+        if (s) h.onChange({ table: "sprints", row: s });
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "sprint_participants" }, async (p) => {
+        const s = await fetchSprint(sb, { id: (p.new as { sprint_id: string }).sprint_id });
+        if (s) h.onChange({ table: "sprints", row: s });
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles" }, (p) => {
+        h.onChange({ table: "profiles", row: p.new as Profile });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "ideas" }, (p) => {
+        if (p.eventType !== "DELETE") h.onChange({ table: "ideas", row: p.new as Idea });
+      });
+
+    let pending: PresenceState | null = null;
+    let joined = false;
+    channel.subscribe((status) => {
+      if (status === "SUBSCRIBED") {
+        joined = true;
+        if (pending) void channel.track(pending);
+      }
+    });
+
+    return {
+      track(state) {
+        pending = state;
+        if (joined) void channel.track(state);
+      },
+      send(event) {
+        void channel.send({ type: "broadcast", event: "evt", payload: event });
+      },
+      close() {
+        void sb.removeChannel(channel);
+      },
+    };
+  },
+};

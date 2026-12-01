@@ -1,0 +1,788 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { backend } from "@/lib/backend";
+import type { RealtimeConnection } from "@/lib/backend/types";
+import { bus } from "@/lib/bus";
+import { parseInput, preflight } from "@/lib/commands";
+import { COPY, formatPin, TYPING_LINES } from "@/lib/constants";
+import { messageFor, toPinoutError } from "@/lib/errors";
+import { playChime, playClick, playCreak } from "@/lib/sound";
+import { withinHours } from "@/lib/time";
+import type {
+  Attachment,
+  BroadcastEvent,
+  ChangeEvent,
+  Message,
+  PollVote,
+  PresenceState,
+  Profile,
+  Reaction,
+  Room,
+  Sprint,
+  Stamp,
+} from "@/lib/types";
+import { PinoutLogo } from "../PinoutLogo";
+import { SoundToggle, ThemeToggle } from "../HeaderToggles";
+import { CloseIcon, GearIcon, MenuIcon, UsersIcon } from "../Icons";
+import { Avatar, useToast } from "../ui";
+import { BoardContext, type BoardCtx } from "./BoardContext";
+import { CheckInBar, SprintBar } from "./Bars";
+import { Composer } from "./Composer";
+import { MessageItem } from "./MessageItem";
+import { LaunchPassModal, OnboardingModal } from "./Onboarding";
+import { Roster } from "./Roster";
+import { RoomList, SponsorWidget, VoteBoxButton } from "./Sidebar";
+
+interface LogItem {
+  id: string;
+  text: string;
+  at: string;
+}
+
+const EMPTY_R: Reaction[] = [];
+const EMPTY_V: PollVote[] = [];
+const CHECKIN_KEY = "pinout-checkin-dismissed";
+
+function upsertMessage(list: Message[], m: Message) {
+  const i = list.findIndex((x) => x.id === m.id);
+  if (i >= 0) {
+    const next = list.slice();
+    next[i] = m;
+    return next;
+  }
+  const next = [...list, m];
+  if (list.length && list[list.length - 1].created_at > m.created_at) next.sort((a, b) => a.created_at.localeCompare(b.created_at));
+  return next;
+}
+
+export function ChatApp() {
+  const router = useRouter();
+  const toast = useToast();
+
+  const [me, setMe] = useState<Profile | null>(null);
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [profiles, setProfiles] = useState<Map<string, Profile>>(new Map());
+  const [roomId, setRoomId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[] | null>(null);
+  const [logs, setLogs] = useState<LogItem[]>([]);
+  const [reactions, setReactions] = useState<Map<string, Reaction[]>>(new Map());
+  const [votes, setVotes] = useState<Map<string, PollVote[]>>(new Map());
+  const [presence, setPresence] = useState<Map<string, PresenceState>>(new Map());
+  const [typing, setTyping] = useState<Map<string, number>>(new Map());
+  const [pulses, setPulses] = useState<Map<string, number>>(new Map());
+  const [sprint, setSprint] = useState<Sprint | null>(null);
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [flashId, setFlashId] = useState<string | null>(null);
+  const [launchPass, setLaunchPass] = useState(false);
+  const [drawer, setDrawer] = useState<"left" | "right" | null>(null);
+  const [checkinDismissedAt, setCheckinDismissedAt] = useState<number>(Date.now());
+  const [typingLine] = useState(() => TYPING_LINES[Math.floor(Math.random() * TYPING_LINES.length)]);
+  const [now, setNow] = useState(Date.now());
+
+  const conn = useRef<RealtimeConnection | null>(null);
+  const roomRef = useRef<string | null>(null);
+  const meRef = useRef<Profile | null>(null);
+  const profilesRef = useRef(profiles);
+  const prevRooms = useRef<Map<string, string | null> | null>(null);
+  const pendingLeave = useRef(new Map<string, number>());
+  const myRecent = useRef<{ body: string; at: number }[]>([]);
+  const lastTypingSent = useRef(0);
+  const idle = useRef(false);
+  const lastActive = useRef(Date.now());
+  const feedRef = useRef<HTMLDivElement>(null);
+  const stick = useRef(true);
+  const fuseClicks = useRef<number[]>([]);
+  const refreshTimer = useRef<number | null>(null);
+  const tabs = useRef<BroadcastChannel | null>(null);
+
+  roomRef.current = roomId;
+  meRef.current = me;
+  profilesRef.current = profiles;
+
+  const addLog = useCallback((text: string) => {
+    setLogs((l) => [...l.slice(-40), { id: crypto.randomUUID(), text, at: new Date().toISOString() }]);
+  }, []);
+
+  const refreshProfiles = useCallback(() => {
+    if (refreshTimer.current) return;
+    refreshTimer.current = window.setTimeout(async () => {
+      refreshTimer.current = null;
+      const list = await backend.listProfiles();
+      setProfiles((prev) => {
+        const next = new Map(prev);
+        list.forEach((p) => next.set(p.id, p));
+        return next;
+      });
+    }, 400);
+  }, []);
+
+  /* ---------- boot ---------- */
+  useEffect(() => {
+    (async () => {
+      const uid = await backend.getUserId();
+      if (!uid) return router.replace("/");
+      const [p, rs, ps] = await Promise.all([backend.getMyProfile(), backend.listRooms(), backend.listProfiles()]);
+      if (!p) return router.replace("/");
+      const map = new Map(ps.map((x) => [x.id, x]));
+      map.set(p.id, p);
+      setMe(p);
+      setRooms(rs);
+      setProfiles(map);
+      let saved: string | null = null;
+      try {
+        saved = localStorage.getItem("pinout-room");
+        setCheckinDismissedAt(Number(localStorage.getItem(CHECKIN_KEY) || 0));
+      } catch {}
+      setRoomId(rs.find((r) => r.id === saved)?.id ?? rs.find((r) => r.slug === "lobby")?.id ?? rs[0]?.id ?? null);
+    })();
+  }, [router]);
+
+  /* ---------- realtime ---------- */
+  const onPresence = useCallback(
+    (list: PresenceState[]) => {
+      const meId = meRef.current?.id;
+      const next = new Map(list.map((s) => [s.user_id, s]));
+      setPresence(next);
+      if (list.some((s) => !profilesRef.current.has(s.user_id))) refreshProfiles();
+
+      const nextRooms = new Map(list.map((s) => [s.user_id, s.room_id]));
+      const prev = prevRooms.current;
+      prevRooms.current = nextRooms;
+      if (!prev) return; // first snapshot is the baseline: nobody "enters"
+      const mine = roomRef.current;
+      const name = (id: string) => profilesRef.current.get(id)?.handle ?? "someone";
+
+      for (const [uid, room] of nextRooms) {
+        if (uid === meId) continue;
+        const before = prev.get(uid);
+        if (before === room) continue;
+        if (room === mine) {
+          const t = pendingLeave.current.get(uid);
+          if (t) {
+            // reconnect/reload: swallow the leave + enter pair
+            window.clearTimeout(t);
+            pendingLeave.current.delete(uid);
+            continue;
+          }
+          addLog(`* ${name(uid)} has entered the room.`);
+          playCreak();
+        } else if (before !== undefined && before === mine) {
+          addLog(`* ${name(uid)} has left the room.`);
+          playCreak();
+        }
+      }
+      for (const [uid, room] of prev) {
+        if (uid === meId || nextRooms.has(uid) || room !== mine) continue;
+        if (pendingLeave.current.has(uid)) continue;
+        pendingLeave.current.set(
+          uid,
+          window.setTimeout(() => {
+            pendingLeave.current.delete(uid);
+            if (roomRef.current === room) {
+              addLog(`* ${name(uid)} has left the room.`);
+              playCreak();
+            }
+          }, 5000),
+        );
+      }
+    },
+    [addLog, refreshProfiles],
+  );
+
+  const onBroadcast = useCallback((e: BroadcastEvent) => {
+    if (e.type !== "typing" || e.user_id === meRef.current?.id) return;
+    const t = Date.now();
+    setPulses((m) => new Map(m).set(e.room_id, t));
+    window.setTimeout(() => setPulses((m) => (m.get(e.room_id) === t ? (((m = new Map(m)), m.delete(e.room_id)), m) : m)), 950);
+    if (e.room_id === roomRef.current) setTyping((m) => new Map(m).set(e.user_id, t));
+  }, []);
+
+  const onChange = useCallback(
+    (e: ChangeEvent) => {
+      switch (e.table) {
+        case "messages":
+          if (!profilesRef.current.has(e.row.user_id)) refreshProfiles();
+          if (e.row.room_id === roomRef.current) {
+            setMessages((list) => (list ? upsertMessage(list, e.row) : list));
+            setTyping((m) => {
+              if (!m.has(e.row.user_id)) return m;
+              const n = new Map(m);
+              n.delete(e.row.user_id);
+              return n;
+            });
+          }
+          break;
+        case "reactions":
+          setReactions((prev) => {
+            const r = e.row;
+            const list = prev.get(r.message_id) ?? EMPTY_R;
+            const exists = list.some((x) => x.user_id === r.user_id && x.stamp === r.stamp);
+            if (e.deleted ? !exists : exists) return prev;
+            const nextList = e.deleted ? list.filter((x) => !(x.user_id === r.user_id && x.stamp === r.stamp)) : [...list, r];
+            return new Map(prev).set(r.message_id, nextList);
+          });
+          break;
+        case "poll_votes":
+          setVotes((prev) => {
+            const v = e.row;
+            const list = (prev.get(v.message_id) ?? EMPTY_V).filter((x) => x.user_id !== v.user_id);
+            return new Map(prev).set(v.message_id, e.deleted ? list : [...list, v]);
+          });
+          break;
+        case "sprints":
+          if (e.row.room_id === roomRef.current) setSprint(e.row);
+          break;
+        case "profiles":
+          setProfiles((prev) => new Map(prev).set(e.row.id, e.row));
+          if (e.row.id === meRef.current?.id) setMe(e.row);
+          bus.emit("profile", e.row);
+          break;
+        case "ideas":
+          bus.emit("ideas", e.row);
+          break;
+      }
+    },
+    [refreshProfiles],
+  );
+
+  const onboarded = Boolean(me?.handle);
+  useEffect(() => {
+    if (!onboarded || !meRef.current) return;
+    const c = backend.connect(meRef.current.id, { onPresence, onBroadcast, onChange });
+    conn.current = c;
+    if (roomRef.current) c.track({ user_id: meRef.current.id, room_id: roomRef.current, idle: false });
+    return () => {
+      c.close();
+      conn.current = null;
+      prevRooms.current = null;
+    };
+  }, [onboarded, onPresence, onBroadcast, onChange]);
+
+  /* ---------- single-room lock across this user's tabs ---------- */
+  useEffect(() => {
+    if (!me?.id || typeof BroadcastChannel === "undefined") return;
+    const ch = new BroadcastChannel(`pinout-tabs-${me.id}`);
+    ch.onmessage = (e) => {
+      const target = (e.data as { room?: string }).room;
+      if (target && target !== roomRef.current) setRoomId(target);
+    };
+    tabs.current = ch;
+    return () => ch.close();
+  }, [me?.id]);
+
+  const switchRoom = useCallback((id: string) => {
+    if (id === roomRef.current) return;
+    setRoomId(id);
+    setDrawer(null);
+    try {
+      localStorage.setItem("pinout-room", id);
+    } catch {}
+    tabs.current?.postMessage({ room: id });
+  }, []);
+
+  /* ---------- room load ---------- */
+  useEffect(() => {
+    if (!roomId || !me) return;
+    let alive = true;
+    setMessages(null);
+    setReplyTo(null);
+    setTyping(new Map());
+    setSprint(null);
+    stick.current = true;
+    if (me.handle) {
+      setLogs([{ id: crypto.randomUUID(), text: `* ${me.handle} has entered the room.`, at: new Date().toISOString() }]);
+      conn.current?.track({ user_id: me.id, room_id: roomId, idle: idle.current });
+    }
+    (async () => {
+      const [msgs, sp] = await Promise.all([backend.listMessages(roomId), backend.getActiveSprint(roomId)]);
+      if (!alive) return;
+      const ids = msgs.map((m) => m.id);
+      const pollIds = msgs.filter((m) => m.kind === "poll").map((m) => m.id);
+      const [rs, vs] = await Promise.all([backend.listReactions(ids), backend.listPollVotes(pollIds)]);
+      if (!alive) return;
+      const rmap = new Map<string, Reaction[]>();
+      rs.forEach((r) => rmap.set(r.message_id, [...(rmap.get(r.message_id) ?? []), r]));
+      const vmap = new Map<string, PollVote[]>();
+      vs.forEach((v) => vmap.set(v.message_id, [...(vmap.get(v.message_id) ?? []), v]));
+      setReactions(rmap);
+      setVotes(vmap);
+      setSprint(sp);
+      setMessages(msgs);
+    })();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomId, me?.id, me?.handle]);
+
+  /* ---------- idle detection (15 min) ---------- */
+  useEffect(() => {
+    const bump = () => {
+      lastActive.current = Date.now();
+      if (idle.current) {
+        idle.current = false;
+        if (meRef.current && roomRef.current) conn.current?.track({ user_id: meRef.current.id, room_id: roomRef.current, idle: false });
+      }
+    };
+    const evs = ["pointermove", "keydown", "pointerdown", "focus"] as const;
+    evs.forEach((e) => window.addEventListener(e, bump, { passive: true }));
+    const t = window.setInterval(() => {
+      const isIdle = Date.now() - lastActive.current > 15 * 60_000;
+      if (isIdle !== idle.current) {
+        idle.current = isIdle;
+        if (meRef.current && roomRef.current) conn.current?.track({ user_id: meRef.current.id, room_id: roomRef.current, idle: isIdle });
+      }
+    }, 30_000);
+    return () => {
+      evs.forEach((e) => window.removeEventListener(e, bump));
+      window.clearInterval(t);
+    };
+  }, []);
+
+  /* ---------- typing expiry tick ---------- */
+  useEffect(() => {
+    if (!typing.size) return;
+    const t = window.setInterval(() => {
+      const n = Date.now();
+      setNow(n);
+      setTyping((m) => {
+        const next = new Map([...m].filter(([, ts]) => n - ts < 4000));
+        return next.size === m.size ? m : next;
+      });
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [typing.size]);
+
+  /* ---------- scroll ---------- */
+  const feedItems = useMemo(() => {
+    type Item = { type: "msg"; m: Message } | { type: "log"; l: LogItem };
+    const items: Item[] = [
+      ...(messages ?? []).map((m) => ({ type: "msg" as const, m })),
+      ...logs.map((l) => ({ type: "log" as const, l })),
+    ];
+    return items.sort((a, b) => (a.type === "msg" ? a.m.created_at : a.l.at).localeCompare(b.type === "msg" ? b.m.created_at : b.l.at));
+  }, [messages, logs]);
+
+  useLayoutEffect(() => {
+    const el = feedRef.current;
+    if (el && stick.current) el.scrollTop = el.scrollHeight;
+  }, [feedItems, typing.size]);
+
+  const onScroll = () => {
+    const el = feedRef.current;
+    if (el) stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  };
+
+  /* ---------- actions ---------- */
+  const blowFuse = useCallback(() => {
+    document.body.classList.remove("crt");
+    void document.body.offsetWidth;
+    document.body.classList.add("crt");
+    window.setTimeout(() => document.body.classList.remove("crt"), 1050);
+    addLog(COPY.fuse);
+  }, [addLog]);
+
+  const onLogoClick = () => {
+    const t = Date.now();
+    fuseClicks.current = [...fuseClicks.current.filter((x) => t - x < 2500), t];
+    if (fuseClicks.current.length >= 5) {
+      fuseClicks.current = [];
+      blowFuse();
+    }
+  };
+
+  const sendTyping = useCallback(() => {
+    const t = Date.now();
+    if (t - lastTypingSent.current < 2500 || !meRef.current || !roomRef.current) return;
+    lastTypingSent.current = t;
+    conn.current?.send({ type: "typing", user_id: meRef.current.id, room_id: roomRef.current });
+    setPulses((m) => new Map(m).set(roomRef.current!, t));
+  }, []);
+
+  const send = useCallback(
+    async (text: string, att: Attachment | null): Promise<boolean> => {
+      const room = roomRef.current;
+      if (!room) return false;
+      const parsed = parseInput(text);
+      if (parsed.type === "error") {
+        toast(parsed.error);
+        return false;
+      }
+      if (parsed.type === "zap") {
+        blowFuse();
+        return true;
+      }
+      if (parsed.type === "sprint") {
+        try {
+          setSprint(await backend.startSprint(room, parsed.minutes));
+          playClick();
+          return true;
+        } catch (e) {
+          toast(toPinoutError(e).message);
+          return false;
+        }
+      }
+      const blocked = preflight(parsed.body, myRecent.current);
+      if (blocked) {
+        toast(messageFor(blocked));
+        return false;
+      }
+      try {
+        const msg = await backend.postMessage({
+          roomId: room,
+          kind: parsed.kind,
+          body: parsed.body,
+          data: parsed.data,
+          replyTo: replyTo?.id ?? null,
+          attachmentId: att?.id ?? null,
+        });
+        myRecent.current = [...myRecent.current.slice(-19), { body: msg.body, at: Date.now() }];
+        stick.current = true;
+        setMessages((list) => (list ? upsertMessage(list, msg) : list));
+        setReplyTo(null);
+        playClick();
+        return true;
+      } catch (e) {
+        toast(toPinoutError(e).message);
+        return false;
+      }
+    },
+    [replyTo, toast, blowFuse],
+  );
+
+  const upload = useCallback(
+    async (f: File) => {
+      try {
+        return await backend.uploadAttachment(f);
+      } catch (e) {
+        toast(toPinoutError(e).message);
+        return null;
+      }
+    },
+    [toast],
+  );
+
+  const react = useCallback(
+    async (m: Message, s: Stamp, on: boolean) => {
+      const uid = meRef.current?.id;
+      if (!uid) return;
+      onChange({ table: "reactions", row: { message_id: m.id, user_id: uid, stamp: s }, deleted: !on });
+      playClick();
+      try {
+        await backend.toggleReaction(m.id, s, on);
+      } catch (e) {
+        onChange({ table: "reactions", row: { message_id: m.id, user_id: uid, stamp: s }, deleted: on });
+        toast(toPinoutError(e).message);
+      }
+    },
+    [onChange, toast],
+  );
+
+  const jump = useCallback((id: string) => {
+    const el = document.getElementById(`m-${id}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    setFlashId(id);
+    window.setTimeout(() => setFlashId((x) => (x === id ? null : x)), 1200);
+  }, []);
+
+  const del = useCallback(
+    async (m: Message) => {
+      if (!window.confirm("Delete this message for everyone?")) return;
+      try {
+        await backend.adminDeleteMessage(m.id);
+        setMessages((list) => list?.map((x) => (x.id === m.id ? { ...x, deleted_at: new Date().toISOString(), body: "", attachment: null } : x)) ?? null);
+      } catch (e) {
+        toast(toPinoutError(e).message);
+      }
+    },
+    [toast],
+  );
+
+  const ban = useCallback(
+    async (userId: string) => {
+      const who = profilesRef.current.get(userId)?.handle ?? "this user";
+      if (!window.confirm(`Ban ${who}? They won't be able to post.`)) return;
+      try {
+        await backend.adminBanUser(userId, true);
+        toast(`${who} is unplugged.`);
+      } catch (e) {
+        toast(toPinoutError(e).message);
+      }
+    },
+    [toast],
+  );
+
+  const onSprintDone = useCallback(() => {
+    addLog(COPY.sprintDone);
+    playChime();
+    window.setTimeout(() => setSprint(null), 50);
+  }, [addLog]);
+
+  const joinSprint = useCallback(async () => {
+    if (!sprint || !me) return;
+    setSprint({ ...sprint, participants: [...new Set([...sprint.participants, me.id])] });
+    playClick();
+    try {
+      await backend.joinSprint(sprint.id);
+    } catch (e) {
+      toast(toPinoutError(e).message);
+    }
+  }, [sprint, me, toast]);
+
+  const submitCheckin = async (note: string) => {
+    try {
+      const p = await backend.updateMyProfile({ wiring_note: note, wiring_note_at: new Date().toISOString() });
+      setMe(p);
+      setProfiles((prev) => new Map(prev).set(p.id, p));
+    } catch (e) {
+      toast(toPinoutError(e).message);
+    }
+  };
+  const dismissCheckin = () => {
+    const t = Date.now();
+    setCheckinDismissedAt(t);
+    try {
+      localStorage.setItem(CHECKIN_KEY, String(t));
+    } catch {}
+  };
+
+  /* ---------- derived ---------- */
+  const counts = useMemo(() => {
+    const c = new Map<string, number>();
+    presence.forEach((p) => p.room_id && c.set(p.room_id, (c.get(p.room_id) ?? 0) + 1));
+    return c;
+  }, [presence]);
+
+  const room = rooms.find((r) => r.id === roomId);
+  const msgById = useMemo(() => new Map((messages ?? []).map((m) => [m.id, m])), [messages]);
+
+  const ctx: BoardCtx | null = useMemo(
+    () => (me && roomId ? { me, profiles, presence, rooms, roomId } : null),
+    [me, profiles, presence, rooms, roomId],
+  );
+
+  /* ---------- render ---------- */
+  if (!me || !ctx || !room) {
+    return (
+      <div className="flex h-dvh items-center justify-center">
+        <span className="mono text-[11px] text-ink-3">powering up the board...</span>
+      </div>
+    );
+  }
+
+  if (me.banned_at) {
+    return (
+      <div className="flex h-dvh flex-col items-center justify-center gap-3 px-6 text-center">
+        <PinoutLogo variant="navbar" size={28} />
+        <p className="mono text-[12px] text-ink-2">{COPY.banned}</p>
+      </div>
+    );
+  }
+
+  const showCheckin =
+    room.slug === "lobby" && onboarded && !withinHours(me.wiring_note_at, 24) && Date.now() - checkinDismissedAt > 24 * 3600_000;
+  const typers = [...typing.keys()].map((id) => profiles.get(id)?.handle).filter(Boolean) as string[];
+
+  const left = (
+    <div className="flex h-full flex-col gap-4 p-3">
+      <RoomList rooms={rooms} roomId={room.id} counts={counts} pulses={pulses} onJoin={switchRoom} />
+      <VoteBoxButton meId={me.id} isAdmin={me.is_admin} />
+      <div className="mt-auto">
+        <SponsorWidget />
+      </div>
+    </div>
+  );
+
+  return (
+    <BoardContext.Provider value={ctx}>
+      <div className="flex h-dvh flex-col">
+        {/* header */}
+        <header className="flex h-[52px] flex-none items-center gap-2 border-b px-3 sm:px-4" style={{ borderColor: "var(--line)" }}>
+          <button className="icon-btn lg:hidden" onClick={() => setDrawer("left")} aria-label="Rooms">
+            <MenuIcon />
+          </button>
+          <button type="button" onClick={onLogoClick} aria-label="Pinout" className="select-none">
+            <PinoutLogo variant="navbar" size={26} />
+          </button>
+          {backend.mode === "demo" && (
+            <span className="mono ml-1 hidden rounded border px-1.5 text-[9.5px] leading-[16px] text-ink-3 sm:inline" style={{ borderColor: "var(--line)" }} title="Running on a local demo board until the database is connected">
+              DEMO
+            </span>
+          )}
+          <div className="ml-auto flex items-center gap-1.5">
+            <SoundToggle />
+            <span className="mx-1">
+              <ThemeToggle />
+            </span>
+            <button className="icon-btn lg:hidden" onClick={() => setDrawer("right")} aria-label="Who's here">
+              <UsersIcon />
+            </button>
+            {me.is_admin && (
+              <Link href="/admin" className="text-link mono hidden px-1.5 text-[10.5px] sm:inline">
+                admin
+              </Link>
+            )}
+            <Link href="/settings" className="icon-btn" aria-label="Profile settings" data-tip="Settings">
+              <GearIcon />
+            </Link>
+            <Link href={`/u/${me.handle ?? ""}`} className="ml-1 flex items-center gap-2 rounded-full" aria-label="Your profile">
+              <Avatar profile={me} size={26} />
+              <span className="mono hidden text-[10.5px] text-ink-3 md:inline">{formatPin(me.pin)}</span>
+            </Link>
+          </div>
+        </header>
+
+        <div className="flex min-h-0 flex-1">
+          <aside className="scroll-quiet hidden w-[248px] flex-none overflow-y-auto border-r lg:block" style={{ borderColor: "var(--line)" }}>
+            {left}
+          </aside>
+
+          {/* chat */}
+          <main className="flex min-w-0 flex-1 flex-col">
+            <div className="flex h-[46px] flex-none items-center gap-3 border-b px-4 sm:px-5" style={{ borderColor: "var(--line)" }}>
+              <h1 className="text-[15px]">
+                <span className="text-ink-3">#</span>
+                {room.slug}
+              </h1>
+              <span className="hidden truncate text-[12.5px] text-ink-3 md:inline">{room.description}</span>
+              <span className="mono ml-auto flex items-center gap-1.5 text-[10.5px] text-ink-3">
+                <span className="led" data-on={(counts.get(room.id) ?? 0) > 0} />
+                {counts.get(room.id) ?? 0}
+              </span>
+            </div>
+
+            {sprint && <SprintBar sprint={sprint} meId={me.id} profiles={profiles} onJoin={joinSprint} onComplete={onSprintDone} />}
+            {showCheckin && <CheckInBar onSubmit={submitCheckin} onDismiss={dismissCheckin} />}
+
+            <div ref={feedRef} onScroll={onScroll} className="scroll-quiet min-h-0 flex-1 overflow-y-auto py-4">
+              {messages === null ? (
+                <div className="space-y-4 px-5">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="flex gap-3">
+                      <div className="skeleton h-[30px] w-[30px] rounded-full" />
+                      <div className="flex-1 space-y-1.5">
+                        <div className="skeleton h-3 w-24" />
+                        <div className="skeleton h-3" style={{ width: `${60 - i * 12}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <>
+                  {messages.length === 0 && (
+                    <div className="mx-auto max-w-[360px] px-6 py-16 text-center">
+                      <div className="mx-auto mb-4 w-fit opacity-60">
+                        <PinoutLogo variant="favicon" size={28} />
+                      </div>
+                      <p className="text-[13.5px] text-ink-3">{COPY.emptyRoom}</p>
+                    </div>
+                  )}
+                  {feedItems.map((it, i) => {
+                    if (it.type === "log")
+                      return (
+                        <div key={it.l.id} className="syslog">
+                          {it.l.text}
+                        </div>
+                      );
+                    const m = it.m;
+                    const prev = feedItems[i - 1];
+                    const compact =
+                      prev?.type === "msg" &&
+                      prev.m.user_id === m.user_id &&
+                      !prev.m.deleted_at &&
+                      new Date(m.created_at).getTime() - new Date(prev.m.created_at).getTime() < 5 * 60_000;
+                    const target = m.reply_to ? msgById.get(m.reply_to) ?? null : null;
+                    return (
+                      <Fragment key={m.id}>
+                        <div className={compact ? "" : "mt-2.5"}>
+                          <MessageItem
+                            message={m}
+                            author={profiles.get(m.user_id)}
+                            replyTarget={target}
+                            replyAuthor={target ? profiles.get(target.user_id) : undefined}
+                            reactions={reactions.get(m.id) ?? EMPTY_R}
+                            votes={votes.get(m.id) ?? EMPTY_V}
+                            meId={me.id}
+                            isAdmin={me.is_admin}
+                            compact={compact}
+                            flash={flashId === m.id}
+                            onReply={setReplyTo}
+                            onReact={react}
+                            onJump={jump}
+                            onDelete={del}
+                            onBan={ban}
+                          />
+                        </div>
+                      </Fragment>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+
+            <div className="mono h-5 flex-none px-5 text-[11px] text-ink-3" aria-live="polite">
+              {typers.length > 0 && (
+                <span className="inline-flex items-center gap-1.5" data-now={now}>
+                  <span className="typing-dots">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                  {typingLine.replace("{name}", typers.length > 1 ? `${typers[0]} +${typers.length - 1}` : typers[0])}
+                </span>
+              )}
+            </div>
+
+            <Composer
+              disabled={!onboarded}
+              replyTo={replyTo}
+              replyAuthor={replyTo ? profiles.get(replyTo.user_id) : undefined}
+              onCancelReply={() => setReplyTo(null)}
+              onSend={send}
+              onUpload={upload}
+              onTyping={sendTyping}
+            />
+          </main>
+
+          <aside className="scroll-quiet hidden w-[236px] flex-none overflow-y-auto border-l p-3 lg:block" style={{ borderColor: "var(--line)" }}>
+            <Roster />
+          </aside>
+        </div>
+
+        {/* mobile drawers */}
+        {drawer && (
+          <>
+            <div className="scrim lg:hidden" onClick={() => setDrawer(null)} />
+            <div
+              className={`fixed inset-y-0 z-[61] w-[280px] max-w-[85vw] overflow-y-auto border-line bg-bg lg:hidden ${drawer === "left" ? "left-0 border-r" : "right-0 border-l p-3"}`}
+              style={{ borderColor: "var(--line)", animation: "fade-in .15s ease" }}
+            >
+              <div className="flex justify-end p-2">
+                <button className="icon-btn" onClick={() => setDrawer(null)} aria-label="Close">
+                  <CloseIcon />
+                </button>
+              </div>
+              {drawer === "left" ? left : <Roster />}
+            </div>
+          </>
+        )}
+
+        {!onboarded && (
+          <OnboardingModal
+            me={me}
+            onDone={(p) => {
+              setMe(p);
+              setProfiles((prev) => new Map(prev).set(p.id, p));
+              setLaunchPass(true);
+            }}
+          />
+        )}
+        {launchPass && <LaunchPassModal me={me} onClose={() => setLaunchPass(false)} />}
+      </div>
+    </BoardContext.Provider>
+  );
+}
