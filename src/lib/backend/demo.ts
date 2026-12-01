@@ -22,8 +22,8 @@ import type {
 } from "../types";
 import type { Backend, RealtimeConnection } from "./types";
 
-const KEY = "pinout-demo-db-v1";
-const UID_KEY = "pinout-demo-uid";
+const KEY = "pinout-demo-db-v2";
+const UID_KEY = "pinout-demo-uid-v2";
 const CHANNEL = "pinout-demo";
 
 interface DB {
@@ -65,13 +65,11 @@ function botProfile(p: Partial<Profile> & { id: string; pin: number; handle: str
 }
 
 const ROOMS: Room[] = [
-  ["lobby", "Plug in, say hi, drop what you're wiring up today."],
-  ["vibe-coding", "Claude, Cursor, Windsurf, and praying the build passes."],
-  ["image-and-video", "Prompts, workflows, LoRAs, and fighting with weird hands."],
-  ["agents-and-auto", "Scrapers, cron jobs, and bots doing the boring stuff."],
+  ["lounge", "Plug in, say hi, drop what's on your bench. Off-topic welcome."],
+  ["workbench", "Prompts, agents, broken builds. Talk shop until it clicks."],
   ["ship-it", "Drop your live links. Hype only, no unsolicited critiques."],
-  ["rubber-duck", "Short-circuited on a bug? Talk it out here until it clicks."],
-  ["lounge", "Unplugged chat. Pets, snacks, desk setups, and touching grass."],
+  ["feedback-wanted", "Ask for real critique on what you're building. Kind and specific."],
+  ["artwork", "AI images, video, LoRAs, workflows, and fighting with weird hands."],
 ].map(([slug, description], i) => ({ id: `room-${slug}`, slug, description, position: i + 1 }));
 
 const BOTS = [
@@ -137,10 +135,10 @@ const BOTS = [
 
 /** Bots that look "online" in demo mode so the LEDs and roster have something to show. */
 const BOT_PRESENCE: PresenceState[] = [
-  { user_id: "bot-mara", room_id: "room-lobby", idle: false },
-  { user_id: "bot-devon", room_id: "room-rubber-duck", idle: false },
-  { user_id: "bot-kofi", room_id: "room-image-and-video", idle: false },
-  { user_id: "bot-lin", room_id: "room-lobby", idle: true },
+  { user_id: "bot-mara", room_id: "room-lounge", idle: false },
+  { user_id: "bot-devon", room_id: "room-workbench", idle: false },
+  { user_id: "bot-kofi", room_id: "room-artwork", idle: false },
+  { user_id: "bot-lin", room_id: "room-lounge", idle: true },
 ];
 
 function seed(): DB {
@@ -159,30 +157,31 @@ function seed(): DB {
   });
   const ship = m("ship-it", "bot-mara", 50, "waitlist page is live https://vercel.com", { kind: "ship" });
   const prompt = m(
-    "vibe-coding",
+    "workbench",
     "bot-kofi",
     35,
     "You are a senior reviewer. Read this diff and list only the bugs that would break prod. No style notes. No praise.",
     { kind: "prompt" },
   );
-  const q = m("vibe-coding", "bot-devon", 30, "Cursor or Claude Code for a fresh Next.js repo?");
-  const reply = m("vibe-coding", "bot-lin", 28, "Claude Code for the scaffold, Cursor for the fiddly UI stuff after.", {
+  const q = m("workbench", "bot-devon", 30, "Cursor or Claude Code for a fresh Next.js repo?");
+  const reply = m("workbench", "bot-lin", 28, "Claude Code for the scaffold, Cursor for the fiddly UI stuff after.", {
     reply_to: q.id,
   });
-  const poll = m("lobby", "bot-lin", 20, "Best time to ship?", {
+  const poll = m("lounge", "bot-lin", 20, "Best time to ship?", {
     kind: "poll",
     data: { question: "Best time to ship?", options: ["Friday 5pm, live dangerously", "Tuesday morning", "Whenever it builds"] },
   });
   const messages = [
-    m("lobby", "bot-mara", 70, "morning board. coffee #2 and a very angry stripe webhook"),
-    m("lobby", "bot-kofi", 64, "hands are finally rendering with five fingers. small wins"),
+    m("lounge", "bot-mara", 70, "morning board. coffee #2 and a very angry stripe webhook"),
+    m("artwork", "bot-kofi", 64, "hands are finally rendering with five fingers. small wins"),
+    m("feedback-wanted", "bot-lin", 40, "landing page for my n8n template pack. is the pricing section confusing? be honest https://vercel.com"),
     poll,
     ship,
     q,
     reply,
     prompt,
-    m("rubber-duck", "bot-devon", 15, "why does my session vanish after the oauth redirect. it was fine yesterday"),
-    m("rubber-duck", "bot-devon", 14, "oh. cookie domain. never mind. thanks duck"),
+    m("workbench", "bot-devon", 15, "why does my session vanish after the oauth redirect. it was fine yesterday"),
+    m("workbench", "bot-devon", 14, "oh. cookie domain. never mind. talking it out works"),
   ];
   return {
     pinSeq: BOTS.length,
@@ -208,8 +207,8 @@ function seed(): DB {
       {
         id: id(),
         kind: "room",
-        title: "#voice-agents",
-        pitch: "Realtime voice bots, latency fights, phone trees.",
+        title: "#music",
+        pitch: "AI music, Suno prompts, stems, and beats to build to.",
         user_id: "bot-kofi",
         status: "open",
         votes: 2,

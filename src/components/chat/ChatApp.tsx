@@ -7,7 +7,7 @@ import { backend } from "@/lib/backend";
 import type { RealtimeConnection } from "@/lib/backend/types";
 import { bus } from "@/lib/bus";
 import { parseInput, preflight } from "@/lib/commands";
-import { COPY, formatPin, TYPING_LINES } from "@/lib/constants";
+import { COPY, DEFAULT_ROOM, formatPin, TYPING_LINES } from "@/lib/constants";
 import { messageFor, toPinoutError } from "@/lib/errors";
 import { playChime, playClick, playCreak } from "@/lib/sound";
 import { withinHours } from "@/lib/time";
@@ -139,7 +139,7 @@ export function ChatApp() {
         saved = localStorage.getItem("pinout-room");
         setCheckinDismissedAt(Number(localStorage.getItem(CHECKIN_KEY) || 0));
       } catch {}
-      setRoomId(rs.find((r) => r.id === saved)?.id ?? rs.find((r) => r.slug === "lobby")?.id ?? rs[0]?.id ?? null);
+      setRoomId(rs.find((r) => r.id === saved)?.id ?? rs.find((r) => r.slug === DEFAULT_ROOM)?.id ?? rs[0]?.id ?? null);
     })();
   }, [router]);
 
@@ -587,7 +587,7 @@ export function ChatApp() {
   }
 
   const showCheckin =
-    room.slug === "lobby" && onboarded && !withinHours(me.wiring_note_at, 24) && Date.now() - checkinDismissedAt > 24 * 3600_000;
+    room.slug === DEFAULT_ROOM && onboarded && !withinHours(me.wiring_note_at, 24) && Date.now() - checkinDismissedAt > 24 * 3600_000;
   const typers = [...typing.keys()].map((id) => profiles.get(id)?.handle).filter(Boolean) as string[];
 
   const left = (

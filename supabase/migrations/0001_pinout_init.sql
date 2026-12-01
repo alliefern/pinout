@@ -93,13 +93,11 @@ create table public.rooms (
 );
 
 insert into public.rooms (slug, description, position) values
-  ('lobby', 'Plug in, say hi, drop what you''re wiring up today.', 1),
-  ('vibe-coding', 'Claude, Cursor, Windsurf, and praying the build passes.', 2),
-  ('image-and-video', 'Prompts, workflows, LoRAs, and fighting with weird hands.', 3),
-  ('agents-and-auto', 'Scrapers, cron jobs, and bots doing the boring stuff.', 4),
-  ('ship-it', 'Drop your live links. Hype only, no unsolicited critiques.', 5),
-  ('rubber-duck', 'Short-circuited on a bug? Talk it out here until it clicks.', 6),
-  ('lounge', 'Unplugged chat. Pets, snacks, desk setups, and touching grass.', 7);
+  ('lounge', 'Plug in, say hi, drop what''s on your bench. Off-topic welcome.', 1),
+  ('workbench', 'Prompts, agents, broken builds. Talk shop until it clicks.', 2),
+  ('ship-it', 'Drop your live links. Hype only, no unsolicited critiques.', 3),
+  ('feedback-wanted', 'Ask for real critique on what you''re building. Kind and specific.', 4),
+  ('artwork', 'AI images, video, LoRAs, workflows, and fighting with weird hands.', 5);
 
 -- ---------------------------------------------------------------------------
 -- Attachments (only rows written by the moderation API can be posted)

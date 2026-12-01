@@ -27,7 +27,7 @@ To run against Supabase, copy `.env.example` to `.env.local` and fill it in.
 
 ## Going live
 
-1. **Create a Supabase project** and run `supabase/migrations/0001_pinout_init.sql` in the SQL editor (or `supabase db push`). It creates the tables, RLS policies, RPCs, storage buckets, realtime publication, the 7 starter rooms and the 2 placeholder sponsors.
+1. **Create a Supabase project** and run `supabase/migrations/0001_pinout_init.sql` in the SQL editor (or `supabase db push`). It creates the tables, RLS policies, RPCs, storage buckets, realtime publication, the 5 starter rooms (lounge, workbench, ship-it, feedback-wanted, artwork) and the 2 placeholder sponsors.
 2. **Turn on OAuth.** In Supabase, go to Authentication > Providers and enable Google and GitHub. Set the redirect URL in each provider console to `https://<project>.supabase.co/auth/v1/callback`. In Authentication > URL Configuration, add `https://<your-site>/auth/callback` (plus your Vercel preview domain) to the allowed redirect URLs.
 3. **Set env vars in Vercel:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, and the NSFW settings. Redeploy.
 4. **Make yourself admin** after you sign in once:

@@ -1,6 +1,9 @@
 import type { CardTheme, Stamp } from "./types";
 
 export const SITE_HOST = "pinout.chat";
+
+/** Where new people land, and where the daily check-in shows. */
+export const DEFAULT_ROOM = "lounge";
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://pinout.chat";
 
 export const STATUSES = [

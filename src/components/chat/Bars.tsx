@@ -76,7 +76,7 @@ export function SprintBar({
   );
 }
 
-/** Daily "Currently wiring" check-in, top of #lobby. */
+/** Daily "Currently wiring" check-in, top of the default room (#lounge). */
 export function CheckInBar({ onSubmit, onDismiss }: { onSubmit: (note: string) => void; onDismiss: () => void }) {
   const [v, setV] = useState("");
   return (

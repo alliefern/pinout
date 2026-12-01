@@ -62,7 +62,7 @@ export default function Terms() {
 
       <section>
         <h2>Changes</h2>
-        <p>We may update these terms. If the change matters, we&apos;ll post it in #lobby and update the date above.</p>
+        <p>We may update these terms. If the change matters, we&apos;ll post it in #lounge and update the date above.</p>
       </section>
     </LegalPage>
   );

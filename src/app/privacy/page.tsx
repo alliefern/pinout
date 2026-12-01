@@ -73,7 +73,7 @@ export default function Privacy() {
 
       <section>
         <h2>Changes</h2>
-        <p>If we change this policy in a way that matters, we&apos;ll post it in #lobby and update the date above.</p>
+        <p>If we change this policy in a way that matters, we&apos;ll post it in #lounge and update the date above.</p>
       </section>
     </LegalPage>
   );
