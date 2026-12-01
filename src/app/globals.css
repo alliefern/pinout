@@ -72,6 +72,19 @@
 }
 
 @layer base {
+/* Tailwind's reset gives buttons the arrow cursor; anything clickable gets the pointer */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+[role="switch"],
+select,
+summary,
+label[for] {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
 * {
   box-sizing: border-box;
 }
