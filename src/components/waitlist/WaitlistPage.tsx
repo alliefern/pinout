@@ -344,14 +344,15 @@ export function WaitlistPage() {
 
         {/* early access */}
         <section className="mx-auto max-w-[1080px] px-5 pb-20 sm:px-6">
-          <div
-            className="grid items-center gap-10 rounded-[14px] border px-6 py-10 sm:px-10 lg:grid-cols-[1fr_300px] lg:gap-16"
-            style={{ borderColor: "var(--line)", background: "var(--surface)", boxShadow: "var(--shadow)" }}
-          >
+          <div className="grid items-center gap-10 lg:grid-cols-[1fr_300px] lg:gap-16">
             <div>
-              <h2 className="mega-2">EARLY ACCESS OPENS SOON.</h2>
+              <h2 className="mega-2">
+                EARLY ACCESS
+                <br />
+                OPENS SOON.
+              </h2>
               <p className="mt-5 max-w-[520px] text-[16px] leading-relaxed text-ink-2 sm:text-[17px]">
-                First 500 builders lock in permanent low Pin numbers <span className="mono text-[14px] text-ink">(PIN #0001 - #0500)</span>!
+                First 500 builders lock in permanent low Pin numbers <span className="mono whitespace-nowrap text-[14px] text-ink">(PIN #0001 - #0500)!</span>
               </p>
             </div>
             <LaunchPassPreview />
