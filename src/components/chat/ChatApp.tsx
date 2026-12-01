@@ -25,6 +25,7 @@ import type {
   Stamp,
 } from "@/lib/types";
 import { PinoutLogo } from "../PinoutLogo";
+import { RoomIcon } from "../RoomIcons";
 import { SoundToggle, ThemeToggle } from "../HeaderToggles";
 import { CloseIcon, GearIcon, MenuIcon, UsersIcon } from "../Icons";
 import { Avatar, useToast } from "../ui";
@@ -607,9 +608,9 @@ export function ChatApp() {
 
   return (
     <BoardContext.Provider value={ctx}>
-      <div className="flex h-dvh flex-col">
+      <div className="flex h-dvh flex-col" style={{ background: "var(--shell)" }}>
         {/* header */}
-        <header className="flex h-[52px] flex-none items-center gap-2 border-b px-3 sm:px-4" style={{ borderColor: "var(--line)" }}>
+        <header className="flex h-[52px] flex-none items-center gap-2 px-3 sm:px-4">
           <button className="icon-btn lg:hidden" onClick={() => setDrawer("left")} aria-label="Rooms">
             <MenuIcon />
           </button>
@@ -645,15 +646,20 @@ export function ChatApp() {
         </header>
 
         <div className="flex min-h-0 flex-1">
-          <aside className="scroll-quiet hidden w-[248px] flex-none overflow-y-auto border-r lg:block" style={{ borderColor: "var(--line)" }}>
+          <aside className="scroll-quiet hidden w-[248px] flex-none overflow-y-auto lg:block">
             {left}
           </aside>
 
           {/* chat */}
-          <main className="flex min-w-0 flex-1 flex-col">
-            <div className="flex h-[46px] flex-none items-center gap-3 border-b px-4 sm:px-5" style={{ borderColor: "var(--line)" }}>
-              <h1 className="text-[15px]">
-                <span className="text-ink-3">#</span>
+          <main
+            className="flex min-w-0 flex-1 flex-col overflow-hidden border-t lg:rounded-t-[14px] lg:border-x"
+            style={{ background: "var(--chat-bg)", borderColor: "var(--line-strong)", boxShadow: "var(--panel-shadow)" }}
+          >
+            <div className="flex h-[48px] flex-none items-center gap-3 border-b px-4 sm:px-5" style={{ borderColor: "var(--line)", background: "var(--chat-head)" }}>
+              <span className="text-[var(--gold)]">
+                <RoomIcon slug={room.slug} size={18} />
+              </span>
+              <h1 className="-ml-1 text-[15px]">
                 {room.slug}
               </h1>
               <span className="hidden truncate text-[12.5px] text-ink-3 md:inline">{room.description}</span>
@@ -756,7 +762,7 @@ export function ChatApp() {
             />
           </main>
 
-          <aside className="scroll-quiet hidden w-[236px] flex-none overflow-y-auto border-l p-3 lg:block" style={{ borderColor: "var(--line)" }}>
+          <aside className="scroll-quiet hidden w-[236px] flex-none overflow-y-auto p-3 lg:block">
             <Roster />
           </aside>
         </div>
@@ -766,7 +772,7 @@ export function ChatApp() {
           <>
             <div className="scrim lg:hidden" onClick={() => setDrawer(null)} />
             <div
-              className={`fixed inset-y-0 z-[61] w-[280px] max-w-[85vw] overflow-y-auto border-line bg-bg lg:hidden ${drawer === "left" ? "left-0 border-r" : "right-0 border-l p-3"}`}
+              className={`fixed inset-y-0 z-[61] w-[280px] max-w-[85vw] overflow-y-auto border-line bg-[var(--shell)] lg:hidden ${drawer === "left" ? "left-0 border-r" : "right-0 border-l p-3"}`}
               style={{ borderColor: "var(--line)", animation: "fade-in .15s ease" }}
             >
               <div className="flex justify-end p-2">

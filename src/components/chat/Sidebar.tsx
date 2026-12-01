@@ -5,6 +5,7 @@ import { backend } from "@/lib/backend";
 import type { Room, Sponsor } from "@/lib/types";
 import { FlipButton, Modal, useToast } from "../ui";
 import { ArrowRightIcon } from "../Icons";
+import { RoomIcon } from "../RoomIcons";
 
 export function RoomList({
   rooms,
@@ -31,22 +32,24 @@ export function RoomList({
             tabIndex={0}
             onClick={() => !active && onJoin(r.id)}
             onKeyDown={(e) => e.key === "Enter" && !active && onJoin(r.id)}
-            className={`room-row group relative flex h-[34px] cursor-pointer items-center gap-2.5 rounded-lg px-2.5 transition-colors ${active ? "room-gold" : ""}`}
+            className={`room-row group relative flex h-[36px] cursor-pointer items-center gap-2.5 rounded-lg px-2.5 transition-colors ${active ? "room-gold" : ""}`}
             style={active ? { background: "var(--surface)", boxShadow: "var(--shadow)" } : undefined}
             aria-current={active ? "true" : undefined}
-            title={r.description}
+            aria-label={`${r.slug}${n ? `, ${n} here` : ""}`}
           >
-            <span className="led" data-on={n > 0} data-pulse={pulses.has(r.id) ? "true" : undefined} key={pulses.get(r.id)} />
-            <span className={`flex-1 truncate text-[13.5px] ${active ? "font-semibold" : "text-ink-2 group-hover:text-ink"}`}>
-              <span className="text-ink-3">#</span>
-              {r.slug}
+            <span className={active ? "text-[var(--gold)]" : "text-ink-3 group-hover:text-ink"}>
+              <RoomIcon slug={r.slug} />
             </span>
+            <span className={`flex-1 truncate text-[13.5px] ${active ? "font-semibold" : "text-ink-2 group-hover:text-ink"}`}>{r.slug}</span>
             {!active && (
               <span className="hidden group-hover:inline-flex">
                 <FlipButton size="sm" variant="ghost" label="Join" hoverLabel="Plug in" tabIndex={-1} />
               </span>
             )}
-            <span className={`mono text-[10.5px] tabular-nums text-ink-3 ${!active ? "group-hover:hidden" : ""}`}>{n || ""}</span>
+            <span className={`flex items-center gap-1.5 ${!active ? "group-hover:hidden" : ""}`}>
+              <span className="mono text-[10.5px] tabular-nums text-ink-3">{n || ""}</span>
+              <span className="led" data-on={n > 0} data-pulse={pulses.has(r.id) ? "true" : undefined} key={pulses.get(r.id)} />
+            </span>
           </div>
         );
       })}

@@ -1333,3 +1333,45 @@ header .ml-auto [data-tip]:last-child::after {
 .hljs-strong {
   font-weight: 700;
 }
+
+/* ---------------------------------------------------------------------------
+   Board shading: a darker frame (header + sidebars), the chat as a lighter
+   inset panel, and the room title bar in between.
+   ------------------------------------------------------------------------- */
+:root {
+  --shell: #eeebe3;
+  --chat-bg: #fbfaf7;
+  --chat-head: #f4f2ec;
+  --panel-shadow: 0 1px 2px rgba(24, 24, 27, 0.05), 0 10px 30px -18px rgba(24, 24, 27, 0.25);
+}
+[data-theme="pcb"] {
+  --shell: #091711;
+  --chat-bg: #0f241b;
+  --chat-head: #12291f;
+  --panel-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.6);
+}
+.room-row:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+/* room icons draw themselves in on hover */
+.room-row:hover .room-icon > *,
+.room-icon:hover > * {
+  animation: icon-draw 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes icon-draw {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-row:hover .room-icon > *,
+  .room-icon:hover > * {
+    animation: none;
+  }
+}
