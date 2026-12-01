@@ -21,7 +21,7 @@ export type BoardTheme = "paper" | "pcb";
 export function useTheme() {
   const [theme, setThemeState] = useState<BoardTheme>("paper");
   useEffect(() => {
-    setThemeState(read("pinout-theme", "paper") === "pcb" ? "pcb" : "paper");
+    setThemeState(document.documentElement.dataset.theme === "pcb" ? "pcb" : "paper");
   }, []);
   const setTheme = useCallback((t: BoardTheme) => {
     setThemeState(t);
@@ -47,4 +47,5 @@ export function useSound() {
 }
 
 /** Inline script that applies the saved theme before first paint. */
-export const THEME_BOOT = `try{if(localStorage.getItem('pinout-theme')==='pcb')document.documentElement.dataset.theme='pcb'}catch(e){}`;
+// Saved choice wins; with no saved choice, follow the device's dark mode.
+export const THEME_BOOT = `try{var t=localStorage.getItem('pinout-theme');if(t==='pcb'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='pcb'}catch(e){}`;

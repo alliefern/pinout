@@ -2,103 +2,117 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { PinoutLogo, PinoutMark } from "../PinoutLogo";
+import { PinoutGlyph, PinoutLogo } from "../PinoutLogo";
 import { ThemeToggle } from "../HeaderToggles";
-import { ArrowRightIcon, BoltIcon, CopyIcon, FireIcon, ThreadsIcon, XIcon } from "../Icons";
+import { ArrowRightIcon, CopyIcon, ThreadsIcon, XIcon } from "../Icons";
 import { FlipButton } from "../ui";
+import { FEATURED } from "@/lib/featured";
 
 const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@pinout.chat";
 const SHARE_TEXT =
   "Just grabbed a spot on Pinout, a quiet AOL-style chat room for AI builders. One room at a time, no DMs, no sneaky link-farming, just shipping. Come claim a low pin number:";
-const STACK = ["Claude", "Cursor", "Lovable", "v0", "Replit", "n8n", "ComfyUI"];
 
-/* ---------------- left: the board ---------------- */
-function BoardPanel() {
+/* ---------------- hero art: the Pinout chip wired out to four pads ---------------- */
+const ARMS = [
+  // chip corner -> 45° jog -> long horizontal run
+  "M252 88L214 52H70",
+  "M252 152L214 188H70",
+  "M368 88L406 52H550",
+  "M368 152L406 188H550",
+];
+
+function ChipArt() {
+  const teeth = Array.from({ length: 22 }, (_, i) => 258 + i * 5);
   return (
-    <aside
-      className="relative flex flex-col overflow-hidden px-6 py-6 sm:px-10 sm:py-8 lg:min-h-dvh"
-      style={{
-        background: "var(--wl-board)",
-        color: "#F4F4F0",
-        // light-on-dark logo tokens, whatever the page theme is
-        ["--logo-ink" as string]: "#F4F4F0",
-        ["--logo-micro" as string]: "rgba(217,138,78,.55)",
-        ["--logo-ring1" as string]: "#8E8E8A",
-        ["--logo-ring2" as string]: "#6E6E6A",
-        ["--logo-via" as string]: "var(--wl-board)",
-      }}
-    >
-      {/* solder-dot grid, fading out toward the edges */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage: "radial-gradient(circle, rgba(244,244,240,.16) 1.3px, transparent 1.7px)",
-          backgroundSize: "15px 15px",
-          maskImage: "radial-gradient(ellipse 75% 70% at 55% 55%, #000 30%, transparent 80%)",
-          WebkitMaskImage: "radial-gradient(ellipse 75% 70% at 55% 55%, #000 30%, transparent 80%)",
-        }}
-      />
-      {/* oversized mark as board art */}
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-[30%] -right-[38%] hidden opacity-[0.07] lg:block">
-        <PinoutMark size={820} />
-      </div>
-
-      <div className="relative flex items-center justify-between">
-        <PinoutLogo variant="navbar" size={26} />
-        <span className="lg:hidden">
-          <ThemeToggle />
-        </span>
-      </div>
-
-      <div className="relative my-10 lg:my-auto">
-        <div className="mono text-[11px] tracking-[0.2em]" style={{ color: "rgba(244,244,240,.6)" }}>
-          FIRST 500 BUILDERS GET
+    <svg viewBox="0 0 620 240" className="mx-auto block h-auto w-full max-w-[620px]" aria-hidden="true">
+      {/* traces */}
+      <g fill="none" stroke="var(--line-strong)" strokeWidth="1.25">
+        {ARMS.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </g>
+      {/* solder pads on each trace + faint test pads at the ends */}
+      {[52, 188].map((y) =>
+        [140, 480].map((x) => (
+          <g key={`${x}-${y}`}>
+            <circle cx={x} cy={y} r="5" fill="var(--ink)" />
+            <circle cx={x} cy={y} r="2" fill="var(--bg)" />
+          </g>
+        )),
+      )}
+      {[52, 188].map((y) =>
+        [
+          [48, 60],
+          [560, 572],
+        ].map(([a, b]) => (
+          <g key={`${a}-${y}`} fill="var(--line-strong)">
+            <rect x={a - 4} y={y - 4} width="8" height="8" />
+            <rect x={b - 4} y={y - 4} width="8" height="8" />
+          </g>
+        )),
+      )}
+      {/* signals running along the traces */}
+      <g className="wl-signal" fill="var(--copper)">
+        {ARMS.map((d, i) => (
+          <circle key={d} r="2.6">
+            <animateMotion dur="3.2s" begin={`-${i * 0.8}s`} repeatCount="indefinite" path={d} keyPoints="0;1" keyTimes="0;1" />
+          </circle>
+        ))}
+      </g>
+      {/* chip package with pins on every side */}
+      <g fill="var(--ink-3)" opacity="0.55">
+        {teeth.map((x) => (
+          <g key={x}>
+            <rect x={x} y="58" width="2" height="7" />
+            <rect x={x} y="175" width="2" height="7" />
+            <rect x="248" y={x - 198} width="7" height="2" />
+            <rect x="365" y={x - 198} width="7" height="2" />
+          </g>
+        ))}
+      </g>
+      <rect x="252" y="62" width="116" height="116" fill="var(--wl-chip)" stroke="var(--line-strong)" />
+      <rect x="264" y="74" width="92" height="92" fill="var(--surface)" stroke="var(--line)" />
+      <foreignObject x="280" y="94" width="60" height="54">
+        <div style={{ display: "flex", justifyContent: "center" }}>
+          <PinoutGlyph size={56} />
         </div>
-        <div
-          className="mt-3 leading-[0.9]"
-          style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "clamp(64px, 8.6vw, 132px)", letterSpacing: "-0.05em" }}
-        >
-          PIN
-          <br />
-          #0001
-        </div>
-        <div className="mono mt-4 text-[15px] font-medium tracking-wide" style={{ color: "#D98A4E" }}>
-          through PIN #0500
-        </div>
-        <p className="mt-5 max-w-[300px] text-[14px]" style={{ color: "rgba(244,244,240,.7)" }}>
-          Permanent. Low. Yours forever.
-        </p>
-      </div>
-
-      <div className="relative hidden lg:block">
-        <span
-          className="mono inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[10.5px] tracking-wider"
-          style={{ borderColor: "rgba(244,244,240,.18)", color: "rgba(244,244,240,.75)" }}
-        >
-          <span className="led" data-on="true" style={{ animation: "led-pulse 1.6s ease-out infinite" }} />
-          BOARD STATUS: WIRING UP
-        </span>
-      </div>
-    </aside>
-  );
-}
-
-/* little trace motif: pad, solid trace, 45° jog, dashed run to an empty pad */
-function TraceRule() {
-  return (
-    <svg width="168" height="18" viewBox="0 0 168 18" aria-hidden="true" className="block">
-      <circle cx="5" cy="13" r="3.5" fill="var(--ink)" />
-      <path d="M5 13H62L70 5H86" stroke="var(--ink)" strokeWidth="1.5" fill="none" />
-      <circle cx="90" cy="5" r="4" fill="var(--copper)" />
-      <path d="M94 5H160" stroke="var(--ink-3)" strokeWidth="1.5" strokeDasharray="3 4" fill="none" />
-      <circle cx="163" cy="5" r="3" fill="none" stroke="var(--ink-3)" strokeWidth="1.5" />
+      </foreignObject>
     </svg>
   );
 }
 
-/* ---------------- signup card ---------------- */
-function SignupCard({ onDone }: { onDone: () => void }) {
+/* halftone dot fields fading in from the bottom corners */
+function DotFields() {
+  const dots = {
+    backgroundImage: "radial-gradient(circle, var(--wl-dot) 1.6px, transparent 2px)",
+    backgroundSize: "16px 16px",
+  };
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[46vh] min-h-[280px]">
+      <div
+        className="absolute bottom-0 left-0 h-full w-[34%]"
+        style={{ ...dots, maskImage: "linear-gradient(to top right, #000 0%, transparent 62%)", WebkitMaskImage: "linear-gradient(to top right, #000 0%, transparent 62%)" }}
+      />
+      <div
+        className="absolute bottom-0 right-0 h-full w-[34%]"
+        style={{ ...dots, maskImage: "linear-gradient(to top left, #000 0%, transparent 62%)", WebkitMaskImage: "linear-gradient(to top left, #000 0%, transparent 62%)" }}
+      />
+    </div>
+  );
+}
+
+/* a few loose solder specks around the page */
+const SPECKS = [
+  [8, 34],
+  [37, 9],
+  [62, 7],
+  [93, 46],
+  [5, 58],
+  [96, 22],
+];
+
+/* ---------------- form + confirmation ---------------- */
+function Signup({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState("");
   const [company, setCompany] = useState(""); // honeypot
   const [busy, setBusy] = useState(false);
@@ -132,15 +146,8 @@ function SignupCard({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <form onSubmit={submit} noValidate className="wl-card">
-      <div className="flex items-start justify-between">
-        <span className="wl-icon" aria-hidden="true">
-          <PinoutLogo variant="favicon" size={20} />
-        </span>
-        <span className="pill">ONE EMAIL. NO NEWSLETTER.</span>
-      </div>
-      <h2 className="mt-5 text-[19px]">Claim a pin</h2>
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+    <form onSubmit={submit} noValidate className="mx-auto mt-8 w-full max-w-[420px]">
+      <div className="flex">
         <label htmlFor="wl-email" className="sr-only">
           Email
         </label>
@@ -149,7 +156,7 @@ function SignupCard({ onDone }: { onDone: () => void }) {
           type="email"
           inputMode="email"
           autoComplete="email"
-          className="field h-11 flex-1"
+          className="wl-input"
           placeholder="you@domain.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -166,6 +173,7 @@ function SignupCard({ onDone }: { onDone: () => void }) {
         <FlipButton
           type="submit"
           size="lg"
+          className="wl-submit"
           label="Claim a pin"
           hoverLabel={
             <>
@@ -173,19 +181,16 @@ function SignupCard({ onDone }: { onDone: () => void }) {
             </>
           }
           disabled={busy || !email.includes("@")}
-          className="sm:min-w-[172px]"
         />
       </div>
-      {err && (
-        <p className="mono mt-2.5 text-[11.5px]" style={{ color: "var(--danger)" }} role="alert">
-          {err}
-        </p>
-      )}
+      <p className="mono mt-3 text-[11px]" style={{ color: err ? "var(--danger)" : "var(--ink-3)" }} role={err ? "alert" : undefined}>
+        {err ?? "One email when the doors open. That's it."}
+      </p>
     </form>
   );
 }
 
-function ConfirmationCard() {
+function Confirmation() {
   const [copied, setCopied] = useState(false);
   const [url, setUrl] = useState("https://pinout.chat");
   useEffect(() => setUrl(window.location.origin + window.location.pathname), []);
@@ -196,27 +201,35 @@ function ConfirmationCard() {
     window.setTimeout(() => setCopied(false), 1800);
   };
   return (
-    <div className="wl-card" role="status" style={{ animation: "pop-in-flat .25s ease" }}>
-      <div className="flex items-start justify-between">
-        <span className="wl-icon" aria-hidden="true">
-          <span className="led" data-on="true" />
-        </span>
-        <span className="pill">SPOT SAVED</span>
+    <div className="mx-auto mt-8 w-full max-w-[420px]" role="status" style={{ animation: "pop-in-flat .25s ease" }}>
+      <p className="flex items-center justify-center gap-2 text-[15px] font-medium">
+        <span className="led" data-on="true" />
+        You&apos;re on the board.
+      </p>
+      <div className="mt-4 flex">
+        <span className="wl-input mono flex items-center truncate text-[12.5px]">{url.replace(/^https?:\/\//, "")}</span>
+        <FlipButton
+          size="lg"
+          className="wl-submit"
+          label={copied ? "Copied!" : "Bring a builder"}
+          hoverLabel={
+            copied ? (
+              "Copied!"
+            ) : (
+              <>
+                <CopyIcon size={14} /> Copy link
+              </>
+            )
+          }
+          flipped={copied}
+          onClick={copy}
+        />
       </div>
-      <h2 className="mt-5 text-[19px]">You&apos;re on the board.</h2>
-      <p className="mt-1.5 text-[13.5px] text-ink-2">Watch your inbox for the invite. Bring a builder while you wait.</p>
-      <div className="mt-4 flex items-center gap-2 rounded-lg border px-3 py-2" style={{ borderColor: "var(--line)", background: "var(--surface-2)" }}>
-        <span className="mono min-w-0 flex-1 truncate text-[12px]">{url.replace(/^https?:\/\//, "")}</span>
-        <button type="button" className="icon-btn h-7 w-7" onClick={copy} aria-label="Copy link" data-tip={copied ? "Copied!" : "Copy link"}>
-          <CopyIcon size={14} />
-        </button>
-      </div>
-      <div className="mt-3 flex items-center gap-2">
-        <FlipButton label={copied ? "Copied!" : "Bring a builder"} hoverLabel={copied ? "Copied!" : "Copy link"} flipped={copied} onClick={copy} />
-        <a className="icon-btn h-[34px] w-[34px] border" style={{ borderColor: "var(--line)" }} href={`https://x.com/intent/post?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener noreferrer" aria-label="Post to X">
+      <div className="mt-3 flex items-center justify-center gap-1">
+        <a className="icon-btn" href={`https://x.com/intent/post?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener noreferrer" aria-label="Post to X">
           <XIcon />
         </a>
-        <a className="icon-btn h-[34px] w-[34px] border" style={{ borderColor: "var(--line)" }} href={`https://www.threads.net/intent/post?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener noreferrer" aria-label="Post to Threads">
+        <a className="icon-btn" href={`https://www.threads.net/intent/post?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener noreferrer" aria-label="Post to Threads">
           <ThreadsIcon />
         </a>
       </div>
@@ -224,28 +237,80 @@ function ConfirmationCard() {
   );
 }
 
-/* one line of the board, so people see what it is in two seconds */
-function ShipPeek() {
+/* ---------------- pixel icons for the feature columns ---------------- */
+// each string is a row of an 11x11 grid; "#" = filled pixel
+const PIXELS: Record<string, string[]> = {
+  room: [
+    "...........",
+    ".#########.",
+    ".#.......#.",
+    ".#.#####.#.",
+    ".#.#...#.#.",
+    ".#.#...#.#.",
+    ".#.#..##.#.",
+    ".#.#...#.#.",
+    ".#.#...#.#.",
+    "##########.",
+    "...........",
+  ],
+  noDm: [
+    "...........",
+    ".########..",
+    ".#......#.#",
+    ".#.####.#.#",
+    ".#......#.#",
+    ".#.##...#.#",
+    ".########.#",
+    ".#.......#.",
+    "##......#..",
+    "#......#...",
+    "...........",
+  ],
+  ship: [
+    ".....#.....",
+    "....###....",
+    "....#.#....",
+    "...##.##...",
+    "...#...#...",
+    "...#.#.#...",
+    "...#...#...",
+    "..##...##..",
+    ".#.#####.#.",
+    ".....#.....",
+    "....#.#....",
+  ],
+};
+
+function PixelIcon({ name }: { name: keyof typeof PIXELS }) {
+  const rows = PIXELS[name];
   return (
-    <div className="wl-card py-4">
-      <div className="flex items-center gap-2 text-[12.5px]">
-        <span className="font-semibold">allie</span>
-        <span className="mono text-[10.5px] text-ink-3">PIN #0001 · #ship-it</span>
+    <svg viewBox="0 0 11 11" width="30" height="30" shapeRendering="crispEdges" aria-hidden="true">
+      {rows.flatMap((row, y) => [...row].map((c, x) => (c === "#" ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="var(--ink)" /> : null)))}
+    </svg>
+  );
+}
+
+const COLUMNS: { icon: keyof typeof PIXELS; title: string; body: string }[] = [
+  { icon: "room", title: "One room at a time.", body: "Pick a room, pull up a chair. AOL-style enter and leave logs, minus the dial-up screech." },
+  { icon: "noDm", title: "No DMs. Ever.", body: "Everything happens in the open. No cold pitches, no unread inbox guilt." },
+  { icon: "ship", title: "Built for shipping.", body: "/ship cards, copyable /prompt cards, shared /sprint timers and a monthly proof-of-work sheet." },
+];
+
+function FeaturedStrip() {
+  if (!FEATURED.length) return null;
+  return (
+    <section className="relative mx-auto w-full max-w-[640px] px-5 pb-16 text-center">
+      <div className="mx-auto mb-8 h-px w-[260px]" style={{ background: "var(--line)" }} />
+      <p className="text-[13px] text-ink-3">Featured on</p>
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-9 gap-y-4">
+        {FEATURED.map((f) => (
+          <a key={f.name} href={f.href} target="_blank" rel="noopener noreferrer" className="opacity-70 grayscale transition-opacity hover:opacity-100">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={f.logo} alt={f.name} className="h-7 w-auto" />
+          </a>
+        ))}
       </div>
-      <div className="ship mt-2" style={{ maxWidth: "none", boxShadow: "2px 2px 0 var(--line)" }}>
-        <span className="ship-stamp">SHIPPED</span>
-        <div className="pr-20 text-[13.5px] leading-snug">Just wired up a new prompt studio. Only broke prod twice.</div>
-      </div>
-      <div className="mt-2 flex gap-1">
-        <button type="button" className="stamp-chip" data-tip="HYPE" aria-label="HYPE 12">
-          <BoltIcon size={13} />
-          12
-        </button>
-        <button type="button" className="stamp-chip" data-tip="COOKING" aria-label="COOKING 8">
-          <FireIcon size={13} />8
-        </button>
-      </div>
-    </div>
+    </section>
   );
 }
 
@@ -254,56 +319,72 @@ export function WaitlistPage() {
   const [joined, setJoined] = useState(false);
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(380px,40%)_1fr]">
-      <BoardPanel />
+    <div className="relative flex min-h-dvh flex-col overflow-x-hidden">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[100dvh] min-h-[760px] overflow-hidden">
+        <DotFields />
+        {SPECKS.map(([x, y]) => (
+          <span key={`${x}-${y}`} className="absolute h-[6px] w-[6px]" style={{ left: `${x}%`, top: `${y}%`, background: "var(--line-strong)" }} />
+        ))}
+      </div>
 
-      <main className="relative flex flex-col px-5 py-6 sm:px-10 lg:min-h-dvh">
-        <div className="hidden justify-end lg:flex">
+      <header className="relative flex items-center justify-between px-5 py-4 sm:px-10 sm:py-5">
+        <PinoutLogo variant="navbar" size={26} />
+        <div className="flex items-center gap-4">
           <ThemeToggle />
-        </div>
-
-        <div className="mx-auto my-8 w-full max-w-[500px] lg:my-auto">
-          <TraceRule />
-          <h1 className="wl-head mt-6">
-            Building alone <del className="strike">is lonely.</del> doesn&apos;t have to be.
-          </h1>
-          <p className="mt-4 text-[15.5px] text-ink-2">A chill chat room for AI builders, vibe coders and late-night shippers.</p>
-          <div className="mt-3 flex flex-wrap gap-1">
-            {STACK.map((t) => (
-              <span key={t} className="tag">
-                {t}
-              </span>
-            ))}
-          </div>
-
-          <div className="mt-7 space-y-3">
-            {joined ? <ConfirmationCard /> : <SignupCard onDone={() => setJoined(true)} />}
-            <ShipPeek />
-          </div>
-
-          <div className="mt-6 flex items-center gap-2.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/founder.webp" alt="" width={28} height={28} className="h-7 w-7 rounded-full object-cover" style={{ boxShadow: "0 0 0 1px var(--line)" }} />
-            <span className="text-[12.5px] text-ink-3">
-              Built by <span className="font-medium text-ink-2">Allie</span>, <span className="mono text-[11.5px]">PIN #0001</span>
+          <a href={`mailto:${CONTACT}`} className="flip flip-primary wl-square" aria-label="Contact">
+            <span className="flip-track">
+              <span>Contact</span>
+              <span aria-hidden="true">Say hi</span>
             </span>
-          </div>
-        </div>
-
-        <footer className="mono flex flex-wrap items-center justify-between gap-3 text-[10.5px] text-ink-3">
-          <a className="text-link" href={`mailto:${CONTACT}?subject=${encodeURIComponent("Pinout sidebar sponsor slot")}`}>
-            Sponsor a sidebar slot
           </a>
-          <span className="flex gap-4">
-            <Link className="text-link" href="/terms">
-              Terms
-            </Link>
-            <Link className="text-link" href="/privacy">
-              Privacy
-            </Link>
-          </span>
-        </footer>
+        </div>
+      </header>
+
+      <main className="relative flex min-h-[calc(100dvh-76px)] flex-col items-center justify-center px-5 pb-20 pt-4 text-center sm:px-6">
+        <ChipArt />
+
+        <span className="wl-bracket mt-8">EARLY ACCESS · FIRST 500 GET LOW PINS</span>
+
+        <h1 className="wl-title mt-5">
+          Building alone <del className="strike">is lonely</del> doesn&apos;t have to be.
+        </h1>
+        <p className="mx-auto mt-4 max-w-[460px] text-[15px] leading-relaxed text-ink-2">
+          A chill chat room for AI builders, vibe coders and late-night shippers. One room at a time. No DMs.
+        </p>
+
+        {joined ? <Confirmation /> : <Signup onDone={() => setJoined(true)} />}
       </main>
+
+      <FeaturedStrip />
+
+      <section className="relative mx-auto grid w-full max-w-[1000px] gap-3 px-5 pb-20 sm:grid-cols-3 sm:px-6">
+        {COLUMNS.map((c) => (
+          <div key={c.title} className="wl-col">
+            <PixelIcon name={c.icon} />
+            <h2 className="mt-5 text-[16px]">{c.title}</h2>
+            <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-2">{c.body}</p>
+          </div>
+        ))}
+      </section>
+
+      <footer className="mono relative flex flex-wrap items-center justify-between gap-3 px-5 pb-5 text-[10.5px] text-ink-3 sm:px-10">
+        <span className="flex items-center gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/founder.webp" alt="" width={20} height={20} className="h-5 w-5 rounded-full object-cover" />
+          Built by Allie, PIN #0001
+        </span>
+        <span className="flex gap-4">
+          <a className="text-link" href={`mailto:${CONTACT}?subject=${encodeURIComponent("Pinout sidebar sponsor slot")}`}>
+            Sponsor
+          </a>
+          <Link className="text-link" href="/terms">
+            Terms
+          </Link>
+          <Link className="text-link" href="/privacy">
+            Privacy
+          </Link>
+        </span>
+      </footer>
     </div>
   );
 }

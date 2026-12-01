@@ -145,6 +145,17 @@ function Labels() {
   );
 }
 
+/** Bold pads + traces only, no wordmark. For small embeds like the waitlist chip. */
+export function PinoutGlyph({ size = 40 }: { size?: number }) {
+  return (
+    <svg viewBox="170 245 1120 995" width={size} height={(size * 995) / 1120} aria-hidden="true">
+      <Traces width={58} />
+      <Via />
+      <Pads detail="bold" />
+    </svg>
+  );
+}
+
 /** Full-detail mark (used by hero and exported cards). */
 export function PinoutMark({ size = 220, className, style }: { size?: number; className?: string; style?: CSSProperties }) {
   return (

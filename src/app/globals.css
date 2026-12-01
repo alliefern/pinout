@@ -1037,3 +1037,79 @@ header .ml-auto [data-tip]:last-child::after {
   background: var(--ink);
   --logo-ink: var(--bg);
 }
+
+/* waitlist: chip page */
+:root {
+  --wl-chip: #ecebe6;
+  --wl-dot: #cfccc2;
+}
+[data-theme="pcb"] {
+  --wl-chip: #1a3a2d;
+  --wl-dot: rgba(217, 138, 78, 0.34);
+}
+.wl-bracket {
+  display: inline-block;
+  padding: 2px 12px;
+  border-left: 1.5px solid var(--ink-2);
+  border-right: 1.5px solid var(--ink-2);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--ink-2);
+}
+.wl-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(34px, 5.4vw, 60px);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  max-width: 760px;
+  text-wrap: balance;
+}
+.wl-input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-right: 0;
+  border-radius: 3px 0 0 3px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 16px;
+}
+@media (min-width: 640px) {
+  .wl-input {
+    font-size: 14px;
+  }
+}
+.wl-input:focus {
+  outline: none;
+  border-color: var(--ink-2);
+}
+.wl-input::placeholder {
+  color: var(--ink-3);
+}
+.flip.wl-submit {
+  --h: 46px;
+  border-radius: 0 3px 3px 0;
+  min-width: 150px;
+}
+.flip.wl-square {
+  border-radius: 3px;
+}
+.wl-col {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 24px 22px;
+  text-align: left;
+  box-shadow: var(--shadow);
+}
+@media (prefers-reduced-motion: reduce) {
+  .wl-signal {
+    display: none;
+  }
+}
