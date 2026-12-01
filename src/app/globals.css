@@ -1416,3 +1416,43 @@ header .ml-auto [data-tip]:last-child::after {
 .prompt-card .flip-ghost:not(:disabled):hover {
   border-color: var(--prompt-accent);
 }
+
+/* "What's on your bench today?" in a fresh light green so it stands out */
+:root {
+  --checkin-bg: #e5f2e2;
+  --checkin-line: #c2dfbc;
+  --checkin-ink: #1f5234;
+  --checkin-soft: #5d8a68;
+  --checkin-led: #3f9d5a;
+}
+[data-theme="pcb"] {
+  --checkin-bg: #1d4a33;
+  --checkin-line: #2c6448;
+  --checkin-ink: #e3f5e6;
+  --checkin-soft: #9cc8a7;
+  --checkin-led: #8fe0a3;
+}
+.checkin-bar {
+  background: var(--checkin-bg);
+  border-color: var(--checkin-line);
+  color: var(--checkin-ink);
+}
+.checkin-bar .led {
+  background: var(--checkin-led);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--checkin-led) 20%, transparent),
+    0 0 8px color-mix(in srgb, var(--checkin-led) 60%, transparent);
+}
+.checkin-input {
+  color: var(--checkin-ink);
+}
+.checkin-input::placeholder {
+  color: var(--checkin-soft);
+}
+.checkin-bar .checkin-close {
+  color: var(--checkin-soft);
+}
+.checkin-bar .checkin-close:hover {
+  color: var(--checkin-ink);
+  background: color-mix(in srgb, var(--checkin-ink) 8%, transparent);
+  border-color: transparent;
+}

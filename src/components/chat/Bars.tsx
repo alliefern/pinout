@@ -80,7 +80,7 @@ export function SprintBar({
 export function CheckInBar({ onSubmit, onDismiss }: { onSubmit: (note: string) => void; onDismiss: () => void }) {
   const [v, setV] = useState("");
   return (
-    <div className="flex items-center gap-2 border-b px-4 py-2 sm:px-5" style={{ borderColor: "var(--line)", background: "var(--surface-2)" }}>
+    <div className="checkin-bar flex items-center gap-2 border-b px-4 py-2 sm:px-5">
       <form
         className="flex flex-1 items-center gap-2"
         onSubmit={(e) => {
@@ -88,7 +88,8 @@ export function CheckInBar({ onSubmit, onDismiss }: { onSubmit: (note: string) =
           if (v.trim()) onSubmit(v.trim());
         }}
       >
-        <label htmlFor="checkin" className="flex-none text-[13px] font-medium max-[420px]:hidden">
+        <span className="led flex-none" data-on="true" aria-hidden="true" />
+        <label htmlFor="checkin" className="flex-none text-[13px] font-semibold max-[420px]:hidden">
           {COPY.checkin}
         </label>
         <input
@@ -97,11 +98,11 @@ export function CheckInBar({ onSubmit, onDismiss }: { onSubmit: (note: string) =
           onChange={(e) => setV(e.target.value)}
           maxLength={80}
           placeholder={typeof window !== "undefined" && window.innerWidth <= 420 ? COPY.checkin : "one line"}
-          className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-ink-3 sm:text-[13px]"
+          className="checkin-input min-w-0 flex-1 bg-transparent text-[16px] outline-none sm:text-[13px]"
           autoComplete="off"
         />
       </form>
-      <button className="icon-btn h-6 w-6" onClick={onDismiss} aria-label="Dismiss">
+      <button className="checkin-close icon-btn h-6 w-6" onClick={onDismiss} aria-label="Dismiss">
         <CloseIcon size={12} />
       </button>
     </div>
