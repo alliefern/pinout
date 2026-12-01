@@ -44,11 +44,11 @@ export default function AdminPage() {
     }
   };
 
-  if (me === undefined) return <div className="min-h-dvh"><SiteNav /></div>;
+  if (me === undefined) return <div className="min-h-dvh"><SiteNav closable closeLabel="Close admin" /></div>;
   if (!me?.is_admin) {
     return (
       <div className="min-h-dvh">
-        <SiteNav />
+        <SiteNav closable closeLabel="Close admin" />
         <p className="mono py-24 text-center text-[12px] text-ink-3">Admins only.</p>
       </div>
     );
@@ -57,7 +57,7 @@ export default function AdminPage() {
   const td = "px-3 py-2.5 align-top";
   return (
     <div className="min-h-dvh">
-      <SiteNav />
+      <SiteNav closable closeLabel="Close admin" />
       <main className="mx-auto max-w-[900px] space-y-10 px-4 py-8">
         <section>
           <h2 className="text-[16px]">Sponsor inquiries</h2>

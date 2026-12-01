@@ -64,10 +64,22 @@ export default function SettingsPage() {
 
   const dirty = useMemo(() => JSON.stringify(me) !== JSON.stringify(draft), [me, draft]);
 
+  // Escape closes settings and goes back to the board
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const t = e.target as HTMLElement | null;
+      if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      router.push("/chat");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [router]);
+
   if (!me || !draft) {
     return (
       <div className="min-h-dvh">
-        <SiteNav />
+        <SiteNav closable closeLabel="Close settings" />
       </div>
     );
   }
@@ -114,7 +126,7 @@ export default function SettingsPage() {
 
   return (
     <div className="min-h-dvh">
-      <SiteNav />
+      <SiteNav closable closeLabel="Close settings" />
       <main className="mx-auto grid max-w-[980px] gap-8 px-4 py-8 md:grid-cols-[1fr_300px]">
         <div className="min-w-0">
           <div className="flex items-center justify-between gap-3">
