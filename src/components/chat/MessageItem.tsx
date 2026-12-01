@@ -2,11 +2,12 @@
 
 import { memo, useState } from "react";
 import { clock } from "@/lib/time";
+import { stripCode } from "@/lib/commands";
 import type { Message, PollVote, Profile, Reaction, Stamp } from "@/lib/types";
 import { BanIcon, ReplyIcon, StampIcon, TrashIcon } from "../Icons";
 import { Avatar, Flag } from "../ui";
 import { HoverName } from "./HoverName";
-import { AttachmentView, LinkCards, PollBody, PromptBody, RichText, ShipBody, StampPicker, StampRow } from "./MessageParts";
+import { AttachmentView, LinkCards, PollBody, PromptBody, MessageText, ShipBody, StampPicker, StampRow } from "./MessageParts";
 
 export interface MessageItemProps {
   message: Message;
@@ -48,7 +49,7 @@ function MessageItemBase(p: MessageItemProps) {
           {p.replyTarget ? (
             <>
               <span className="who">{p.replyAuthor?.handle ?? "someone"}</span>
-              <span className="what">{p.replyTarget.deleted_at ? "message removed" : p.replyTarget.body || "attachment"}</span>
+              <span className="what">{p.replyTarget.deleted_at ? "message removed" : stripCode(p.replyTarget.body) || (p.replyTarget.body ? "code snippet" : "attachment")}</span>
             </>
           ) : (
             <span className="what">earlier message</span>
@@ -89,11 +90,7 @@ function MessageItemBase(p: MessageItemProps) {
             <PollBody message={m} votes={p.votes} meId={p.meId} />
           ) : (
             <>
-              {m.body && (
-                <div className="whitespace-pre-wrap break-words text-[14px] leading-[1.5]">
-                  <RichText text={m.body} />
-                </div>
-              )}
+              {m.body && <MessageText text={m.body} className="text-[14px] leading-[1.5]" />}
               {m.attachment && <AttachmentView a={m.attachment} />}
               <LinkCards text={m.body} />
             </>

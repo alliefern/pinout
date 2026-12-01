@@ -221,7 +221,7 @@ function seed(): DB {
         title: "Code blocks with syntax color",
         pitch: "Paste a snippet and have it look like code.",
         user_id: "bot-devon",
-        status: "open",
+        status: "shipped",
         votes: 1,
         created_at: ago(120),
       },

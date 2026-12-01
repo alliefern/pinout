@@ -137,7 +137,7 @@ create table public.messages (
   attachment jsonb,
   deleted_at timestamptz,
   created_at timestamptz not null default now(),
-  constraint body_len check (char_length(body) <= 2000)
+  constraint body_len check (char_length(body) <= 4000)
 );
 create index messages_room_created on public.messages (room_id, created_at desc);
 create index messages_user_created on public.messages (user_id, created_at desc);
@@ -294,7 +294,7 @@ begin
   end if;
 
   if v_body = '' and v_att_json is null and p_kind <> 'poll' then raise exception 'empty'; end if;
-  if char_length(v_body) > 2000 then raise exception 'too_long'; end if;
+  if char_length(v_body) > 4000 then raise exception 'too_long'; end if;
 
   -- cooldown: 1.5s between messages
   if exists (select 1 from public.messages where user_id = v_uid

@@ -85,3 +85,52 @@ export function preflight(
   if ((body.match(/https?:\/\//g) || []).length > 3) return "link_spam";
   return null;
 }
+
+/* ---------------- code blocks ---------------- */
+export type Block = { type: "text"; text: string } | { type: "code"; code: string; lang: string | null };
+
+/** Split a message into text and ```fenced``` code blocks. An unclosed fence runs to the end. */
+export function parseBlocks(body: string): Block[] {
+  const out: Block[] = [];
+  let i = 0;
+  while (i < body.length) {
+    const start = body.indexOf("```", i);
+    if (start < 0) {
+      out.push({ type: "text", text: body.slice(i) });
+      break;
+    }
+    if (start > i) out.push({ type: "text", text: body.slice(i, start) });
+    const after = start + 3;
+    const nl = body.indexOf("\n", after);
+    const sameLineClose = body.indexOf("```", after);
+    let lang: string | null = null;
+    let codeStart = after;
+    if (nl !== -1 && (sameLineClose === -1 || nl < sameLineClose)) {
+      const info = body.slice(after, nl).trim();
+      if (!info) codeStart = nl + 1;
+      else if (/^[\w#+.-]{1,20}$/.test(info)) {
+        lang = info;
+        codeStart = nl + 1;
+      }
+    }
+    const end = body.indexOf("```", codeStart);
+    const code = body.slice(codeStart, end < 0 ? body.length : end).replace(/\n$/, "");
+    if (code.trim()) out.push({ type: "code", code, lang });
+    i = end < 0 ? body.length : end + 3;
+    if (body[i] === "\n") i += 1;
+  }
+  return out.filter((b) => b.type === "code" || b.text.length > 0);
+}
+
+/** Message text with code blocks removed (for link cards and reply snippets). */
+export function stripCode(body: string) {
+  return parseBlocks(body)
+    .map((b) => (b.type === "text" ? b.text : " "))
+    .join("")
+    .trim();
+}
+
+/** True while the user is typing inside an unclosed ``` fence. */
+export function insideOpenFence(text: string) {
+  return (text.match(/```/g) || []).length % 2 === 1;
+}

@@ -65,6 +65,7 @@ Works on Kit's free plan. Bots that fill the hidden honeypot field get a fake su
 | --- | --- |
 | Logo tiers | `src/components/PinoutLogo.tsx`, favicons in `public/` |
 | Board UI, rooms, presence, commands | `src/components/chat/` |
+| Code blocks + syntax colors | `src/components/chat/CodeBlock.tsx`, `src/lib/highlight.ts` (highlight.js, loaded on first use) |
 | Hover cards + themes | `src/components/ProfileCard.tsx`, `.pcard` styles in `globals.css` |
 | PNG cards | `src/components/cards.tsx`, `src/lib/exportPng.ts` |
 | Public profile + stats | `src/app/u/[username]/` |

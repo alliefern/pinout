@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { COPY, MAX_FILE_BYTES } from "@/lib/constants";
+import { insideOpenFence } from "@/lib/commands";
 import type { Attachment, Message, Profile } from "@/lib/types";
 import { CloseIcon, FileIcon, PaperclipIcon } from "../Icons";
 import { FlipButton } from "../ui";
@@ -11,6 +12,7 @@ const HINTS = [
   { cmd: "/prompt", desc: "copyable prompt card" },
   { cmd: '/poll "Q" "A" "B"', desc: "dip-switch poll" },
   { cmd: "/sprint 25", desc: "shared focus timer" },
+  { cmd: "```", desc: "code block with syntax colors" },
 ];
 
 export function Composer({
@@ -46,7 +48,7 @@ export function Composer({
     const el = ta.current;
     if (!el) return;
     el.style.height = "0px";
-    el.style.height = Math.min(160, el.scrollHeight) + "px";
+    el.style.height = Math.min(insideOpenFence(el.value) ? 280 : 160, el.scrollHeight) + "px";
   }, [text]);
 
   const pick = async (f: File) => {
@@ -67,7 +69,8 @@ export function Composer({
   };
 
   const showHints = text.startsWith("/") && !text.includes(" ");
-  const hints = HINTS.filter((h) => h.cmd.startsWith(text.split(" ")[0]));
+  const prefix = text.split(" ")[0];
+  const hints = HINTS.filter((h) => h.cmd.startsWith(prefix) || (prefix === "/" && h.cmd === "```"));
 
   return (
     <div
@@ -92,7 +95,7 @@ export function Composer({
               type="button"
               className="flex w-full items-baseline justify-between gap-3 rounded-md px-2.5 py-1.5 text-left hover:bg-[var(--surface-2)]"
               onClick={() => {
-                setText(h.cmd.split(" ")[0] + " ");
+                setText(h.cmd === "```" ? "```\n" : h.cmd.split(" ")[0] + " ");
                 ta.current?.focus();
               }}
             >
@@ -149,16 +152,17 @@ export function Composer({
               if (e.target.value) onTyping();
             }}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              // inside an open ``` fence, Enter adds a line instead of sending
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !insideOpenFence(text)) {
                 e.preventDefault();
                 void submit();
               }
               if (e.key === "Escape" && replyTo) onCancelReply();
             }}
             placeholder={COPY.placeholder}
-            className="max-h-40 min-h-[34px] flex-1 resize-none bg-transparent px-1.5 py-[6px] text-[16px] leading-[1.4] sm:py-[7px] sm:text-[14px] sm:leading-[1.45] outline-none placeholder:text-ink-3"
+            className="max-h-[280px] min-h-[34px] flex-1 resize-none bg-transparent px-1.5 py-[6px] text-[16px] leading-[1.4] sm:py-[7px] sm:text-[14px] sm:leading-[1.45] outline-none placeholder:text-ink-3"
             aria-label="Message"
-            maxLength={2000}
+            maxLength={4000}
           />
           <input
             ref={fileRef}

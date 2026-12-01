@@ -1191,3 +1191,145 @@ header .ml-auto [data-tip]:last-child::after {
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Code blocks + syntax colors. Two palettes tuned to Paper and PCB.
+   ------------------------------------------------------------------------- */
+:root {
+  --code-bg: #fbfaf6;
+  --code-head: #f3f1eb;
+  --code-ink: #2a2a2e;
+  --tok-keyword: #b4532a;
+  --tok-string: #3f7d4f;
+  --tok-number: #9a6b12;
+  --tok-func: #2f5d8a;
+  --tok-type: #7a4f9c;
+  --tok-comment: #9a988f;
+  --tok-attr: #8a5a2b;
+  --tok-meta: #6b6a63;
+  --tok-add: #e3f1e5;
+  --tok-del: #f7e3df;
+}
+[data-theme="pcb"] {
+  --code-bg: #0b1c15;
+  --code-head: #10261c;
+  --code-ink: #e6ebe7;
+  --tok-keyword: #e9a15f;
+  --tok-string: #a8d8a0;
+  --tok-number: #e2bb62;
+  --tok-func: #8fc3ef;
+  --tok-type: #c9a6ea;
+  --tok-comment: #6f8a7e;
+  --tok-attr: #f0c08c;
+  --tok-meta: #93a89d;
+  --tok-add: rgba(120, 200, 140, 0.14);
+  --tok-del: rgba(240, 138, 115, 0.14);
+}
+.code-block {
+  margin-top: 6px;
+  max-width: min(680px, 100%);
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--code-bg);
+  overflow: hidden;
+}
+.code-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 6px 0 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--code-head);
+}
+.code-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+.code-body {
+  margin: 0;
+  padding: 11px 14px 12px;
+  max-height: 420px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--code-ink);
+  white-space: pre;
+  tab-size: 2;
+}
+.inline-code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--code-bg);
+  color: var(--tok-keyword);
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-built_in,
+.hljs-literal,
+.hljs-doctag {
+  color: var(--tok-keyword);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-template-string,
+.hljs-symbol,
+.hljs-char {
+  color: var(--tok-string);
+}
+.hljs-number,
+.hljs-variable.constant_ {
+  color: var(--tok-number);
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-section {
+  color: var(--tok-func);
+}
+.hljs-type,
+.hljs-title.class_,
+.hljs-class .hljs-title {
+  color: var(--tok-type);
+}
+.hljs-comment,
+.hljs-quote {
+  color: var(--tok-comment);
+  font-style: italic;
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-selector-class,
+.hljs-selector-id,
+.hljs-name,
+.hljs-tag {
+  color: var(--tok-attr);
+}
+.hljs-meta,
+.hljs-params,
+.hljs-punctuation,
+.hljs-operator {
+  color: var(--tok-meta);
+}
+.hljs-addition {
+  display: inline-block;
+  width: 100%;
+  background: var(--tok-add);
+}
+.hljs-deletion {
+  display: inline-block;
+  width: 100%;
+  background: var(--tok-del);
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: 700;
+}

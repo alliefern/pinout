@@ -12,7 +12,7 @@ import { ProfileCard } from "@/components/ProfileCard";
 import { SiteNav } from "@/components/SiteNav";
 import { ArrowRightIcon, STAMP_ICONS } from "@/components/Icons";
 import { FlipButton, Segmented, useToast } from "@/components/ui";
-import { LinkCards, RichText } from "@/components/chat/MessageParts";
+import { LinkCards, MessageText } from "@/components/chat/MessageParts";
 
 type Range = "month" | "all";
 
@@ -163,7 +163,7 @@ export function ProfilePage({ handle }: { handle: string }) {
                   <article key={m.id} className="ship" style={{ maxWidth: "none" }}>
                     <span className="ship-stamp">SHIPPED</span>
                     <div className="mono text-[10.5px] text-ink-3">{new Date(m.created_at).toISOString().slice(0, 10)}</div>
-                    <div className="mt-1 pr-24 text-[14px]">{m.body ? <RichText text={m.body} /> : "Shipped."}</div>
+                    <div className="mt-1 pr-24 text-[14px]">{m.body ? <MessageText text={m.body} /> : "Shipped."}</div>
                     <LinkCards text={m.body} />
                     <div className="mt-2.5 flex flex-wrap gap-1">
                       {STAMPS.map((s) => {

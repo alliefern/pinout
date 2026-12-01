@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { backend } from "@/lib/backend";
-import { extractUrls, linkify } from "@/lib/commands";
+import { extractUrls, linkify, parseBlocks, stripCode } from "@/lib/commands";
+import { CodeBlock, InlineCode } from "./CodeBlock";
 import { STAMPS } from "@/lib/constants";
 import { exportElementToPng } from "@/lib/exportPng";
 import { playClick } from "@/lib/sound";
@@ -11,8 +12,8 @@ import { ShipShareCard } from "../cards";
 import { FileIcon, STAMP_ICONS } from "../Icons";
 import { FlipButton, useToast } from "../ui";
 
-/* ---------------- text with links ---------------- */
-export function RichText({ text }: { text: string }) {
+/* ---------------- text with links + `inline code` ---------------- */
+function Links({ text }: { text: string }) {
   return (
     <>
       {linkify(text).map((seg, i) =>
@@ -23,6 +24,39 @@ export function RichText({ text }: { text: string }) {
         ) : (
           <span key={i}>{seg.text}</span>
         ),
+      )}
+    </>
+  );
+}
+
+export function RichText({ text }: { text: string }) {
+  const parts = text.split(/(`[^`\n]+`)/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.length > 2 && part.startsWith("`") && part.endsWith("`") ? (
+          <InlineCode key={i}>{part.slice(1, -1)}</InlineCode>
+        ) : (
+          <Links key={i} text={part} />
+        ),
+      )}
+    </>
+  );
+}
+
+/** Full message body: paragraphs of rich text with fenced code blocks in between. */
+export function MessageText({ text, className = "" }: { text: string; className?: string }) {
+  const blocks = useMemo(() => parseBlocks(text), [text]);
+  return (
+    <>
+      {blocks.map((b, i) =>
+        b.type === "code" ? (
+          <CodeBlock key={i} code={b.code} lang={b.lang} />
+        ) : b.text.trim() ? (
+          <div key={i} className={`whitespace-pre-wrap break-words ${className}`}>
+            <RichText text={b.text.replace(/^\n+|\n+$/g, "")} />
+          </div>
+        ) : null,
       )}
     </>
   );
@@ -59,7 +93,7 @@ function SpecCard({ url }: { url: string }) {
 }
 
 export function LinkCards({ text }: { text: string }) {
-  const urls = useMemo(() => extractUrls(text).slice(0, 2), [text]);
+  const urls = useMemo(() => extractUrls(stripCode(text)).slice(0, 2), [text]);
   return (
     <>
       {urls.map((u) => (
@@ -193,7 +227,7 @@ export function ShipBody({
           <span key={i} className="spark" style={{ ["--dx" as string]: s.dx, ["--dy" as string]: s.dy, animationDelay: s.delay }} />
         ))}
       <div className="pr-24 text-[14px] leading-snug">
-        {message.body ? <RichText text={message.body} /> : <span className="text-ink-3">Shipped.</span>}
+        {message.body ? <MessageText text={message.body} /> : <span className="text-ink-3">Shipped.</span>}
       </div>
       {message.attachment && <AttachmentView a={message.attachment} />}
       <LinkCards text={message.body} />
