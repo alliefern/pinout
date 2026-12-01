@@ -738,7 +738,7 @@ export function ChatApp() {
               )}
             </div>
 
-            <div className="mono h-5 flex-none px-5 text-[11px] text-ink-3" aria-live="polite">
+            <div className="typing-line mono h-5 flex-none px-5 text-[11px]" aria-live="polite">
               {typers.length > 0 && (
                 <span className="inline-flex items-center gap-1.5" data-now={now}>
                   <span className="typing-dots">
@@ -746,7 +746,10 @@ export function ChatApp() {
                     <span />
                     <span />
                   </span>
-                  {typingLine.replace("{name}", typers.length > 1 ? `${typers[0]} +${typers.length - 1}` : typers[0])}
+                  <span>
+                    <span className="font-bold">{typers.length > 1 ? `${typers[0]} +${typers.length - 1}` : typers[0]}</span>
+                    {typingLine.split("{name}")[1]}
+                  </span>
                 </span>
               )}
             </div>

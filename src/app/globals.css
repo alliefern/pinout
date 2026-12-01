@@ -1375,3 +1375,14 @@ header .ml-auto [data-tip]:last-child::after {
     animation: none;
   }
 }
+
+/* "so-and-so is cooking..." gets its own warm tone */
+:root {
+  --typing: #a85a24;
+}
+[data-theme="pcb"] {
+  --typing: #e9a15f;
+}
+.typing-line {
+  color: var(--typing);
+}
