@@ -37,6 +37,18 @@ To run against Supabase, copy `.env.example` to `.env.local` and fill it in.
 5. **Real NSFW scanning:** set `NSFW_PROVIDER=sightengine` plus `SIGHTENGINE_USER` and `SIGHTENGINE_SECRET`. If the scanner errors, uploads are rejected (fail closed).
 6. Google needs the public `/privacy` and `/terms` URLs before it lets you leave "Testing" mode. Both pages ship with the app. Update the contact email with `NEXT_PUBLIC_CONTACT_EMAIL`.
 
+## Waitlist
+
+`/waitlist` is a standalone signup page (set `NEXT_PUBLIC_WAITLIST_MODE=true` to make it the homepage; the board stays at `/chat`).
+
+Signups post to `/api/waitlist`, which adds the email to a Kit form:
+
+1. In Kit, create a form (an inline form is fine) called "Pinout waitlist". Decide whether you want Kit's double opt-in on.
+2. Copy the form's ID from its URL (`app.kit.com/forms/designers/<ID>/edit`) into `KIT_FORM_ID` in Vercel.
+3. Optional: add a Kit v4 API key as `KIT_API_KEY` to record the referrer too.
+
+Works on Kit's free plan. Bots that fill the hidden honeypot field get a fake success, and each IP gets 5 tries a minute. Set `WAITLIST_MOCK=true` locally to test without Kit.
+
 ## How the rules are enforced
 
 - **Messages** can only be inserted through the `post_message` RPC. It blocks banned users, sends faster than every 1.5s, more than 8 messages in 30s, repeating the same text within 2 minutes, more than 3 links in a message, and more than 6 links in 5 minutes. The client runs the same checks first for instant feedback.

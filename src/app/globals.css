@@ -957,3 +957,10 @@ header .ml-auto [data-tip]:last-child::after {
 }
 
 }
+
+@keyframes pop-in-flat {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
