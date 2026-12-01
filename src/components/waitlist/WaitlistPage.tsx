@@ -255,12 +255,12 @@ const SAMPLE_PIN: Profile = {
 
 function LaunchPassPreview() {
   // the exported card is 600x750 with a 28px paper margin; show just the card, 340px wide
-  const scale = 340 / 544;
+  const scale = 300 / 544;
   return (
-    <figure className="mx-auto w-[340px] max-w-full lg:sticky lg:top-8 lg:mt-6">
+    <figure className="mx-auto w-[300px] max-w-full lg:w-[300px]">
       <div
         className="overflow-hidden rounded-[11px]"
-        style={{ width: 340, height: 694 * scale, boxShadow: "var(--shadow-pop)", transform: "rotate(1.5deg)" }}
+        style={{ width: 300, height: 694 * scale, boxShadow: "var(--shadow-pop)", transform: "rotate(1.5deg)" }}
         aria-hidden="true"
       >
         <div style={{ width: 600, height: 750, transform: `scale(${scale}) translate(-28px, -28px)`, transformOrigin: "top left" }}>
@@ -321,36 +321,75 @@ export function WaitlistPage() {
 
       <main className="flex-1">
         {/* hero */}
-        <section className="mx-auto grid max-w-[1080px] items-center gap-12 px-5 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-16">
-          <div>
-            <span className="pill mb-6 sm:hidden">
-              <span className="led" data-on="true" style={{ animation: "led-pulse 1.6s ease-out infinite" }} />
-              BOARD STATUS: WIRING UP
+        <section className="mx-auto max-w-[1080px] px-5 pb-20 pt-8 sm:px-6 lg:pt-14">
+          <span className="pill mb-6 sm:hidden">
+            <span className="led" data-on="true" style={{ animation: "led-pulse 1.6s ease-out infinite" }} />
+            BOARD STATUS: WIRING UP
+          </span>
+          <h1 className="mega" aria-label="Building alone doesn't have to be lonely.">
+            <span aria-hidden="true">
+              BUILDING ALONE <del className="strike">IS LONELY.</del> <span className="whitespace-nowrap">DOESN&apos;T HAVE</span> TO BE LONELY.
             </span>
-            <h1 className="text-[34px] leading-[1.06] sm:text-[46px]">Plug in. Build on the same board.</h1>
-            <p className="mt-4 max-w-[480px] text-[15.5px] text-ink-2">
-              A fast, quiet chat room wiring AI builders together. One room at a time. No DMs. No noise. Just clean signal.
-            </p>
-            <p className="mono mt-5 max-w-[480px] text-[11.5px] leading-relaxed text-ink-2">
-              Early access opens soon. First 500 builders lock in permanent low Pin numbers (PIN #0001 - #0500).
-            </p>
-            {joined ? <Confirmation /> : <SignupForm onDone={() => setJoined(true)} />}
+          </h1>
+          <div className="mt-10 grid items-start gap-12 lg:grid-cols-[1fr_1fr]">
+            <div>
+              <p className="max-w-[460px] text-[17px] leading-relaxed text-ink-2 sm:text-[19px]">
+                Pinout is a fast, chill chat room wiring builders together across the world.
+              </p>
+              {joined ? <Confirmation /> : <SignupForm onDone={() => setJoined(true)} />}
+            </div>
+            <PreviewTeaser />
           </div>
-          <PreviewTeaser />
         </section>
 
-        {/* founder's note */}
-        <section className="mx-auto grid max-w-[1080px] items-start gap-10 px-5 pb-16 sm:px-6 lg:grid-cols-[1fr_340px] lg:gap-12">
+        {/* early access */}
+        <section className="mx-auto max-w-[1080px] px-5 pb-20 sm:px-6">
+          <div
+            className="grid items-center gap-10 rounded-[14px] border px-6 py-10 sm:px-10 lg:grid-cols-[1fr_300px] lg:gap-16"
+            style={{ borderColor: "var(--line)", background: "var(--surface)", boxShadow: "var(--shadow)" }}
+          >
+            <div>
+              <h2 className="mega-2">EARLY ACCESS OPENS SOON.</h2>
+              <p className="mt-5 max-w-[520px] text-[16px] leading-relaxed text-ink-2 sm:text-[17px]">
+                First 500 builders lock in permanent low Pin numbers <span className="mono text-[14px] text-ink">(PIN #0001 - #0500)</span>!
+              </p>
+            </div>
+            <LaunchPassPreview />
+          </div>
+        </section>
+
+        {/* the vibe */}
+        <section className="mx-auto max-w-[1080px] px-5 pb-20 sm:px-6">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {VIBES.map((v) => (
+              <div key={v.title} className="rounded-[10px] border p-5 sm:p-6" style={{ borderColor: "var(--line)", background: "var(--surface)", boxShadow: "var(--shadow)" }}>
+                <h3 className="text-[15.5px]">{v.title}</h3>
+                <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-2">{v.body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* founder's note + photo */}
+        <section className="mx-auto grid max-w-[1080px] items-start gap-10 px-5 pb-24 sm:px-6 lg:grid-cols-[340px_1fr] lg:gap-12">
+          <figure className="mx-auto w-[300px] max-w-full lg:sticky lg:top-8 lg:mt-4 lg:w-full">
+            <div className="relative rounded-[6px] p-3 pb-12" style={{ background: "#FFFFFF", boxShadow: "var(--shadow-pop)", transform: "rotate(-2deg)" }}>
+              <span
+                aria-hidden="true"
+                className="absolute -top-3 left-1/2 z-10 h-6 w-24 -translate-x-1/2 rotate-3 rounded-[2px]"
+                style={{ background: "color-mix(in srgb, #D98A4E 24%, #FFFFFF)", border: "1px solid color-mix(in srgb, #D98A4E 32%, #E2E0D8)" }}
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/founder.webp" alt="Allie, Pinout's founder, throwing a peace sign in the car" width={720} height={720} className="block aspect-square w-full rounded-[3px] object-cover" loading="lazy" />
+              <figcaption className="mono absolute bottom-4 left-0 right-0 text-center text-[11.5px]" style={{ color: "#18181B" }}>
+                PIN #0001
+              </figcaption>
+            </div>
+          </figure>
           <article
             className="relative rounded-[10px] border px-6 pb-7 pt-8 sm:px-9"
             style={{ borderColor: "var(--line)", background: "var(--surface)", boxShadow: "var(--shadow)" }}
           >
-            {/* a strip of tape holding the note to the bench */}
-            <span
-              aria-hidden="true"
-              className="absolute -top-3 left-1/2 h-6 w-24 -translate-x-1/2 -rotate-2 rounded-[2px]"
-              style={{ background: "color-mix(in srgb, var(--copper) 22%, var(--surface))", border: "1px solid color-mix(in srgb, var(--copper) 30%, var(--line))" }}
-            />
             <div className="mono text-[10.5px] tracking-[0.16em] text-ink-3">A NOTE FROM PIN #0001</div>
             <div className="mt-5 space-y-4 text-[15px] leading-[1.65] text-ink-2">
               <p className="display text-[19px] text-ink">Building alone is genuinely lonely.</p>
@@ -373,19 +412,6 @@ export function WaitlistPage() {
               <p className="mono pt-1 text-[12.5px] text-ink">Allie, PIN #0001</p>
             </div>
           </article>
-          <LaunchPassPreview />
-        </section>
-
-        {/* the vibe */}
-        <section className="mx-auto max-w-[1080px] px-5 pb-24 sm:px-6">
-          <div className="grid gap-3 sm:grid-cols-2">
-            {VIBES.map((v) => (
-              <div key={v.title} className="rounded-[10px] border p-5 sm:p-6" style={{ borderColor: "var(--line)", background: "var(--surface)", boxShadow: "var(--shadow)" }}>
-                <h3 className="text-[15.5px]">{v.title}</h3>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-2">{v.body}</p>
-              </div>
-            ))}
-          </div>
         </section>
       </main>
 

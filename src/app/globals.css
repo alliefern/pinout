@@ -964,3 +964,40 @@ header .ml-auto [data-tip]:last-child::after {
     transform: translateY(4px);
   }
 }
+
+/* waitlist mega type */
+.mega {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(46px, 10vw, 120px);
+  line-height: 0.94;
+  letter-spacing: -0.045em;
+  word-spacing: 0.06em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.mega-2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(34px, 5.6vw, 64px);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+.strike {
+  position: relative;
+  text-decoration: none;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.strike::after {
+  content: "";
+  position: absolute;
+  left: -0.04em;
+  right: -0.04em;
+  top: 50%;
+  height: 0.1em;
+  background: var(--copper);
+  transform: rotate(-3deg);
+  border-radius: 2px;
+}
