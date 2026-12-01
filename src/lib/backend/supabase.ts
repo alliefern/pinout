@@ -5,6 +5,7 @@ import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 import { toPinoutError, PinoutError } from "../errors";
 import type {
   Attachment,
+  FeedbackNote,
   BroadcastEvent,
   Idea,
   LinkPreview,
@@ -198,6 +199,29 @@ export const supabaseBackend: Backend = {
     await getSupabase().rpc("record_prompt_copy", { p_message_id: messageId });
   },
 
+  async listFeedbackRatings(ids) {
+    if (!ids.length) return [];
+    return must(await getSupabase().from("feedback_ratings").select("message_id,user_id,stars").in("message_id", ids));
+  },
+  async rateFeedback(messageId, stars) {
+    const sb = getSupabase();
+    const uid = await this.getUserId();
+    if (!uid) throw new PinoutError("not_signed_in");
+    if (stars === null) must(await sb.from("feedback_ratings").delete().match({ message_id: messageId, user_id: uid }));
+    else must(await sb.from("feedback_ratings").upsert({ message_id: messageId, user_id: uid, stars }));
+  },
+  async listFeedbackNotes(ids) {
+    if (!ids.length) return [];
+    return must(
+      await getSupabase().from("feedback_notes").select("*").in("message_id", ids).order("created_at", { ascending: true }),
+    );
+  },
+  async postFeedbackNote(messageId, body) {
+    return must(
+      await getSupabase().rpc("post_feedback_note", { p_message_id: messageId, p_body: body }).single(),
+    ) as FeedbackNote;
+  },
+
   getActiveSprint: (roomId) => fetchSprint(getSupabase(), { roomId }),
   async startSprint(roomId, minutes) {
     const row = must(
@@ -317,6 +341,14 @@ export const supabaseBackend: Backend = {
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles" }, (p) => {
         h.onChange({ table: "profiles", row: p.new as Profile });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "feedback_ratings" }, (p) => {
+        const deleted = p.eventType === "DELETE";
+        h.onChange({ table: "feedback_ratings", row: (deleted ? p.old : p.new) as never, deleted });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "feedback_notes" }, (p) => {
+        const deleted = p.eventType === "DELETE";
+        h.onChange({ table: "feedback_notes", row: (deleted ? p.old : p.new) as never, deleted });
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "ideas" }, (p) => {
         if (p.eventType !== "DELETE") h.onChange({ table: "ideas", row: p.new as Idea });

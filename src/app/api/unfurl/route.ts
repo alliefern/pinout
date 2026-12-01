@@ -103,11 +103,20 @@ export async function GET(req: NextRequest) {
 
   let title: string | null = null;
   let description: string | null = null;
+  let image: string | null = null;
   try {
     const html = await fetchHtml(u);
     if (html) {
       title = meta(html, ["og:title", "twitter:title"]) || (html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] ? decode(html.match(/<title[^>]*>([^<]*)<\/title>/i)![1]) : null);
       description = meta(html, ["og:description", "description", "twitter:description"]);
+      // social share image, made absolute; only https images are passed through
+      const raw = meta(html, ["og:image:secure_url", "og:image", "og:image:url", "twitter:image", "twitter:image:src"]);
+      if (raw) {
+        try {
+          const abs = new URL(raw, u);
+          if (abs.protocol === "https:") image = abs.toString().slice(0, 1000);
+        } catch {}
+      }
     }
   } catch {}
 
@@ -115,6 +124,7 @@ export async function GET(req: NextRequest) {
     url: key,
     title: title?.slice(0, 140) ?? null,
     description: description?.slice(0, 200) ?? null,
+    image,
     domain,
     fetched_at: new Date().toISOString(),
   };

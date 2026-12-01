@@ -3,7 +3,8 @@
 import { memo, useState } from "react";
 import { clock } from "@/lib/time";
 import { stripCode } from "@/lib/commands";
-import type { Message, PollVote, Profile, Reaction, Stamp } from "@/lib/types";
+import type { FeedbackNote, FeedbackRating, Message, PollVote, Profile, Reaction, Stamp } from "@/lib/types";
+import { FeedbackCard } from "./FeedbackCard";
 import { BanIcon, ReplyIcon, StampIcon, TrashIcon } from "../Icons";
 import { Avatar, Flag } from "../ui";
 import { HoverName } from "./HoverName";
@@ -16,6 +17,10 @@ export interface MessageItemProps {
   replyAuthor: Profile | undefined;
   reactions: Reaction[];
   votes: PollVote[];
+  fbRatings: FeedbackRating[];
+  fbNotes: FeedbackNote[];
+  onRate: (m: Message, stars: number) => void;
+  onNote: (m: Message, body: string) => Promise<boolean>;
   meId: string;
   isAdmin: boolean;
   compact: boolean;
@@ -88,6 +93,8 @@ function MessageItemBase(p: MessageItemProps) {
             <PromptBody message={m} isMine={isMine} />
           ) : m.kind === "poll" ? (
             <PollBody message={m} votes={p.votes} meId={p.meId} />
+          ) : m.kind === "feedback" ? (
+            <FeedbackCard message={m} author={author} ratings={p.fbRatings} notes={p.fbNotes} meId={p.meId} onRate={p.onRate} onNote={p.onNote} />
           ) : (
             <>
               {m.body && <MessageText text={m.body} className="text-[14px] leading-[1.5]" />}
@@ -96,11 +103,11 @@ function MessageItemBase(p: MessageItemProps) {
             </>
           )}
 
-          {!deleted && <StampRow reactions={p.reactions} meId={p.meId} onToggle={(s, on) => p.onReact(m, s, on)} />}
+          {!deleted && m.kind !== "feedback" && <StampRow reactions={p.reactions} meId={p.meId} onToggle={(s, on) => p.onReact(m, s, on)} />}
         </div>
       </div>
 
-      {!deleted && (
+      {!deleted && (m.kind !== "feedback" || p.isAdmin) && (
         <div className="msg-actions" onMouseLeave={() => setPicker(false)}>
           {picker ? (
             <StampPicker
@@ -112,12 +119,16 @@ function MessageItemBase(p: MessageItemProps) {
             />
           ) : (
             <>
-              <button type="button" data-tip="Stamp" aria-label="Add stamp" onClick={() => setPicker(true)}>
-                <StampIcon size={14} />
-              </button>
-              <button type="button" data-tip="Reply" aria-label="Reply" onClick={() => p.onReply(m)}>
-                <ReplyIcon size={14} />
-              </button>
+              {m.kind !== "feedback" && (
+                <>
+                  <button type="button" data-tip="Stamp" aria-label="Add stamp" onClick={() => setPicker(true)}>
+                    <StampIcon size={14} />
+                  </button>
+                  <button type="button" data-tip="Reply" aria-label="Reply" onClick={() => p.onReply(m)}>
+                    <ReplyIcon size={14} />
+                  </button>
+                </>
+              )}
               {p.isAdmin && (
                 <button type="button" data-tip="Delete" aria-label="Delete message" onClick={() => p.onDelete(m)}>
                   <TrashIcon size={14} />

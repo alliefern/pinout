@@ -15,6 +15,9 @@ import type {
   Attachment,
   BroadcastEvent,
   ChangeEvent,
+  FeedbackData,
+  FeedbackNote,
+  FeedbackRating,
   Message,
   PollVote,
   PresenceState,
@@ -46,6 +49,8 @@ interface LogItem {
 
 const EMPTY_R: Reaction[] = [];
 const EMPTY_V: PollVote[] = [];
+const EMPTY_FR: FeedbackRating[] = [];
+const EMPTY_FN: FeedbackNote[] = [];
 const CHECKIN_KEY = "pinout-checkin-dismissed";
 
 function upsertMessage(list: Message[], m: Message) {
@@ -74,6 +79,8 @@ export function ChatApp() {
   const [notes, setNotes] = useState<LogItem[]>([]);
   const [reactions, setReactions] = useState<Map<string, Reaction[]>>(new Map());
   const [votes, setVotes] = useState<Map<string, PollVote[]>>(new Map());
+  const [fbRatings, setFbRatings] = useState<Map<string, FeedbackRating[]>>(new Map());
+  const [fbNotes, setFbNotes] = useState<Map<string, FeedbackNote[]>>(new Map());
   const [presence, setPresence] = useState<Map<string, PresenceState>>(new Map());
   const [typing, setTyping] = useState<Map<string, number>>(new Map());
   const [pulses, setPulses] = useState<Map<string, number>>(new Map());
@@ -91,6 +98,8 @@ export function ChatApp() {
   const roomRef = useRef<string | null>(null);
   const meRef = useRef<Profile | null>(null);
   const profilesRef = useRef(profiles);
+  const roomsRef = useRef<Room[]>([]);
+  const fbRatingsRef = useRef(fbRatings);
   const prevRooms = useRef<Map<string, string | null> | null>(null);
   const pendingLeave = useRef(new Map<string, number>());
   const myRecent = useRef<{ body: string; at: number }[]>([]);
@@ -106,6 +115,8 @@ export function ChatApp() {
   roomRef.current = roomId;
   meRef.current = me;
   profilesRef.current = profiles;
+  roomsRef.current = rooms;
+  fbRatingsRef.current = fbRatings;
 
   const addNote = useCallback((text: string) => {
     const id = crypto.randomUUID();
@@ -251,6 +262,22 @@ export function ChatApp() {
           if (e.row.id === meRef.current?.id) setMe(e.row);
           bus.emit("profile", e.row);
           break;
+        case "feedback_ratings":
+          setFbRatings((prev) => {
+            const r = e.row;
+            const list = (prev.get(r.message_id) ?? EMPTY_FR).filter((x) => x.user_id !== r.user_id);
+            return new Map(prev).set(r.message_id, e.deleted ? list : [...list, r]);
+          });
+          break;
+        case "feedback_notes":
+          setFbNotes((prev) => {
+            const n = e.row;
+            const list = prev.get(n.message_id) ?? EMPTY_FN;
+            if (e.deleted) return new Map(prev).set(n.message_id, list.filter((x) => x.id !== n.id));
+            if (list.some((x) => x.id === n.id)) return prev;
+            return new Map(prev).set(n.message_id, [...list, n]);
+          });
+          break;
         case "ideas":
           bus.emit("ideas", e.row);
           break;
@@ -314,14 +341,28 @@ export function ChatApp() {
       if (!alive) return;
       const ids = msgs.map((m) => m.id);
       const pollIds = msgs.filter((m) => m.kind === "poll").map((m) => m.id);
-      const [rs, vs] = await Promise.all([backend.listReactions(ids), backend.listPollVotes(pollIds)]);
+      const fbIds = msgs.filter((m) => m.kind === "feedback").map((m) => m.id);
+      const [rs, vs, frs, fns] = await Promise.all([
+        backend.listReactions(ids),
+        backend.listPollVotes(pollIds),
+        backend.listFeedbackRatings(fbIds),
+        backend.listFeedbackNotes(fbIds),
+      ]);
       if (!alive) return;
       const rmap = new Map<string, Reaction[]>();
       rs.forEach((r) => rmap.set(r.message_id, [...(rmap.get(r.message_id) ?? []), r]));
       const vmap = new Map<string, PollVote[]>();
       vs.forEach((v) => vmap.set(v.message_id, [...(vmap.get(v.message_id) ?? []), v]));
+      const frmap = new Map<string, FeedbackRating[]>();
+      frs.forEach((r) => frmap.set(r.message_id, [...(frmap.get(r.message_id) ?? []), r]));
+      const fnmap = new Map<string, FeedbackNote[]>();
+      [...fns]
+        .sort((a, b) => a.created_at.localeCompare(b.created_at))
+        .forEach((n) => fnmap.set(n.message_id, [...(fnmap.get(n.message_id) ?? []), n]));
       setReactions(rmap);
       setVotes(vmap);
+      setFbRatings(frmap);
+      setFbNotes(fnmap);
       setSprint(sp);
       setMessages(msgs);
     })();
@@ -438,17 +479,43 @@ export function ChatApp() {
           return false;
         }
       }
-      const blocked = preflight(parsed.body, myRecent.current);
-      if (blocked) {
-        toast(messageFor(blocked));
+      const roomMode = roomsRef.current.find((r) => r.id === room)?.mode ?? "chat";
+      if (roomMode === "feedback" && parsed.kind !== "feedback") {
+        toast(messageFor("cards_only"));
         return false;
+      }
+      if (parsed.kind === "feedback" && roomMode !== "feedback") {
+        toast(messageFor("wrong_room"));
+        return false;
+      }
+      if (parsed.kind !== "feedback") {
+        const blocked = preflight(parsed.body, myRecent.current);
+        if (blocked) {
+          toast(messageFor(blocked));
+          return false;
+        }
+      }
+      let data = parsed.data;
+      if (parsed.kind === "feedback" && data && "url" in data) {
+        // pull the link's title, summary and social share image into the card
+        const url = data.url;
+        const pv = await Promise.race([
+          backend.getLinkPreview(url).catch(() => null),
+          new Promise<null>((r) => window.setTimeout(() => r(null), 6000)),
+        ]);
+        const fd: FeedbackData = { url };
+        if (pv?.domain) fd.domain = pv.domain;
+        if (pv?.title) fd.title = pv.title;
+        if (pv?.description) fd.description = pv.description;
+        if (pv?.image) fd.image = pv.image;
+        data = fd;
       }
       try {
         const msg = await backend.postMessage({
           roomId: room,
           kind: parsed.kind,
           body: parsed.body,
-          data: parsed.data,
+          data,
           replyTo: replyTo?.id ?? null,
           attachmentId: att?.id ?? null,
         });
@@ -464,6 +531,42 @@ export function ChatApp() {
       }
     },
     [replyTo, toast, blowFuse],
+  );
+
+  const rateFeedback = useCallback(
+    async (m: Message, stars: number) => {
+      const uid = meRef.current?.id;
+      if (!uid || m.user_id === uid) return;
+      const prevStars = fbRatingsRef.current.get(m.id)?.find((r) => r.user_id === uid)?.stars ?? null;
+      onChange({ table: "feedback_ratings", row: { message_id: m.id, user_id: uid, stars } });
+      playClick();
+      try {
+        await backend.rateFeedback(m.id, stars);
+      } catch (e) {
+        onChange({
+          table: "feedback_ratings",
+          row: { message_id: m.id, user_id: uid, stars: prevStars ?? stars },
+          deleted: prevStars === null,
+        });
+        toast(toPinoutError(e).message);
+      }
+    },
+    [onChange, toast],
+  );
+
+  const noteFeedback = useCallback(
+    async (m: Message, body: string) => {
+      try {
+        const note = await backend.postFeedbackNote(m.id, body);
+        onChange({ table: "feedback_notes", row: note });
+        playClick();
+        return true;
+      } catch (e) {
+        toast(toPinoutError(e).message);
+        return false;
+      }
+    },
+    [onChange, toast],
   );
 
   const upload = useCallback(
@@ -702,7 +805,9 @@ export function ChatApp() {
                       <div className="mx-auto mb-4 w-fit opacity-60">
                         <PinoutLogo variant="favicon" size={28} />
                       </div>
-                      <p className="text-[13.5px] text-ink-3">{COPY.emptyRoom}</p>
+                      <p className="text-[13.5px] text-ink-3">
+                        {room.mode === "feedback" ? "No cards yet. Type /feedback and your link to put the first one up." : COPY.emptyRoom}
+                      </p>
                     </div>
                   )}
                   {feedItems.map((it, i) => {
@@ -730,6 +835,10 @@ export function ChatApp() {
                             replyAuthor={target ? profiles.get(target.user_id) : undefined}
                             reactions={reactions.get(m.id) ?? EMPTY_R}
                             votes={votes.get(m.id) ?? EMPTY_V}
+                            fbRatings={fbRatings.get(m.id) ?? EMPTY_FR}
+                            fbNotes={fbNotes.get(m.id) ?? EMPTY_FN}
+                            onRate={rateFeedback}
+                            onNote={noteFeedback}
                             meId={me.id}
                             isAdmin={me.is_admin}
                             compact={compact}
@@ -781,6 +890,7 @@ export function ChatApp() {
               onSend={send}
               onUpload={upload}
               onTyping={sendTyping}
+              mode={room.mode ?? "chat"}
             />
           </main>
 

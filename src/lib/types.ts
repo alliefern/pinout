@@ -1,5 +1,5 @@
 export type Stamp = "hype" | "relatable" | "smart" | "cooking" | "shipped";
-export type MessageKind = "text" | "ship" | "prompt" | "poll";
+export type MessageKind = "text" | "ship" | "prompt" | "poll" | "feedback";
 export type CardTheme =
   | "paper"
   | "pcb"
@@ -43,6 +43,8 @@ export interface Room {
   slug: string;
   description: string;
   position: number;
+  /** "feedback" rooms only accept /feedback cards */
+  mode?: "chat" | "feedback";
 }
 
 export interface Attachment {
@@ -51,6 +53,28 @@ export interface Attachment {
   name: string;
   mime: string;
   size: number;
+}
+
+export interface FeedbackData {
+  url: string;
+  domain?: string;
+  title?: string;
+  description?: string;
+  image?: string;
+}
+
+export interface FeedbackRating {
+  message_id: string;
+  user_id: string;
+  stars: number;
+}
+
+export interface FeedbackNote {
+  id: string;
+  message_id: string;
+  user_id: string;
+  body: string;
+  created_at: string;
 }
 
 export interface PollData {
@@ -64,7 +88,7 @@ export interface Message {
   user_id: string;
   kind: MessageKind;
   body: string;
-  data: Partial<PollData> & Record<string, unknown>;
+  data: Partial<PollData> & Partial<FeedbackData> & Record<string, unknown>;
   reply_to: string | null;
   attachment: Attachment | null;
   deleted_at: string | null;
@@ -138,6 +162,7 @@ export interface LinkPreview {
   title: string | null;
   description: string | null;
   domain: string;
+  image?: string | null;
 }
 
 /** Live presence, one entry per connected user (last tab wins). */
@@ -159,4 +184,6 @@ export type ChangeEvent =
   | { table: "poll_votes"; row: PollVote; deleted?: boolean }
   | { table: "sprints"; row: Sprint }
   | { table: "profiles"; row: Profile }
-  | { table: "ideas"; row: Idea };
+  | { table: "ideas"; row: Idea }
+  | { table: "feedback_ratings"; row: FeedbackRating; deleted?: boolean }
+  | { table: "feedback_notes"; row: FeedbackNote; deleted?: boolean };

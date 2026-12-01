@@ -15,6 +15,11 @@ export type PinoutErrorCode =
   | "not_onboarded"
   | "bad_poll"
   | "empty"
+  | "cards_only"
+  | "wrong_room"
+  | "bad_url"
+  | "feedback_limit"
+  | "bad_card"
   | "unknown";
 
 export class PinoutError extends Error {
@@ -51,6 +56,16 @@ export function messageFor(code: PinoutErrorCode): string {
       return 'Format: /poll "Question" "Option A" "Option B"';
     case "empty":
       return "Nothing to send.";
+    case "cards_only":
+      return "This room is cards only. Type /feedback and your link.";
+    case "wrong_room":
+      return "Feedback cards live in #feedback-wanted.";
+    case "bad_url":
+      return "That link doesn't look right. Try /feedback https://your-thing.com";
+    case "feedback_limit":
+      return "Three cards a day max. Give the board time to weigh in.";
+    case "bad_card":
+      return "That card is gone.";
     case "not_signed_in":
       return "Sign in first.";
     case "not_onboarded":
@@ -73,6 +88,11 @@ const KNOWN: PinoutErrorCode[] = [
   "not_onboarded",
   "bad_poll",
   "empty",
+  "cards_only",
+  "wrong_room",
+  "bad_url",
+  "feedback_limit",
+  "bad_card",
 ];
 
 /** Map a raw Supabase/Postgres error into a PinoutError. */

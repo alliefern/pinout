@@ -1,7 +1,7 @@
 import type { MessageKind, PollData } from "./types";
 
 export type ParsedInput =
-  | { type: "message"; kind: MessageKind; body: string; data?: PollData }
+  | { type: "message"; kind: MessageKind; body: string; data?: PollData | { url: string } }
   | { type: "sprint"; minutes: number }
   | { type: "zap" }
   | { type: "error"; error: string };
@@ -48,6 +48,14 @@ export function parseInput(raw: string): ParsedInput {
     }
     case "/zap":
       return { type: "zap" };
+    case "/feedback": {
+      // /feedback https://thing.com what should people look at?
+      const url = rest[0] ?? "";
+      if (!/^https?:\/\/\S+\.\S+/i.test(url))
+        return { type: "error", error: "Format: /feedback https://your-thing.com what should people look at?" };
+      const ask = arg.slice(url.length).trim().slice(0, 280);
+      return { type: "message", kind: "feedback", body: ask, data: { url } };
+    }
     default:
       return { type: "message", kind: "text", body: text };
   }

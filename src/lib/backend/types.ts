@@ -1,5 +1,7 @@
 import type {
   Attachment,
+  FeedbackNote,
+  FeedbackRating,
   BroadcastEvent,
   ChangeEvent,
   Idea,
@@ -7,6 +9,7 @@ import type {
   Message,
   MessageKind,
   PollData,
+  FeedbackData,
   PollVote,
   PresenceState,
   Profile,
@@ -23,7 +26,7 @@ export interface PostInput {
   roomId: string;
   kind: MessageKind;
   body: string;
-  data?: PollData;
+  data?: PollData | FeedbackData;
   replyTo?: string | null;
   attachmentId?: string | null;
 }
@@ -68,6 +71,12 @@ export interface Backend {
   listPollVotes(messageIds: string[]): Promise<PollVote[]>;
   votePoll(messageId: string, optionIndex: number | null): Promise<void>;
   recordPromptCopy(messageId: string): Promise<void>;
+
+  // feedback cards
+  listFeedbackRatings(messageIds: string[]): Promise<FeedbackRating[]>;
+  rateFeedback(messageId: string, stars: number | null): Promise<void>;
+  listFeedbackNotes(messageIds: string[]): Promise<FeedbackNote[]>;
+  postFeedbackNote(messageId: string, body: string): Promise<FeedbackNote>;
 
   // sprints
   getActiveSprint(roomId: string): Promise<Sprint | null>;

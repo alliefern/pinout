@@ -89,15 +89,17 @@ create table public.rooms (
   slug text not null unique,
   description text not null,
   position integer not null default 0,
+  -- 'chat': normal room. 'feedback': only /feedback cards can be posted.
+  mode text not null default 'chat' check (mode in ('chat','feedback')),
   created_at timestamptz not null default now()
 );
 
-insert into public.rooms (slug, description, position) values
-  ('lounge', 'Plug in, say hi, drop what''s on your bench. Off-topic welcome.', 1),
-  ('workbench', 'Prompts, agents, broken builds. Talk shop until it clicks.', 2),
-  ('ship-it', 'Drop your live links. Hype only, no unsolicited critiques.', 3),
-  ('feedback-wanted', 'Ask for real critique on what you''re building. Kind and specific.', 4),
-  ('artwork', 'AI images, video, LoRAs, workflows, and fighting with weird hands.', 5);
+insert into public.rooms (slug, description, position, mode) values
+  ('lounge', 'Plug in, say hi, drop what''s on your bench. Off-topic welcome.', 1, 'chat'),
+  ('workbench', 'Prompts, agents, broken builds. Talk shop until it clicks.', 2, 'chat'),
+  ('ship-it', 'Drop your live links. Hype only, no unsolicited critiques.', 3, 'chat'),
+  ('feedback-wanted', 'Post a /feedback card, collect stars and notes. Kind and specific.', 4, 'feedback'),
+  ('artwork', 'AI images, video, LoRAs, workflows, and fighting with weird hands.', 5, 'chat');
 
 -- ---------------------------------------------------------------------------
 -- Attachments (only rows written by the moderation API can be posted)
@@ -128,7 +130,7 @@ create table public.messages (
   id uuid primary key default gen_random_uuid(),
   room_id uuid not null references public.rooms (id) on delete cascade,
   user_id uuid not null references public.profiles (id) on delete cascade,
-  kind text not null default 'text' check (kind in ('text','ship','prompt','poll')),
+  kind text not null default 'text' check (kind in ('text','ship','prompt','poll','feedback')),
   body text not null default '',
   data jsonb not null default '{}'::jsonb,
   reply_to uuid references public.messages (id) on delete set null,
@@ -252,6 +254,7 @@ create table public.link_previews (
   url text primary key,
   title text,
   description text,
+  image text,
   domain text not null,
   fetched_at timestamptz not null default now()
 );
@@ -277,12 +280,22 @@ declare
   v_att_json jsonb := null;
   v_links integer;
   v_row public.messages;
+  v_mode text;
+  v_data jsonb := coalesce(p_data, '{}'::jsonb);
+  v_reply uuid := p_reply_to;
+  v_url text;
 begin
   if v_uid is null then raise exception 'not_signed_in'; end if;
   select * into v_profile from public.profiles where id = v_uid;
   if v_profile.handle is null then raise exception 'not_onboarded'; end if;
   if v_profile.banned_at is not null then raise exception 'banned'; end if;
-  if p_kind not in ('text','ship','prompt','poll') then raise exception 'bad_kind'; end if;
+  if p_kind not in ('text','ship','prompt','poll','feedback') then raise exception 'bad_kind'; end if;
+
+  -- feedback rooms take cards only; cards only go in feedback rooms
+  select mode into v_mode from public.rooms where id = p_room_id;
+  if v_mode is null then raise exception 'bad_room'; end if;
+  if v_mode = 'feedback' and p_kind <> 'feedback' then raise exception 'cards_only'; end if;
+  if p_kind = 'feedback' and v_mode <> 'feedback' then raise exception 'wrong_room'; end if;
 
   if p_attachment_id is not null then
     select * into v_att from public.attachments where id = p_attachment_id and user_id = v_uid;
@@ -291,7 +304,7 @@ begin
                                      'mime', v_att.mime, 'size', v_att.size);
   end if;
 
-  if v_body = '' and v_att_json is null and p_kind <> 'poll' then raise exception 'empty'; end if;
+  if v_body = '' and v_att_json is null and p_kind not in ('poll','feedback') then raise exception 'empty'; end if;
   if char_length(v_body) > 4000 then raise exception 'too_long'; end if;
 
   -- cooldown: 1.5s between messages
@@ -319,6 +332,31 @@ begin
     raise exception 'link_spam';
   end if;
 
+  if p_kind = 'feedback' then
+    v_url := btrim(coalesce(p_data ->> 'url', ''));
+    if v_url !~ '^https?://[^\s]+\.[^\s]+$' or char_length(v_url) > 500 then raise exception 'bad_url'; end if;
+    if char_length(v_body) > 280 then raise exception 'too_long'; end if;
+    if v_att_json is not null then raise exception 'bad_attachment'; end if;
+    -- max 3 cards a day, and no reposting the same link within a week
+    if (select count(*) from public.messages where user_id = v_uid and kind = 'feedback'
+        and created_at > now() - interval '24 hours') >= 3 then
+      raise exception 'feedback_limit';
+    end if;
+    if exists (select 1 from public.messages where user_id = v_uid and kind = 'feedback'
+        and data ->> 'url' = v_url and created_at > now() - interval '7 days') then
+      raise exception 'duplicate';
+    end if;
+    -- keep only known preview fields, trimmed; preview images must be https
+    v_data := jsonb_strip_nulls(jsonb_build_object(
+      'url', v_url,
+      'domain', left(nullif(btrim(p_data ->> 'domain'), ''), 120),
+      'title', left(nullif(btrim(p_data ->> 'title'), ''), 140),
+      'description', left(nullif(btrim(p_data ->> 'description'), ''), 240),
+      'image', case when (p_data ->> 'image') ~ '^https://' then left(p_data ->> 'image', 1000) end
+    ));
+    v_reply := null;
+  end if;
+
   if p_kind = 'poll' then
     if jsonb_typeof(p_data -> 'options') <> 'array'
        or jsonb_array_length(p_data -> 'options') not between 2 and 6
@@ -328,7 +366,7 @@ begin
   end if;
 
   insert into public.messages (room_id, user_id, kind, body, data, reply_to, attachment)
-  values (p_room_id, v_uid, p_kind, v_body, coalesce(p_data, '{}'::jsonb), p_reply_to, v_att_json)
+  values (p_room_id, v_uid, p_kind, v_body, v_data, v_reply, v_att_json)
   returning * into v_row;
 
   update public.profiles set last_seen_at = now() where id = v_uid;
@@ -340,6 +378,62 @@ returns void language sql security definer set search_path = public as $$
   insert into public.moderation_log (user_id, kind, detail) values (p_uid, p_kind, p_detail);
 $$;
 revoke execute on function public.log_moderation(uuid, text, jsonb) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Feedback cards: star ratings + written notes attached to a card
+-- ---------------------------------------------------------------------------
+create table public.feedback_ratings (
+  message_id uuid not null references public.messages (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  stars smallint not null check (stars between 1 and 5),
+  created_at timestamptz not null default now(),
+  primary key (message_id, user_id)
+);
+
+create table public.feedback_notes (
+  id uuid primary key default gen_random_uuid(),
+  message_id uuid not null references public.messages (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 1000),
+  created_at timestamptz not null default now()
+);
+create index feedback_notes_message on public.feedback_notes (message_id, created_at);
+
+-- the only way to leave a note: bans, cooldowns and duplicate blocking
+create or replace function public.post_feedback_note(p_message_id uuid, p_body text)
+returns public.feedback_notes
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_profile public.profiles;
+  v_body text := btrim(coalesce(p_body, ''));
+  v_row public.feedback_notes;
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  select * into v_profile from public.profiles where id = v_uid;
+  if v_profile.handle is null then raise exception 'not_onboarded'; end if;
+  if v_profile.banned_at is not null then raise exception 'banned'; end if;
+  if v_body = '' then raise exception 'empty'; end if;
+  if char_length(v_body) > 1000 then raise exception 'too_long'; end if;
+  if not exists (select 1 from public.messages where id = p_message_id and kind = 'feedback' and deleted_at is null) then
+    raise exception 'bad_card';
+  end if;
+  if exists (select 1 from public.feedback_notes where user_id = v_uid
+             and created_at > now() - interval '3 seconds') then
+    raise exception 'rate_limit';
+  end if;
+  if (select count(*) from public.feedback_notes where user_id = v_uid
+      and created_at > now() - interval '1 minute') >= 6 then
+    raise exception 'rate_limit';
+  end if;
+  if exists (select 1 from public.feedback_notes where user_id = v_uid and message_id = p_message_id
+             and body = v_body and created_at > now() - interval '10 minutes') then
+    raise exception 'duplicate';
+  end if;
+  insert into public.feedback_notes (message_id, user_id, body) values (p_message_id, v_uid, v_body)
+  returning * into v_row;
+  return v_row;
+end $$;
 
 -- ---------------------------------------------------------------------------
 -- RPC helpers
@@ -447,6 +541,8 @@ alter table public.idea_votes enable row level security;
 alter table public.sponsors enable row level security;
 alter table public.sponsor_inquiries enable row level security;
 alter table public.link_previews enable row level security;
+alter table public.feedback_ratings enable row level security;
+alter table public.feedback_notes enable row level security;
 
 -- Public-first: profiles, rooms, messages and reactions are world-readable
 create policy "profiles readable" on public.profiles for select using (true);
@@ -500,12 +596,29 @@ create policy "link previews readable" on public.link_previews for select using 
 
 create policy "moderation admin read" on public.moderation_log for select using (public.is_admin());
 
+-- ratings: anyone can read; rate other people's cards, not your own
+create policy "ratings readable" on public.feedback_ratings for select using (true);
+create policy "ratings own insert" on public.feedback_ratings for insert
+  with check (auth.uid() = user_id
+    and exists (select 1 from public.messages m where m.id = message_id and m.kind = 'feedback'
+                and m.user_id <> auth.uid() and m.deleted_at is null)
+    and not exists (select 1 from public.profiles where id = auth.uid() and banned_at is not null));
+create policy "ratings own update" on public.feedback_ratings for update
+  using (auth.uid() = user_id) with check (auth.uid() = user_id and stars between 1 and 5);
+create policy "ratings own delete" on public.feedback_ratings for delete using (auth.uid() = user_id);
+
+-- notes: anyone can read; insert only through post_feedback_note()
+create policy "notes readable" on public.feedback_notes for select using (true);
+create policy "notes own or admin delete" on public.feedback_notes for delete
+  using (auth.uid() = user_id or public.is_admin());
+
 -- ---------------------------------------------------------------------------
 -- Realtime
 -- ---------------------------------------------------------------------------
 alter publication supabase_realtime add table
   public.messages, public.reactions, public.poll_votes, public.sprints,
-  public.sprint_participants, public.profiles, public.ideas;
+  public.sprint_participants, public.profiles, public.ideas,
+  public.feedback_ratings, public.feedback_notes;
 
 -- ---------------------------------------------------------------------------
 -- Storage: quarantine (private, user uploads land here first) and

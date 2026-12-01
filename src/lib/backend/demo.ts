@@ -8,6 +8,8 @@ import { ALLOWED_FILES, MAX_FILE_BYTES } from "../constants";
 import { PinoutError } from "../errors";
 import type {
   BroadcastEvent,
+  FeedbackNote,
+  FeedbackRating,
   ChangeEvent,
   Idea,
   Message,
@@ -40,6 +42,8 @@ interface DB {
   idea_votes: { idea_id: string; user_id: string }[];
   sponsors: Sponsor[];
   inquiries: SponsorInquiry[];
+  feedback_ratings: FeedbackRating[];
+  feedback_notes: FeedbackNote[];
 }
 
 const id = () => crypto.randomUUID();
@@ -68,9 +72,48 @@ const ROOMS: Room[] = [
   ["lounge", "Plug in, say hi, drop what's on your bench. Off-topic welcome."],
   ["workbench", "Prompts, agents, broken builds. Talk shop until it clicks."],
   ["ship-it", "Drop your live links. Hype only, no unsolicited critiques."],
-  ["feedback-wanted", "Ask for real critique on what you're building. Kind and specific."],
+  ["feedback-wanted", "Post a /feedback card, collect stars and notes. Kind and specific."],
   ["artwork", "AI images, video, LoRAs, workflows, and fighting with weird hands."],
-].map(([slug, description], i) => ({ id: `room-${slug}`, slug, description, position: i + 1 }));
+].map(([slug, description], i) => ({
+  id: `room-${slug}`,
+  slug,
+  description,
+  position: i + 1,
+  mode: slug === "feedback-wanted" ? ("feedback" as const) : ("chat" as const),
+}));
+
+/** One example feedback card with a few stars and notes, for the demo board. */
+function seedFeedback(db: Pick<DB, "messages" | "feedback_ratings" | "feedback_notes">) {
+  const minsAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
+  const card: Message = {
+    id: id(),
+    room_id: "room-feedback-wanted",
+    user_id: "bot-lin",
+    kind: "feedback",
+    body: "landing page for my n8n template pack. is the pricing section confusing? be honest",
+    data: {
+      url: "https://vercel.com",
+      domain: "vercel.com",
+      title: "n8n Template Pack",
+      description: "40 ready-to-run automations for solo builders.",
+    },
+    reply_to: null,
+    attachment: null,
+    deleted_at: null,
+    created_at: minsAgo(40),
+  };
+  db.messages.push(card);
+  db.feedback_ratings.push(
+    { message_id: card.id, user_id: "bot-mara", stars: 4 },
+    { message_id: card.id, user_id: "bot-kofi", stars: 5 },
+    { message_id: card.id, user_id: "bot-devon", stars: 3 },
+  );
+  db.feedback_notes.push(
+    { id: id(), message_id: card.id, user_id: "bot-devon", body: "Three tiers is one too many. I couldn't tell Pro from Team without reading twice.", created_at: minsAgo(32) },
+    { id: id(), message_id: card.id, user_id: "bot-mara", body: "Hero is great. Put one screenshot of a real workflow above the fold.", created_at: minsAgo(25) },
+    { id: id(), message_id: card.id, user_id: "bot-lin", body: "Both fair. Collapsing to two tiers tonight.", created_at: minsAgo(18) },
+  );
+}
 
 const BOTS = [
   botProfile({
@@ -174,7 +217,6 @@ function seed(): DB {
   const messages = [
     m("lounge", "bot-mara", 70, "morning board. coffee #2 and a very angry stripe webhook"),
     m("artwork", "bot-kofi", 64, "hands are finally rendering with five fingers. small wins"),
-    m("feedback-wanted", "bot-lin", 40, "landing page for my n8n template pack. is the pricing section confusing? be honest https://vercel.com"),
     poll,
     ship,
     q,
@@ -249,16 +291,33 @@ function seed(): DB {
       },
     ],
     inquiries: [],
+    feedback_ratings: [],
+    feedback_notes: [],
   };
 }
 
 function load(): DB {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as DB;
+    if (raw) return upgrade(JSON.parse(raw) as DB);
   } catch {}
   const db = seed();
+  seedFeedback(db);
   save(db);
+  return db;
+}
+
+/** Bring boards saved by older builds up to date without wiping them. */
+function upgrade(db: DB): DB {
+  if (!db.feedback_ratings || !db.feedback_notes || db.rooms.some((r) => !r.mode)) {
+    db.feedback_ratings ??= [];
+    db.feedback_notes ??= [];
+    db.rooms = ROOMS;
+    // the feedback room is cards-only now: drop old plain messages there, add the example card
+    db.messages = db.messages.filter((m) => m.room_id !== "room-feedback-wanted" || m.kind === "feedback");
+    if (!db.messages.some((m) => m.kind === "feedback")) seedFeedback(db);
+    save(db);
+  }
   return db;
 }
 
@@ -420,7 +479,28 @@ export const demoBackend: Backend = {
       .map((m) => ({ body: m.body, at: new Date(m.created_at).getTime() }));
     const blocked = preflight(body, recent);
     if (blocked) throw new PinoutError(blocked);
-    if (!body && !input.attachmentId && input.kind !== "poll") throw new PinoutError("empty");
+    const room = db.rooms.find((r) => r.id === input.roomId);
+    if (room?.mode === "feedback" && input.kind !== "feedback") throw new PinoutError("cards_only");
+    if (input.kind === "feedback" && room?.mode !== "feedback") throw new PinoutError("wrong_room");
+    if (!body && !input.attachmentId && input.kind !== "poll" && input.kind !== "feedback") throw new PinoutError("empty");
+    let data = (input.data as Message["data"]) ?? {};
+    if (input.kind === "feedback") {
+      const url = String((input.data as { url?: string })?.url ?? "").trim();
+      if (!/^https?:\/\/\S+\.\S+$/.test(url) || url.length > 500) throw new PinoutError("bad_url");
+      const mine = db.messages.filter((m) => m.user_id === u && m.kind === "feedback");
+      if (mine.filter((m) => Date.now() - new Date(m.created_at).getTime() < 86_400_000).length >= 3)
+        throw new PinoutError("feedback_limit");
+      if (mine.some((m) => m.data.url === url && Date.now() - new Date(m.created_at).getTime() < 7 * 86_400_000))
+        throw new PinoutError("duplicate");
+      const d = input.data as { domain?: string; title?: string; description?: string; image?: string };
+      data = {
+        url,
+        ...(d.domain ? { domain: d.domain.slice(0, 120) } : {}),
+        ...(d.title ? { title: d.title.slice(0, 140) } : {}),
+        ...(d.description ? { description: d.description.slice(0, 240) } : {}),
+        ...(d.image && /^https:\/\//.test(d.image) ? { image: d.image.slice(0, 1000) } : {}),
+      };
+    }
     const att = input.attachmentId ? pendingAttachments.get(input.attachmentId) ?? null : null;
     const msg: Message = {
       id: id(),
@@ -428,8 +508,8 @@ export const demoBackend: Backend = {
       user_id: u,
       kind: input.kind,
       body,
-      data: (input.data as Message["data"]) ?? {},
-      reply_to: input.replyTo ?? null,
+      data,
+      reply_to: input.kind === "feedback" ? null : input.replyTo ?? null,
       attachment: att,
       deleted_at: null,
       created_at: new Date().toISOString(),
@@ -477,6 +557,48 @@ export const demoBackend: Backend = {
     if (optionIndex !== null) db.poll_votes.push(row);
     save(db);
     emit({ table: "poll_votes", row, deleted: optionIndex === null });
+  },
+  async listFeedbackRatings(ids) {
+    const set = new Set(ids);
+    return load().feedback_ratings.filter((r) => set.has(r.message_id));
+  },
+  async rateFeedback(messageId, stars) {
+    const u = requireUid();
+    const db = load();
+    const card = db.messages.find((m) => m.id === messageId && m.kind === "feedback");
+    if (!card) throw new PinoutError("bad_card");
+    if (card.user_id === u) return; // can't rate your own card
+    db.feedback_ratings = db.feedback_ratings.filter((r) => !(r.message_id === messageId && r.user_id === u));
+    const row: FeedbackRating = { message_id: messageId, user_id: u, stars: Math.max(1, Math.min(5, stars ?? 1)) };
+    if (stars !== null) db.feedback_ratings.push(row);
+    save(db);
+    emit({ table: "feedback_ratings", row, deleted: stars === null });
+  },
+  async listFeedbackNotes(ids) {
+    const set = new Set(ids);
+    return load().feedback_notes.filter((n) => set.has(n.message_id));
+  },
+  async postFeedbackNote(messageId, body) {
+    const u = requireUid();
+    const db = load();
+    const me = db.profiles[u];
+    if (!me?.handle) throw new PinoutError("not_onboarded");
+    if (me.banned_at) throw new PinoutError("banned");
+    const text = body.trim();
+    if (!text) throw new PinoutError("empty");
+    if (text.length > 1000) throw new PinoutError("unknown", "Keep notes under 1000 characters.");
+    if (!db.messages.some((m) => m.id === messageId && m.kind === "feedback" && !m.deleted_at)) throw new PinoutError("bad_card");
+    const mine = db.feedback_notes.filter((n) => n.user_id === u);
+    const now = Date.now();
+    if (mine.some((n) => now - new Date(n.created_at).getTime() < 3000)) throw new PinoutError("rate_limit");
+    if (mine.filter((n) => now - new Date(n.created_at).getTime() < 60_000).length >= 6) throw new PinoutError("rate_limit");
+    if (mine.some((n) => n.message_id === messageId && n.body === text && now - new Date(n.created_at).getTime() < 600_000))
+      throw new PinoutError("duplicate");
+    const note: FeedbackNote = { id: id(), message_id: messageId, user_id: u, body: text, created_at: new Date().toISOString() };
+    db.feedback_notes.push(note);
+    save(db);
+    emit({ table: "feedback_notes", row: note });
+    return note;
   },
   async recordPromptCopy(messageId) {
     const u = uid();

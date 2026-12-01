@@ -7,6 +7,8 @@ import type { Attachment, Message, Profile } from "@/lib/types";
 import { CloseIcon, FileIcon, PaperclipIcon } from "../Icons";
 import { FlipButton } from "../ui";
 
+const FEEDBACK_HINTS = [{ cmd: "/feedback https://...", desc: "post a card for stars + notes" }];
+
 const HINTS = [
   { cmd: "/ship", desc: "post a shipped card" },
   { cmd: "/prompt", desc: "copyable prompt card" },
@@ -23,6 +25,7 @@ export function Composer({
   onSend,
   onUpload,
   onTyping,
+  mode = "chat",
 }: {
   disabled?: boolean;
   replyTo: Message | null;
@@ -31,6 +34,8 @@ export function Composer({
   onSend: (text: string, attachment: Attachment | null) => Promise<boolean>;
   onUpload: (file: File) => Promise<Attachment | null>;
   onTyping: () => void;
+  /** "feedback" rooms only take /feedback cards: no attachments, card-only hint */
+  mode?: "chat" | "feedback";
 }) {
   const [text, setText] = useState("");
   const [att, setAtt] = useState<Attachment | null>(null);
@@ -70,7 +75,10 @@ export function Composer({
 
   const showHints = text.startsWith("/") && !text.includes(" ");
   const prefix = text.split(" ")[0];
-  const hints = HINTS.filter((h) => h.cmd.startsWith(prefix) || (prefix === "/" && h.cmd === "```"));
+  const feedbackMode = mode === "feedback";
+  const hints = feedbackMode
+    ? FEEDBACK_HINTS.filter((h) => h.cmd.startsWith(prefix))
+    : HINTS.filter((h) => h.cmd.startsWith(prefix) || (prefix === "/" && h.cmd === "```"));
 
   return (
     <div
@@ -159,7 +167,7 @@ export function Composer({
               }
               if (e.key === "Escape" && replyTo) onCancelReply();
             }}
-            placeholder={COPY.placeholder}
+            placeholder={feedbackMode ? "/feedback https://your-thing.com what should people look at?" : COPY.placeholder}
             className="max-h-[280px] min-h-[34px] flex-1 resize-none bg-transparent px-1.5 py-[6px] text-[16px] leading-[1.4] sm:py-[7px] sm:text-[14px] sm:leading-[1.45] outline-none placeholder:text-ink-3"
             aria-label="Message"
             maxLength={4000}
@@ -175,6 +183,7 @@ export function Composer({
               if (f) void pick(f);
             }}
           />
+          {!feedbackMode && (
           <FlipButton
             variant="ghost"
             className="hidden sm:inline-flex"
@@ -184,6 +193,8 @@ export function Composer({
             disabled={disabled || uploading}
             title={`Max ${MAX_FILE_BYTES / 1024 / 1024}MB`}
           />
+          )}
+          {!feedbackMode && (
           <button
             type="button"
             className="icon-btn h-[34px] w-[34px] sm:hidden"
@@ -192,6 +203,7 @@ export function Composer({
           >
             <PaperclipIcon />
           </button>
+          )}
           <FlipButton label="Send" hoverLabel="Transmit" onClick={submit} disabled={disabled || uploading || (!text.trim() && !att)} />
         </div>
       </div>

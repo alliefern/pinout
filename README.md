@@ -57,6 +57,7 @@ Works on Kit's free plan. Bots that fill the hidden honeypot field get a fake su
 - **Single-room lock:** presence is keyed by user ID, and your open tabs follow each other when you switch rooms.
 - **Pins** come from a Postgres sequence assigned by a trigger when the auth user is created. Users can't edit `pin`, `is_admin` or `banned_at` (a trigger resets them).
 - **Link previews** (`/api/unfurl`) resolve DNS and refuse private IP ranges, re-check every redirect, read at most 300KB and cache results for 7 days.
+- **#feedback-wanted is cards only.** Rooms have a `mode`; a `feedback` room accepts nothing but `/feedback <url> <ask>` cards, enforced in `post_message`. Each card carries the link's title, summary and social share image (https only, unknown fields stripped). People rate other people's cards 1 to 5 (`feedback_ratings`, RLS blocks rating your own) and leave written notes through `post_feedback_note` (3s cooldown, 6 a minute, duplicate blocking). Max 3 cards per person per day, and the same link can't be reposted within a week.
 - **Badge** (`/api/badge/<handle>`) returns a live SVG with the user's pin and status. Add `?theme=pcb` for the dark version.
 
 ## Map
