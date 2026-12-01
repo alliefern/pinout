@@ -1,0 +1,80 @@
+import type { Metadata } from "next";
+import { LegalPage } from "@/components/LegalPage";
+
+export const metadata: Metadata = { title: "Privacy" };
+
+const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@pinout.chat";
+
+export default function Privacy() {
+  return (
+    <LegalPage title="Privacy" updated="December 1, 2026">
+      <p>
+        Pinout is a public chat room. Anything you post in a room can be read by anyone, signed in or not. Please post like it&apos;s
+        on a billboard, because it basically is.
+      </p>
+
+      <section>
+        <h2>What we collect</h2>
+        <ul>
+          <li>From Google or GitHub when you sign in: your email address, name and profile picture. We use the email to identify your account. It never shows up on the board.</li>
+          <li>What you give us: your public name, country, status, avatar, stack tags, social links and daily note.</li>
+          <li>What you post: messages, files, stamps, poll votes, sprint joins and Vote Box ideas.</li>
+          <li>Presence: which room you&apos;re in and whether you&apos;re idle. This is live only and isn&apos;t stored.</li>
+          <li>Sponsor slot counts: how many times each sponsor card was shown and clicked, in total. We don&apos;t track who clicked.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>How we use it</h2>
+        <p>
+          To run the board: show your profile and messages, keep you signed in, and work out your local time and the stats on your
+          profile page. We don&apos;t sell your data and we don&apos;t run ad trackers.
+        </p>
+      </section>
+
+      <section>
+        <h2>Moderation</h2>
+        <p>
+          Every uploaded image is checked for nudity before anyone sees it. That check may send the image to a moderation provider
+          (currently Sightengine when enabled). Blocked files are deleted. We keep a short log of blocked uploads and rate-limit hits so
+          we can stop spam.
+        </p>
+      </section>
+
+      <section>
+        <h2>Who else touches your data</h2>
+        <ul>
+          <li>Supabase hosts the database, file storage and sign-in.</li>
+          <li>Vercel hosts the website.</li>
+          <li>Google and GitHub handle sign-in.</li>
+          <li>Our moderation provider scans uploaded images.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Cookies and local storage</h2>
+        <p>
+          We use a sign-in cookie, plus local storage for your theme, sound setting and last room. That&apos;s it.
+        </p>
+      </section>
+
+      <section>
+        <h2>Deleting your account</h2>
+        <p>
+          Email <a href={`mailto:${CONTACT}`}>{CONTACT}</a> from the address you signed in with and we&apos;ll delete your account,
+          profile, messages and files within 30 days. Your pin number is retired, not reassigned.
+        </p>
+      </section>
+
+      <section>
+        <h2>Age</h2>
+        <p>You need to be at least 16 to use Pinout.</p>
+      </section>
+
+      <section>
+        <h2>Changes</h2>
+        <p>If we change this policy in a way that matters, we&apos;ll post it in #lobby and update the date above.</p>
+      </section>
+    </LegalPage>
+  );
+}

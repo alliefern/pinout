@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pinout
 
-## Getting Started
+A public chat board for AI builders. One room at a time, no DMs, permanent pin numbers.
 
-First, run the development server:
+## Stack
+
+| Piece | Choice | Why |
+| --- | --- | --- |
+| App | Next.js 15 (App Router), TypeScript, Tailwind v4 | Deploys straight to Vercel |
+| Auth | Supabase Auth with Google and GitHub OAuth | Both providers built in, session cookies work with SSR |
+| Database | Supabase Postgres with row-level security | Every rule lives in SQL, so a modified client can't skip it |
+| Realtime | Supabase Realtime | Postgres changes for messages, stamps, polls and sprints. Presence for rooms, the roster and LEDs. Broadcast for typing |
+| Files | Supabase Storage: `quarantine` (private), `attachments` and `avatars` (public) | Uploads stay private until moderation passes |
+| NSFW scan | Sightengine `nudity-2.1`, or a mock for local dev | Toggled with `NSFW_PROVIDER` |
+| PNG cards | `html-to-image` in the browser | Launch pass, ship cards and stats receipts render from the same React components the UI uses |
+
+## Run it locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+With no Supabase env vars, the app runs a **demo board**. Everything lives in your browser's localStorage, tabs sync over BroadcastChannel, and a few seeded builders keep the LEDs lit. Sign-in buttons create a local demo pin, and the demo account gets admin tools so you can try them. Open two tabs to watch realtime work.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+To run against Supabase, copy `.env.example` to `.env.local` and fill it in.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Going live
 
-## Learn More
+1. **Create a Supabase project** and run `supabase/migrations/0001_pinout_init.sql` in the SQL editor (or `supabase db push`). It creates the tables, RLS policies, RPCs, storage buckets, realtime publication, the 7 starter rooms and the 2 placeholder sponsors.
+2. **Turn on OAuth.** In Supabase, go to Authentication > Providers and enable Google and GitHub. Set the redirect URL in each provider console to `https://<project>.supabase.co/auth/v1/callback`. In Authentication > URL Configuration, add `https://<your-site>/auth/callback` (plus your Vercel preview domain) to the allowed redirect URLs.
+3. **Set env vars in Vercel:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, and the NSFW settings. Redeploy.
+4. **Make yourself admin** after you sign in once:
+   ```sql
+   update public.profiles set is_admin = true where handle = 'your-handle';
+   ```
+5. **Real NSFW scanning:** set `NSFW_PROVIDER=sightengine` plus `SIGHTENGINE_USER` and `SIGHTENGINE_SECRET`. If the scanner errors, uploads are rejected (fail closed).
+6. Google needs the public `/privacy` and `/terms` URLs before it lets you leave "Testing" mode. Both pages ship with the app. Update the contact email with `NEXT_PUBLIC_CONTACT_EMAIL`.
 
-To learn more about Next.js, take a look at the following resources:
+## How the rules are enforced
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Messages** can only be inserted through the `post_message` RPC. It blocks banned users, sends faster than every 1.5s, more than 8 messages in 30s, repeating the same text within 2 minutes, more than 3 links in a message, and more than 6 links in 5 minutes. The client runs the same checks first for instant feedback.
+- **Uploads** go to the private `quarantine` bucket. `/api/moderate` downloads the file, identifies it by its bytes (PNG, JPG, GIF, WebP, PDF, valid JSON, UTF-8 Markdown), enforces 10MB, scans images, then copies clean files to a public bucket. A message can only reference an attachment row that this route created for that user.
+- **Enter/leave logs** are never stored. Each client derives them from presence changes, with a 5-second grace period so a page reload doesn't print "left" then "entered".
+- **Single-room lock:** presence is keyed by user ID, and your open tabs follow each other when you switch rooms.
+- **Pins** come from a Postgres sequence assigned by a trigger when the auth user is created. Users can't edit `pin`, `is_admin` or `banned_at` (a trigger resets them).
+- **Link previews** (`/api/unfurl`) resolve DNS and refuse private IP ranges, re-check every redirect, read at most 300KB and cache results for 7 days.
+- **Badge** (`/api/badge/<handle>`) returns a live SVG with the user's pin and status. Add `?theme=pcb` for the dark version.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Map
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Spec | Where |
+| --- | --- |
+| Logo tiers | `src/components/PinoutLogo.tsx`, favicons in `public/` |
+| Board UI, rooms, presence, commands | `src/components/chat/` |
+| Hover cards + themes | `src/components/ProfileCard.tsx`, `.pcard` styles in `globals.css` |
+| PNG cards | `src/components/cards.tsx`, `src/lib/exportPng.ts` |
+| Public profile + stats | `src/app/u/[username]/` |
+| Settings, Badges & Embeds | `src/app/settings/page.tsx` |
+| Admin | `src/app/admin/page.tsx` |
+| Backend interface | `src/lib/backend/` (Supabase and demo implementations) |
+| Schema | `supabase/migrations/0001_pinout_init.sql` |
