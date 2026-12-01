@@ -504,42 +504,65 @@ header .ml-auto [data-tip]:last-child::after {
   padding: 2px 18px 2px 60px;
 }
 
-/* circuit-trace reply: 1px 90° trace with a solder dot at the corner */
+/* circuit-trace reply: the quoted message sits in a tinted card, wired down
+   to the reply's avatar with a 1px 90° trace and a solder dot at the corner */
 .trace-ref {
   position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-left: 42px;
-  padding-left: 18px;
-  height: 18px;
+  width: fit-content;
+  max-width: min(520px, calc(100% - 42px));
+  margin: 2px 0 5px 42px;
+  padding: 4px 10px 4px 9px;
+  border: 1px solid color-mix(in srgb, var(--copper) 22%, var(--line));
+  border-left: 2px solid var(--copper);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--copper) 9%, var(--surface));
   font-size: 12px;
+  line-height: 1.35;
   color: var(--ink-3);
   cursor: pointer;
   min-width: 0;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 .trace-ref::before {
   content: "";
   position: absolute;
-  left: -28px;
-  top: 9px;
-  width: 42px;
-  height: 14px;
-  border-left: 1px solid var(--ink-3);
-  border-top: 1px solid var(--ink-3);
+  left: -27px;
+  top: 50%;
+  width: 27px;
+  height: calc(50% + 6px);
+  border-left: 1px solid var(--copper);
+  border-top: 1px solid var(--copper);
+  pointer-events: none;
 }
 .trace-ref::after {
   content: "";
   position: absolute;
-  left: -30.5px;
-  top: 6.5px;
-  width: 6px;
-  height: 6px;
+  left: -30px;
+  top: calc(50% - 3px);
+  width: 7px;
+  height: 7px;
   border-radius: 999px;
-  background: var(--ink-3);
+  background: var(--copper);
+  box-shadow: 0 0 0 2px var(--bg);
 }
 .trace-ref:hover {
+  border-color: var(--copper);
+  background: color-mix(in srgb, var(--copper) 14%, var(--surface));
+  color: var(--ink-2);
+}
+.trace-ref .who {
+  flex: none;
+  font-weight: 600;
   color: var(--ink);
+}
+.trace-ref .what {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .stamp-chip {

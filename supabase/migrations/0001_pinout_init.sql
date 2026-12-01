@@ -2,6 +2,15 @@
 -- Run with `supabase db push` or paste into the Supabase SQL editor.
 
 
+-- Safety check: Pinout needs its own empty Supabase project. Stop before
+-- touching anything if this database already belongs to another app.
+do $$
+begin
+  if to_regclass('public.profiles') is not null then
+    raise exception 'This database already has a public.profiles table. Pinout needs its own fresh Supabase project: create a new project and run this script there.';
+  end if;
+end $$;
+
 -- ---------------------------------------------------------------------------
 -- Profiles + permanent pin numbers
 -- ---------------------------------------------------------------------------

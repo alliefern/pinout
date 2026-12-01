@@ -37,14 +37,21 @@ function MessageItemBase(p: MessageItemProps) {
   return (
     <div className="msg" id={`m-${m.id}`} data-flash={p.flash}>
       {m.reply_to && (
-        <div className="trace-ref" onClick={() => p.onJump(m.reply_to!)} role="button" tabIndex={0} title="Jump to message">
+        <div
+          className="trace-ref"
+          onClick={() => p.onJump(m.reply_to!)}
+          onKeyDown={(e) => e.key === "Enter" && p.onJump(m.reply_to!)}
+          role="button"
+          tabIndex={0}
+          title="Jump to message"
+        >
           {p.replyTarget ? (
             <>
-              <span className="font-medium text-ink-2">{p.replyAuthor?.handle ?? "someone"}</span>
-              <span className="truncate">{p.replyTarget.deleted_at ? "message removed" : p.replyTarget.body || "attachment"}</span>
+              <span className="who">{p.replyAuthor?.handle ?? "someone"}</span>
+              <span className="what">{p.replyTarget.deleted_at ? "message removed" : p.replyTarget.body || "attachment"}</span>
             </>
           ) : (
-            <span className="truncate">earlier message</span>
+            <span className="what">earlier message</span>
           )}
         </div>
       )}
