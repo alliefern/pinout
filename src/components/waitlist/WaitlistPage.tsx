@@ -5,6 +5,8 @@ import { PinoutLogo } from "../PinoutLogo";
 import { ThemeToggle } from "../HeaderToggles";
 import { ArrowRightIcon, BoltIcon, BugIcon, FireIcon, ThreadsIcon, XIcon } from "../Icons";
 import { Avatar, Flag, FlipButton } from "../ui";
+import { LaunchPassCard } from "../cards";
+import type { Profile } from "@/lib/types";
 
 const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@pinout.chat";
 const SHARE_TEXT =
@@ -231,6 +233,45 @@ function PreviewTeaser() {
   );
 }
 
+/* ---------------- sample launch pass beside the note ---------------- */
+const SAMPLE_PIN: Profile = {
+  id: "sample",
+  pin: 1,
+  handle: "allie",
+  country: "US",
+  timezone: "America/New_York",
+  avatar_url: null,
+  status: "building",
+  wiring_note: null,
+  wiring_note_at: null,
+  stack_tags: [],
+  socials: {},
+  card_theme: "paper",
+  is_admin: false,
+  banned_at: null,
+  last_seen_at: null,
+  created_at: "2026-12-01T00:00:00.000Z",
+};
+
+function LaunchPassPreview() {
+  // the exported card is 600x750 with a 28px paper margin; show just the card, 340px wide
+  const scale = 340 / 544;
+  return (
+    <figure className="mx-auto w-[340px] max-w-full lg:sticky lg:top-8 lg:mt-6">
+      <div
+        className="overflow-hidden rounded-[11px]"
+        style={{ width: 340, height: 694 * scale, boxShadow: "var(--shadow-pop)", transform: "rotate(1.5deg)" }}
+        aria-hidden="true"
+      >
+        <div style={{ width: 600, height: 750, transform: `scale(${scale}) translate(-28px, -28px)`, transformOrigin: "top left" }}>
+          <LaunchPassCard profile={SAMPLE_PIN} />
+        </div>
+      </div>
+      <figcaption className="mono mt-5 text-center text-[11px] text-ink-3">Every pin gets a launch pass.</figcaption>
+    </figure>
+  );
+}
+
 /* ---------------- page ---------------- */
 const VIBES: { title: string; body: ReactNode }[] = [
   {
@@ -299,7 +340,7 @@ export function WaitlistPage() {
         </section>
 
         {/* founder's note */}
-        <section className="mx-auto max-w-[680px] px-5 pb-20 sm:px-6">
+        <section className="mx-auto grid max-w-[1080px] items-start gap-10 px-5 pb-16 sm:px-6 lg:grid-cols-[1fr_340px] lg:gap-12">
           <article
             className="relative rounded-[10px] border px-6 pb-7 pt-8 sm:px-9"
             style={{ borderColor: "var(--line)", background: "var(--surface)", boxShadow: "var(--shadow)" }}
@@ -332,13 +373,14 @@ export function WaitlistPage() {
               <p className="mono pt-1 text-[12.5px] text-ink">Allie, PIN #0001</p>
             </div>
           </article>
+          <LaunchPassPreview />
         </section>
 
         {/* the vibe */}
-        <section className="mx-auto max-w-[880px] px-5 pb-24 sm:px-6">
+        <section className="mx-auto max-w-[1080px] px-5 pb-24 sm:px-6">
           <div className="grid gap-3 sm:grid-cols-2">
             {VIBES.map((v) => (
-              <div key={v.title} className="rounded-[10px] border p-5" style={{ borderColor: "var(--line)", background: "var(--surface)", boxShadow: "var(--shadow)" }}>
+              <div key={v.title} className="rounded-[10px] border p-5 sm:p-6" style={{ borderColor: "var(--line)", background: "var(--surface)", boxShadow: "var(--shadow)" }}>
                 <h3 className="text-[15.5px]">{v.title}</h3>
                 <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-2">{v.body}</p>
               </div>
