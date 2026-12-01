@@ -684,9 +684,11 @@ header .ml-auto [data-tip]:last-child::after {
 .prompt-card {
   margin-top: 4px;
   max-width: 560px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--prompt-line);
+  border-left: 3px solid var(--prompt-accent);
   border-radius: 8px;
-  background: var(--surface-2);
+  background: var(--prompt-bg);
+  color: var(--prompt-ink);
   overflow: hidden;
 }
 .prompt-card pre {
@@ -697,6 +699,10 @@ header .ml-auto [data-tip]:last-child::after {
   word-break: break-word;
   padding: 10px 12px;
   margin: 0;
+}
+.prompt-card .prompt-foot {
+  border-top: 1px solid var(--prompt-line);
+  background: var(--prompt-foot);
 }
 
 .typing-dots span {
@@ -1385,4 +1391,28 @@ header .ml-auto [data-tip]:last-child::after {
 }
 .typing-line {
   color: var(--typing);
+}
+
+/* /prompt cards: a cool slate-blue so they stand apart from the warm accents */
+:root {
+  --prompt-bg: #eef3f6;
+  --prompt-foot: #e5edf2;
+  --prompt-line: #c9d7e0;
+  --prompt-accent: #3d6b8c;
+  --prompt-ink: #1f3442;
+}
+[data-theme="pcb"] {
+  --prompt-bg: #0f2a33;
+  --prompt-foot: #12313b;
+  --prompt-line: #24505c;
+  --prompt-accent: #7fc0d4;
+  --prompt-ink: #dcebf0;
+}
+.prompt-card .flip-ghost {
+  background: var(--prompt-bg);
+  border-color: var(--prompt-line);
+  color: var(--prompt-ink);
+}
+.prompt-card .flip-ghost:not(:disabled):hover {
+  border-color: var(--prompt-accent);
 }

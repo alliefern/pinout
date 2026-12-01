@@ -281,7 +281,7 @@ export function PromptBody({ message, isMine }: { message: Message; isMine: bool
   return (
     <div className="prompt-card">
       <pre>{message.body}</pre>
-      <div className="flex justify-end border-t px-2 py-1.5" style={{ borderColor: "var(--line)" }}>
+      <div className="prompt-foot flex justify-end px-2 py-1.5">
         <FlipButton size="sm" variant="ghost" label="Copy" hoverLabel="Copied!" hover={false} flipped={copied} onClick={copy} />
       </div>
     </div>
