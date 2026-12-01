@@ -1113,3 +1113,68 @@ header .ml-auto [data-tip]:last-child::after {
     display: none;
   }
 }
+
+/* gold accents on the room list: a hairline gold stroke that catches the light now and then */
+:root {
+  --gold: #a8832f;
+  --gold-soft: color-mix(in srgb, #a8832f 45%, transparent);
+  --gold-hot: #f2c14e;
+  --gold-glint: #fff4c2;
+}
+[data-theme="pcb"] {
+  --gold: #c9a24e;
+  --gold-soft: color-mix(in srgb, #c9a24e 45%, transparent);
+  --gold-hot: #ffd978;
+  --gold-glint: #fffbe8;
+}
+.room-row {
+  border: 1px solid transparent;
+}
+.room-row::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--gold-soft);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+.room-row:hover::before {
+  opacity: 1;
+}
+.room-gold::before {
+  opacity: 1;
+  padding: 1.5px;
+  background: linear-gradient(
+      105deg,
+      transparent 0%,
+      transparent 38%,
+      var(--gold-hot) 45%,
+      var(--gold-glint) 50%,
+      var(--gold-hot) 55%,
+      transparent 62%,
+      transparent 100%
+    )
+    0 0 / 320% 100% no-repeat,
+    var(--gold);
+  animation: gold-glint 7s ease-in-out infinite;
+}
+@keyframes gold-glint {
+  0%,
+  72% {
+    background-position: 100% 0, 0 0;
+  }
+  100% {
+    background-position: 0% 0, 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-gold::before {
+    animation: none;
+  }
+}

@@ -31,12 +31,8 @@ export function RoomList({
             tabIndex={0}
             onClick={() => !active && onJoin(r.id)}
             onKeyDown={(e) => e.key === "Enter" && !active && onJoin(r.id)}
-            className="group flex h-[34px] cursor-pointer items-center gap-2.5 rounded-lg px-2.5 transition-colors"
-            style={
-              active
-                ? { background: "var(--surface)", boxShadow: "var(--shadow)", border: "1px solid var(--line)" }
-                : { border: "1px solid transparent" }
-            }
+            className={`room-row group relative flex h-[34px] cursor-pointer items-center gap-2.5 rounded-lg px-2.5 transition-colors ${active ? "room-gold" : ""}`}
+            style={active ? { background: "var(--surface)", boxShadow: "var(--shadow)" } : undefined}
             aria-current={active ? "true" : undefined}
             title={r.description}
           >
