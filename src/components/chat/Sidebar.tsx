@@ -5,7 +5,6 @@ import { backend } from "@/lib/backend";
 import type { Room, Sponsor } from "@/lib/types";
 import { FlipButton, Modal, useToast } from "../ui";
 import { ArrowRightIcon } from "../Icons";
-import { VoteBoxModal } from "./VoteBox";
 
 export function RoomList({
   rooms,
@@ -59,23 +58,38 @@ export function RoomList({
   );
 }
 
-export function VoteBoxButton({ meId, isAdmin }: { meId: string; isAdmin: boolean }) {
-  const [open, setOpen] = useState(false);
+export function VoteBoxButton({ onOpen, refreshKey }: { onOpen: () => void; refreshKey?: unknown }) {
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    backend.listIdeas().then((l) => setCount(l.filter((i) => i.status === "open").length));
+  }, [refreshKey]);
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
-        className="flex w-full items-center justify-between rounded-lg border px-3 py-2.5 text-left transition-colors hover:border-[var(--line-strong)]"
-        style={{ borderColor: "var(--line)", background: "var(--surface)" }}
+        onClick={onOpen}
+        className="group flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-[border-color,box-shadow,transform] hover:-translate-y-px hover:border-[var(--ink-2)] active:translate-y-0"
+        style={{ borderColor: "var(--line-strong)", background: "var(--surface)", boxShadow: "var(--shadow)" }}
+        aria-haspopup="dialog"
       >
-        <span>
-          <span className="block text-[13px] font-semibold">Vote Box</span>
-          <span className="block text-[11.5px] text-ink-3">Pitch a room or a feature.</span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2">
+            <span className="text-[13px] font-semibold">Vote Box</span>
+            {count !== null && count > 0 && (
+              <span className="mono rounded-[4px] border px-1 text-[9.5px] leading-[15px] text-ink-3" style={{ borderColor: "var(--line)" }}>
+                {count}
+              </span>
+            )}
+          </span>
+          <span className="block text-[11.5px] text-ink-3">Pitch a room or feature. Vote on the rest.</span>
         </span>
-        <ArrowRightIcon size={14} />
+        <span
+          className="flex h-7 w-7 flex-none items-center justify-center rounded-md border transition-colors group-hover:border-[var(--ink)] group-hover:bg-[var(--ink)] group-hover:text-[var(--bg)]"
+          style={{ borderColor: "var(--line-strong)" }}
+        >
+          <ArrowRightIcon size={13} />
+        </span>
       </button>
-      {open && <VoteBoxModal meId={meId} isAdmin={isAdmin} onClose={() => setOpen(false)} />}
     </>
   );
 }

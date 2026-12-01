@@ -156,7 +156,7 @@ export function Composer({
               if (e.key === "Escape" && replyTo) onCancelReply();
             }}
             placeholder={COPY.placeholder}
-            className="max-h-40 min-h-[34px] flex-1 resize-none bg-transparent px-1.5 py-[7px] text-[14px] leading-[1.45] outline-none placeholder:text-ink-3"
+            className="max-h-40 min-h-[34px] flex-1 resize-none bg-transparent px-1.5 py-[6px] text-[16px] leading-[1.4] sm:py-[7px] sm:text-[14px] sm:leading-[1.45] outline-none placeholder:text-ink-3"
             aria-label="Message"
             maxLength={2000}
           />

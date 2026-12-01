@@ -145,9 +145,14 @@ h3,
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 8px 10px;
-  font-size: 13.5px;
+  font-size: 16px; /* 16px stops iOS Safari zooming in on focus */
   color: var(--ink);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+@media (min-width: 640px) {
+  .field {
+    font-size: 13.5px;
+  }
 }
 .field::placeholder {
   color: var(--ink-3);
@@ -472,6 +477,25 @@ h3,
   opacity: 1;
   transform: translate(-50%, 0);
 }
+/* near the top of a scroll area or the viewport, drop the tip below instead */
+header [data-tip]::after,
+.msg-actions [data-tip]::after,
+[data-tip-below]::after {
+  bottom: auto;
+  top: calc(100% + 6px);
+  transform: translate(-50%, -2px);
+}
+header [data-tip]:hover::after,
+.msg-actions [data-tip]:hover::after,
+[data-tip-below]:hover::after {
+  transform: translate(-50%, 0);
+}
+/* keep header tips on-screen at the right edge */
+header .ml-auto [data-tip]:last-child::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
 
 .syslog {
   font-family: var(--font-mono);
@@ -790,7 +814,8 @@ h3,
   top: 50%;
   transform: translate(-50%, -50%);
   width: min(440px, calc(100vw - 24px));
-  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 24px);
+  overscroll-behavior: contain;
   overflow: auto;
   z-index: 61;
   background: var(--surface);

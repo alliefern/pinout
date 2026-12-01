@@ -35,6 +35,7 @@ import { MessageItem } from "./MessageItem";
 import { LaunchPassModal, OnboardingModal } from "./Onboarding";
 import { Roster } from "./Roster";
 import { RoomList, SponsorWidget, VoteBoxButton } from "./Sidebar";
+import { VoteBoxModal } from "./VoteBox";
 
 interface LogItem {
   id: string;
@@ -77,6 +78,7 @@ export function ChatApp() {
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
   const [launchPass, setLaunchPass] = useState(false);
+  const [voteBox, setVoteBox] = useState(false);
   const [drawer, setDrawer] = useState<"left" | "right" | null>(null);
   const [checkinDismissedAt, setCheckinDismissedAt] = useState<number>(Date.now());
   const [typingLine] = useState(() => TYPING_LINES[Math.floor(Math.random() * TYPING_LINES.length)]);
@@ -590,7 +592,13 @@ export function ChatApp() {
   const left = (
     <div className="flex h-full flex-col gap-4 p-3">
       <RoomList rooms={rooms} roomId={room.id} counts={counts} pulses={pulses} onJoin={switchRoom} />
-      <VoteBoxButton meId={me.id} isAdmin={me.is_admin} />
+      <VoteBoxButton
+        refreshKey={voteBox}
+        onOpen={() => {
+          setDrawer(null);
+          setVoteBox(true);
+        }}
+      />
       <div className="mt-auto">
         <SponsorWidget />
       </div>
@@ -782,6 +790,7 @@ export function ChatApp() {
           />
         )}
         {launchPass && <LaunchPassModal me={me} onClose={() => setLaunchPass(false)} />}
+        {voteBox && <VoteBoxModal meId={me.id} isAdmin={me.is_admin} onClose={() => setVoteBox(false)} />}
       </div>
     </BoardContext.Provider>
   );

@@ -7,7 +7,7 @@ import { bus } from "@/lib/bus";
 import type { Idea } from "@/lib/types";
 import { FlipButton, Modal, Segmented, useToast } from "../ui";
 
-export function VoteBoxModal({ meId, isAdmin, onClose }: { meId: string; isAdmin: boolean; onClose: () => void }) {
+export function VoteBoxModal({ meId: _meId, isAdmin, onClose }: { meId: string; isAdmin: boolean; onClose: () => void }) {
   const toast = useToast();
   const [tab, setTab] = useState<Idea["kind"]>("room");
   const [sort, setSort] = useState<"top" | "new">("top");
@@ -76,7 +76,7 @@ export function VoteBoxModal({ meId, isAdmin, onClose }: { meId: string; isAdmin
         <h2 className="text-[19px]">Vote Box</h2>
         <p className="mt-1 text-[13px] text-ink-2">{COPY.voteBoxSub}</p>
 
-        <div className="mt-5 flex items-center justify-between gap-3">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
           <Segmented
             value={tab}
             onChange={setTab}
@@ -103,7 +103,7 @@ export function VoteBoxModal({ meId, isAdmin, onClose }: { meId: string; isAdmin
             onChange={(e) => setTitle(e.target.value)}
             maxLength={60}
           />
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <input
               className="field"
               placeholder="1-line pitch"
@@ -112,11 +112,11 @@ export function VoteBoxModal({ meId, isAdmin, onClose }: { meId: string; isAdmin
               maxLength={120}
               onKeyDown={(e) => e.key === "Enter" && submit()}
             />
-            <FlipButton label="Submit" hoverLabel="Put it on the board" onClick={submit} disabled={busy || title.trim().length < 2 || pitch.trim().length < 2} className="min-w-[96px]" />
+            <FlipButton label="Submit" hoverLabel="Put it on the board" onClick={submit} disabled={busy || title.trim().length < 2 || pitch.trim().length < 2} className="sm:min-w-[96px]" />
           </div>
         </div>
 
-        <div className="scroll-quiet mt-5 max-h-[46vh] space-y-1.5 overflow-auto">
+        <div className="scroll-quiet mt-5 space-y-1.5 sm:max-h-[46vh] sm:overflow-auto">
           {ideas === null ? (
             <div className="skeleton h-14" />
           ) : shown.length === 0 ? (
@@ -129,22 +129,24 @@ export function VoteBoxModal({ meId, isAdmin, onClose }: { meId: string; isAdmin
                     <span className="truncate text-[13.5px] font-semibold">{i.title}</span>
                     {i.status === "shipped" && <span className="pill" style={{ color: "var(--copper)", borderColor: "var(--copper)" }}>SHIPPED</span>}
                   </div>
-                  <div className="truncate text-[12px] text-ink-3">{i.pitch}</div>
+                  <div className="line-clamp-2 text-[12px] text-ink-3">{i.pitch}</div>
+                  {isAdmin && i.status !== "shipped" && (
+                    <button
+                      className="text-link mono mt-0.5 text-[10.5px]"
+                      onClick={() => backend.adminSetIdeaStatus(i.id, "shipped").then(() => setIdeas((l) => l?.map((x) => (x.id === i.id ? { ...x, status: "shipped" } : x)) ?? null))}
+                    >
+                      mark shipped
+                    </button>
+                  )}
                 </div>
-                {isAdmin && i.status !== "shipped" && (
-                  <button className="text-link mono text-[10.5px]" onClick={() => backend.adminSetIdeaStatus(i.id, "shipped").then(() => setIdeas((l) => l?.map((x) => (x.id === i.id ? { ...x, status: "shipped" } : x)) ?? null))}>
-                    mark shipped
-                  </button>
-                )}
-                <span className="mono w-6 text-right text-[12px] tabular-nums">{i.votes}</span>
+                <span className="mono w-5 flex-none text-right text-[12px] tabular-nums">{i.votes}</span>
                 <FlipButton
                   size="sm"
                   variant={voted.has(i.id) ? "primary" : "ghost"}
                   label={voted.has(i.id) ? "Voted" : "Vote"}
                   hoverLabel={voted.has(i.id) ? "Undo" : "+1 signal"}
                   onClick={() => toggle(i)}
-                  disabled={i.user_id === meId && false}
-                  className="min-w-[72px]"
+                  className="w-[78px] flex-none"
                 />
               </div>
             ))

@@ -88,7 +88,7 @@ export function CheckInBar({ onSubmit, onDismiss }: { onSubmit: (note: string) =
           if (v.trim()) onSubmit(v.trim());
         }}
       >
-        <label htmlFor="checkin" className="flex-none text-[13px] font-medium">
+        <label htmlFor="checkin" className="flex-none text-[13px] font-medium max-[420px]:hidden">
           {COPY.checkin}
         </label>
         <input
@@ -96,8 +96,8 @@ export function CheckInBar({ onSubmit, onDismiss }: { onSubmit: (note: string) =
           value={v}
           onChange={(e) => setV(e.target.value)}
           maxLength={80}
-          placeholder="one line"
-          className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-ink-3"
+          placeholder={typeof window !== "undefined" && window.innerWidth <= 420 ? COPY.checkin : "one line"}
+          className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-ink-3 sm:text-[13px]"
           autoComplete="off"
         />
       </form>

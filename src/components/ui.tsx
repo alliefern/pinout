@@ -10,6 +10,7 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { CloseIcon } from "./Icons";
 import type { Profile } from "@/lib/types";
 
@@ -127,8 +128,17 @@ export function Modal({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
-  if (!open) return null;
-  return (
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+  if (!open || typeof document === "undefined") return null;
+  // portal to <body> so a modal opened from a drawer or scroll area always sits on top
+  return createPortal(
     <>
       <div className="scrim" onClick={onClose} />
       <div className="modal" role="dialog" aria-modal="true" aria-label={label} style={width ? { width: `min(${width}px, calc(100vw - 24px))` } : undefined}>
@@ -139,7 +149,8 @@ export function Modal({
         )}
         {children}
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
 
@@ -198,7 +209,7 @@ export function Segmented<T extends string>({
           key={o.id}
           type="button"
           onClick={() => onChange(o.id)}
-          className="mono rounded-[5px] px-2 py-0.5 text-[10.5px] tracking-wider transition-colors"
+          className="mono whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[10.5px] tracking-wider transition-colors"
           style={
             value === o.id
               ? { background: "var(--surface)", color: "var(--ink)", boxShadow: "var(--shadow)" }
