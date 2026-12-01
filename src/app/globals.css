@@ -1456,3 +1456,36 @@ header .ml-auto [data-tip]:last-child::after {
   background: color-mix(in srgb, var(--checkin-ink) 8%, transparent);
   border-color: transparent;
 }
+
+/* "* allie has entered the room." floats above the chat bar, then fades */
+.presence-note {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-3);
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--chat-bg) 88%, transparent);
+  backdrop-filter: blur(4px);
+  animation: presence-fade 5.2s ease forwards;
+}
+@keyframes presence-fade {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  7% {
+    opacity: 1;
+    transform: none;
+  }
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .presence-note {
+    animation: none;
+  }
+}

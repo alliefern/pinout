@@ -53,7 +53,7 @@ Works on Kit's free plan. Bots that fill the hidden honeypot field get a fake su
 
 - **Messages** can only be inserted through the `post_message` RPC. It blocks banned users, sends faster than every 1.5s, more than 8 messages in 30s, repeating the same text within 2 minutes, more than 3 links in a message, and more than 6 links in 5 minutes. The client runs the same checks first for instant feedback.
 - **Uploads** go to the private `quarantine` bucket. `/api/moderate` downloads the file, identifies it by its bytes (PNG, JPG, GIF, WebP, PDF, valid JSON, UTF-8 Markdown), enforces 10MB, scans images, then copies clean files to a public bucket. A message can only reference an attachment row that this route created for that user.
-- **Enter/leave logs** are never stored. Each client derives them from presence changes, with a 5-second grace period so a page reload doesn't print "left" then "entered".
+- **Enter/leave logs** are never stored. Each client derives them from presence changes, with a 5-second grace period so a page reload doesn't print "left" then "entered". They float just above the chat bar and fade out after about five seconds instead of piling up in the history.
 - **Single-room lock:** presence is keyed by user ID, and your open tabs follow each other when you switch rooms.
 - **Pins** come from a Postgres sequence assigned by a trigger when the auth user is created. Users can't edit `pin`, `is_admin` or `banned_at` (a trigger resets them).
 - **Link previews** (`/api/unfurl`) resolve DNS and refuse private IP ranges, re-check every redirect, read at most 300KB and cache results for 7 days.

@@ -70,6 +70,8 @@ export function ChatApp() {
   const [roomId, setRoomId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [logs, setLogs] = useState<LogItem[]>([]);
+  // enter/leave notes: shown above the composer, fade out on their own
+  const [notes, setNotes] = useState<LogItem[]>([]);
   const [reactions, setReactions] = useState<Map<string, Reaction[]>>(new Map());
   const [votes, setVotes] = useState<Map<string, PollVote[]>>(new Map());
   const [presence, setPresence] = useState<Map<string, PresenceState>>(new Map());
@@ -104,6 +106,12 @@ export function ChatApp() {
   roomRef.current = roomId;
   meRef.current = me;
   profilesRef.current = profiles;
+
+  const addNote = useCallback((text: string) => {
+    const id = crypto.randomUUID();
+    setNotes((n) => [...n.slice(-2), { id, text, at: new Date().toISOString() }]);
+    window.setTimeout(() => setNotes((n) => n.filter((x) => x.id !== id)), 5200);
+  }, []);
 
   const addLog = useCallback((text: string) => {
     setLogs((l) => [...l.slice(-40), { id: crypto.randomUUID(), text, at: new Date().toISOString() }]);
@@ -170,10 +178,10 @@ export function ChatApp() {
             pendingLeave.current.delete(uid);
             continue;
           }
-          addLog(`* ${name(uid)} has entered the room.`);
+          addNote(`* ${name(uid)} has entered the room.`);
           playCreak();
         } else if (before !== undefined && before === mine) {
-          addLog(`* ${name(uid)} has left the room.`);
+          addNote(`* ${name(uid)} has left the room.`);
           playCreak();
         }
       }
@@ -185,14 +193,14 @@ export function ChatApp() {
           window.setTimeout(() => {
             pendingLeave.current.delete(uid);
             if (roomRef.current === room) {
-              addLog(`* ${name(uid)} has left the room.`);
+              addNote(`* ${name(uid)} has left the room.`);
               playCreak();
             }
           }, 5000),
         );
       }
     },
-    [addLog, refreshProfiles],
+    [addNote, refreshProfiles],
   );
 
   const onBroadcast = useCallback((e: BroadcastEvent) => {
@@ -296,7 +304,9 @@ export function ChatApp() {
     setSprint(null);
     stick.current = true;
     if (me.handle) {
-      setLogs([{ id: crypto.randomUUID(), text: `* ${me.handle} has entered the room.`, at: new Date().toISOString() }]);
+      setLogs([]);
+      setNotes([]);
+      addNote(`* ${me.handle} has entered the room.`);
       conn.current?.track({ user_id: me.id, room_id: roomId, idle: idle.current });
     }
     (async () => {
@@ -672,7 +682,7 @@ export function ChatApp() {
             {sprint && <SprintBar sprint={sprint} meId={me.id} profiles={profiles} onJoin={joinSprint} onComplete={onSprintDone} />}
             {showCheckin && <CheckInBar onSubmit={submitCheckin} onDismiss={dismissCheckin} />}
 
-            <div ref={feedRef} onScroll={onScroll} className="scroll-quiet min-h-0 flex-1 overflow-y-auto py-4">
+            <div ref={feedRef} onScroll={onScroll} className="scroll-quiet min-h-0 flex-1 overflow-y-auto pb-8 pt-4">
               {messages === null ? (
                 <div className="space-y-4 px-5">
                   {[0, 1, 2].map((i) => (
@@ -738,7 +748,15 @@ export function ChatApp() {
               )}
             </div>
 
-            <div className="typing-line mono h-5 flex-none px-5 text-[11px]" aria-live="polite">
+            <div className="relative flex-none">
+              <div className="pointer-events-none absolute bottom-full left-0 right-0 flex flex-col items-start gap-1 px-4 pb-1.5 sm:px-5" aria-live="polite">
+                {notes.map((n) => (
+                  <span key={n.id} className="presence-note">
+                    {n.text}
+                  </span>
+                ))}
+              </div>
+            <div className="typing-line mono h-5 px-5 text-[11px]" aria-live="polite">
               {typers.length > 0 && (
                 <span className="inline-flex items-center gap-1.5" data-now={now}>
                   <span className="typing-dots">
@@ -752,6 +770,7 @@ export function ChatApp() {
                   </span>
                 </span>
               )}
+            </div>
             </div>
 
             <Composer
