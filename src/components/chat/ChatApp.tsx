@@ -39,6 +39,7 @@ import { MessageItem } from "./MessageItem";
 import { FollowContext } from "./Follow";
 import { SumUpModal, SumUpPill } from "./SumUp";
 import { LaunchPassModal, OnboardingModal } from "./Onboarding";
+import { GuideModal, readOrientation, saveOrientation, WelcomeModal } from "./Orientation";
 import { Roster } from "./Roster";
 import { RoomList, SponsorWidget, VoteBoxButton } from "./Sidebar";
 import { VoteBoxModal } from "./VoteBox";
@@ -54,6 +55,9 @@ const EMPTY_V: PollVote[] = [];
 const EMPTY_FR: FeedbackRating[] = [];
 const EMPTY_FN: FeedbackNote[] = [];
 const CHECKIN_KEY = "pinout-checkin-dismissed";
+
+/** The orientation is for people who joined in the last week, not the regulars. */
+const isNewPin = (p: Profile) => Date.now() - new Date(p.created_at).getTime() < 7 * 86_400_000;
 
 function upsertMessage(list: Message[], m: Message) {
   const i = list.findIndex((x) => x.id === m.id);
@@ -94,6 +98,8 @@ export function ChatApp() {
   const [following, setFollowing] = useState<Set<string>>(new Set());
   const [activity, setActivity] = useState({ posts: 0, people: 0 });
   const [sumOpen, setSumOpen] = useState(false);
+  const [orient, setOrient] = useState<"none" | "welcome" | "guide">("none");
+  const [prefill, setPrefill] = useState<{ text: string; nonce: number } | null>(null);
   const [drawer, setDrawer] = useState<"left" | "right" | null>(null);
   const [checkinDismissedAt, setCheckinDismissedAt] = useState<number>(Date.now());
   const [typingLine] = useState(() => TYPING_LINES[Math.floor(Math.random() * TYPING_LINES.length)]);
@@ -338,6 +344,10 @@ export function ChatApp() {
   );
 
   const onboarded = Boolean(me?.handle);
+  useEffect(() => {
+    if (!me || !onboarded || launchPass) return;
+    if (isNewPin(me) && !readOrientation(me.id).welcomed) setOrient((o) => (o === "none" ? "welcome" : o));
+  }, [me, onboarded, launchPass]);
   useEffect(() => {
     if (!onboarded || !meRef.current) return;
     const c = backend.connect(meRef.current.id, { onPresence, onBroadcast, onChange });
@@ -592,6 +602,9 @@ export function ChatApp() {
         setMessages((list) => (list ? upsertMessage(list, msg) : list));
         setReplyTo(null);
         playClick();
+        // first message from a new pin: show the room guide + crew code
+        const meNow = meRef.current;
+        if (meNow && isNewPin(meNow) && !readOrientation(meNow.id).guided) window.setTimeout(() => setOrient("guide"), 1200);
         return true;
       } catch (e) {
         toast(toPinoutError(e).message);
@@ -994,6 +1007,7 @@ export function ChatApp() {
               onTyping={sendTyping}
               mode={room.mode ?? "chat"}
               isAdmin={me.is_admin}
+              prefill={prefill}
             />
           </main>
 
@@ -1031,6 +1045,31 @@ export function ChatApp() {
           />
         )}
         {launchPass && <LaunchPassModal me={me} onClose={() => setLaunchPass(false)} />}
+        {orient === "welcome" && !launchPass && (
+          <WelcomeModal
+            handle={me.handle}
+            onSkip={() => {
+              saveOrientation(me.id, { welcomed: true });
+              setOrient("none");
+            }}
+            onIntroduce={() => {
+              saveOrientation(me.id, { welcomed: true });
+              setOrient("none");
+              const lounge = rooms.find((r) => r.slug === DEFAULT_ROOM);
+              if (lounge) switchRoom(lounge.id);
+              setPrefill({ text: `Hey all! I'm ${me.handle ?? "new here"} and I'm building `, nonce: Date.now() });
+            }}
+          />
+        )}
+        {orient === "guide" && (
+          <GuideModal
+            rooms={rooms}
+            onDone={() => {
+              saveOrientation(me.id, { welcomed: true, guided: true });
+              setOrient("none");
+            }}
+          />
+        )}
         <SumUpModal open={sumOpen} onClose={() => setSumOpen(false)} profiles={profiles} />
         {voteBox && <VoteBoxModal meId={me.id} isAdmin={me.is_admin} onClose={() => setVoteBox(false)} />}
       </div>

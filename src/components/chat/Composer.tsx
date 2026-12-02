@@ -28,6 +28,7 @@ export function Composer({
   onTyping,
   mode = "chat",
   isAdmin = false,
+  prefill,
 }: {
   disabled?: boolean;
   replyTo: Message | null;
@@ -40,8 +41,21 @@ export function Composer({
   mode?: "chat" | "feedback";
   /** admins also get /note */
   isAdmin?: boolean;
+  /** drop starter text into the box (a new nonce re-applies it) */
+  prefill?: { text: string; nonce: number } | null;
 }) {
   const [text, setText] = useState("");
+  useEffect(() => {
+    if (!prefill) return;
+    setText(prefill.text);
+    requestAnimationFrame(() => {
+      const el = ta.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefill?.nonce]);
   const [att, setAtt] = useState<Attachment | null>(null);
   const [uploading, setUploading] = useState(false);
   const [drag, setDrag] = useState(false);

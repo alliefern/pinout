@@ -3372,3 +3372,110 @@ html[data-intro="seen"] .intro {
     justify-content: center;
   }
 }
+
+/* ---------- orientation ---------- */
+.orient-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  padding-right: 28px;
+}
+.orient-code {
+  position: relative;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.orient-code-art {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 340px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--surface) 0%, transparent) 0%, color-mix(in srgb, var(--surface) 35%, transparent) 40%, var(--surface) 92%),
+    url("/onboarding/crew.webp") center 18% / cover no-repeat;
+}
+.orient-code .orient-title {
+  text-shadow: 0 2px 18px color-mix(in srgb, var(--surface) 80%, transparent);
+}
+.orient-question {
+  margin-top: 18px;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-align: center;
+}
+.heroes-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 48px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  color: #241606;
+  background: linear-gradient(180deg, #ffd78a, #f0a944);
+  box-shadow: 0 10px 26px -12px rgba(240, 169, 68, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition: translate 0.15s ease, box-shadow 0.2s ease;
+}
+.heroes-btn::after {
+  /* a glint that sweeps across now and then */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.55) 50%, transparent 60%) -150% 0 / 250% 100% no-repeat;
+  animation: heroes-glint 3.2s ease-in-out infinite 0.8s;
+  pointer-events: none;
+}
+.heroes-btn:hover:not(:disabled) {
+  translate: 0 -1px;
+  box-shadow: 0 14px 30px -12px rgba(240, 169, 68, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.heroes-track {
+  display: grid;
+  height: 1.3em;
+  line-height: 1.3em;
+  overflow: hidden;
+}
+.heroes-track > span {
+  grid-area: 1 / 1;
+  transition: transform 0.38s cubic-bezier(0.5, 0, 0.2, 1.4);
+}
+.heroes-track > span + span {
+  transform: translateY(120%);
+}
+.orient-code[data-cheer="true"] .heroes-track > span:first-child {
+  transform: translateY(-120%);
+}
+.orient-code[data-cheer="true"] .heroes-track > span + span {
+  transform: translateY(0);
+}
+.orient-code[data-cheer="true"] .heroes-btn {
+  animation: heroes-bump 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes heroes-glint {
+  0%, 60% { background-position: -150% 0; }
+  100% { background-position: 150% 0; }
+}
+@keyframes heroes-bump {
+  40% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heroes-btn::after,
+  .orient-code[data-cheer="true"] .heroes-btn { animation: none; }
+}
+
+/* the modal's X stays above full-bleed art */
+.modal > .icon-btn {
+  z-index: 5;
+}
+.orient-code ~ .icon-btn,
+.modal:has(.orient-code) > .icon-btn {
+  color: #fff;
+  background: rgba(0, 0, 0, 0.35);
+}
