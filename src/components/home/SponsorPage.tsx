@@ -83,7 +83,11 @@ export function SponsorPage() {
     if (!root.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const ctx = gsap.context(() => {
       gsap.from(".sp-hero > *", { y: 16, opacity: 0, duration: 0.6, stagger: 0.07, ease: "power3.out" });
-      gsap.from(".sp-plan", { y: 28, opacity: 0, scale: 0.97, duration: 0.65, stagger: 0.08, ease: "back.out(1.7)", delay: 0.2 });
+      gsap.fromTo(
+        ".sp-plan",
+        { y: 28, opacity: 0, scale: 0.97 },
+        { y: 0, opacity: 1, scale: 1, duration: 0.65, stagger: 0.08, ease: "back.out(1.7)", delay: 0.2 },
+      );
       gsap.utils.toArray<HTMLElement>(".sp-reveal").forEach((el) => {
         gsap.from(el, {
           y: 24,
@@ -184,9 +188,11 @@ export function SponsorPage() {
           ))}
         </section>
 
-        <p className="founder-note sp-reveal mx-auto mt-6 flex w-fit">
-          <span>Founding sponsors: the first three lock their price for 12 months.</span>
-        </p>
+        <div className="sp-reveal mt-10 flex justify-center">
+          <p className="founder-note">
+            <span>Founding sponsors: the first three lock their price for 12 months.</span>
+          </p>
+        </div>
 
         <section className="sp-reveal mt-16 grid gap-6 md:grid-cols-3">
           {RULES.map((r) => (

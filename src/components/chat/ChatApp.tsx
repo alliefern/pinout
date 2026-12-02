@@ -30,7 +30,7 @@ import type {
 import { PinoutLogo } from "../PinoutLogo";
 import { RoomIcon } from "../RoomIcons";
 import { SoundToggle, ThemeToggle } from "../HeaderToggles";
-import { CloseIcon, GearIcon, MenuIcon, UsersIcon } from "../Icons";
+import { CloseIcon, GearIcon, LogoutIcon, MenuIcon, UsersIcon } from "../Icons";
 import { Avatar, useToast } from "../ui";
 import { BoardContext, type BoardCtx } from "./BoardContext";
 import { CheckInBar, SprintBar } from "./Bars";
@@ -822,6 +822,18 @@ export function ChatApp() {
             <Link href="/settings" className="icon-btn" aria-label="Profile settings" data-tip="Settings">
               <GearIcon />
             </Link>
+            <button
+              type="button"
+              className="logout-btn"
+              aria-label="Log out"
+              onClick={async () => {
+                await backend.signOut();
+                router.replace("/");
+              }}
+            >
+              <LogoutIcon size={15} />
+              <span className="hidden sm:inline">Log out</span>
+            </button>
             <Link href={`/u/${me.handle ?? ""}`} className="ml-1 flex items-center gap-2 rounded-full" aria-label="Your profile">
               <Avatar profile={me} size={26} />
               <span className="mono hidden text-[10.5px] text-ink-3 md:inline">{formatPin(me.pin)}</span>

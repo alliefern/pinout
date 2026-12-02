@@ -253,3 +253,9 @@ export const SmileIcon = (p: P) => (
     <path d="M6 6.4v.2M10 6.4v.2" strokeWidth={1.9} />
   </Base>
 );
+export const LogoutIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M6.5 2.5h-3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3" />
+    <path d="M10 5l3 3-3 3M13 8H6.5" />
+  </Base>
+);

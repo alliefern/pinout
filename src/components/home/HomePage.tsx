@@ -254,10 +254,10 @@ export function HomePage() {
 
       // feature cards bump in, and slip away more gently when you scroll back up
       gsap.utils.toArray<HTMLElement>(".feature").forEach((el, i) => {
-        gsap.from(el, {
-          y: 36,
-          opacity: 0,
-          scale: 0.97,
+        gsap.fromTo(el, { y: 36, opacity: 0, scale: 0.97 }, {
+          y: 0,
+          opacity: 1,
+          scale: 1,
           duration: 0.7,
           delay: i * 0.08,
           ease: "back.out(1.7)",
