@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -177,6 +178,11 @@ function RegisterButtons({ busy, onOAuth }: { busy: "google" | "github" | null; 
 
 export function HomePage() {
   const [auth, setAuth] = useAuthState();
+  const router = useRouter();
+  // signed-in people go straight to the board
+  useEffect(() => {
+    if (auth === "in") router.replace("/chat");
+  }, [auth, router]);
   // if Supabase falls back to the Site URL with a sign-in code, finish the sign-in
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
