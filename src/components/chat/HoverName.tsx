@@ -6,8 +6,8 @@ import { ProfileCard } from "../ProfileCard";
 import { presenceInfo, useBoard } from "./BoardContext";
 
 /**
- * Wraps a username (or avatar). Hover on desktop, tap on touch, opens the
- * themed profile card in a portal positioned next to the trigger.
+ * Wraps a username (or avatar). Hovering only lights it up; a click opens the
+ * themed profile card next to it, and it stays open until you click away.
  */
 export function HoverName({ userId, children, className }: { userId: string; children: ReactNode; className?: string }) {
   const board = useBoard();
@@ -16,7 +16,6 @@ export function HoverName({ userId, children, className }: { userId: string; chi
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
-  const timer = useRef<number | null>(null);
 
   const place = useCallback(() => {
     const r = trigger.current?.getBoundingClientRect();
@@ -30,16 +29,10 @@ export function HoverName({ userId, children, className }: { userId: string; chi
     setPos({ x: Math.max(8, x), y });
   }, []);
 
-  const show = (delay = 220) => {
-    if (timer.current) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      place();
-      setOpen(true);
-    }, delay);
-  };
-  const hide = (delay = 160) => {
-    if (timer.current) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setOpen(false), delay);
+  const toggle = () => {
+    if (open) return setOpen(false);
+    place();
+    setOpen(true);
   };
 
   useLayoutEffect(() => {
@@ -70,10 +63,9 @@ export function HoverName({ userId, children, className }: { userId: string; chi
       <button
         ref={trigger}
         type="button"
-        className={`text-left ${className ?? ""}`}
-        onPointerEnter={(e) => e.pointerType === "mouse" && show()}
-        onPointerLeave={(e) => e.pointerType === "mouse" && hide()}
-        onClick={() => (open ? setOpen(false) : show(0))}
+        className={`name-hit text-left ${className ?? ""}`}
+        data-open={open ? "true" : undefined}
+        onClick={toggle}
         aria-haspopup="dialog"
         aria-expanded={open}
       >
@@ -85,8 +77,6 @@ export function HoverName({ userId, children, className }: { userId: string; chi
           <div
             ref={card}
             style={{ position: "fixed", left: pos.x, top: pos.y, zIndex: 70, animation: "fade-in .12s ease" }}
-            onPointerEnter={() => timer.current && window.clearTimeout(timer.current)}
-            onPointerLeave={(e) => e.pointerType === "mouse" && hide()}
           >
             <ProfileCard profile={profile} presence={presenceInfo(board, userId)} />
           </div>,

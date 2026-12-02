@@ -69,16 +69,6 @@ export function ProfileCard({
           <Flag code={profile.country} size={lg ? 13 : 11} />
           <span className="ml-auto" />
           <FollowButton userId={profile.id} />
-          {showProfileLink && profile.handle && (
-            <Link
-              href={`/u/${profile.handle}`}
-              className="icon-btn h-6 w-6"
-              aria-label={`Open ${profile.handle}'s profile`}
-              data-tip="Profile"
-            >
-              <ArrowRightIcon size={13} />
-            </Link>
-          )}
         </div>
 
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -144,6 +134,13 @@ export function ProfileCard({
             </span>
           )}
         </div>
+
+        {showProfileLink && profile.handle && (
+          <Link href={`/u/${profile.handle}`} className="visit-profile">
+            Visit profile
+            <ArrowRightIcon size={13} />
+          </Link>
+        )}
       </div>
     </div>
   );

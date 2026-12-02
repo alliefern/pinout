@@ -2357,3 +2357,41 @@ header .ml-auto [data-tip]:last-child::after {
 .breaker-chip[data-kind="unbanned"] {
   color: var(--signal);
 }
+
+/* ---------- names: hover lights up, click opens the card ---------- */
+.name-hit {
+  border-radius: 6px;
+  transition: color 0.15s ease, filter 0.15s ease;
+}
+.name-hit:hover,
+.name-hit:focus-visible,
+.name-hit[data-open="true"] {
+  color: var(--signal);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--signal) 55%, transparent));
+}
+.visit-profile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 14px;
+  width: 100%;
+  height: 34px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.visit-profile:hover {
+  border-color: var(--signal);
+  background: color-mix(in srgb, var(--signal) 10%, var(--surface-2));
+}
+.visit-profile svg {
+  transition: transform 0.15s ease;
+}
+.visit-profile:hover svg {
+  transform: translateX(2px);
+}

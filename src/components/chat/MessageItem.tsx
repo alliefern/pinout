@@ -178,7 +178,7 @@ function MessageItemBase(p: MessageItemProps) {
           <div className="flex min-w-0 flex-1 flex-col items-start">
             {showHeader && (
               <div className="mb-1 ml-1 flex items-baseline gap-1.5">
-                <HoverName userId={m.user_id} className="text-[12.5px] font-semibold hover:underline">
+                <HoverName userId={m.user_id} className="text-[12.5px] font-semibold">
                   {author?.handle ?? "unknown"}
                 </HoverName>
                 <span className="self-center">
