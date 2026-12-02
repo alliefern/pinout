@@ -31,6 +31,8 @@ create table public.profiles (
   card_theme text not null default 'plain',
   -- profile cosmetics: preset names only, drawn client-side (no extra storage)
   bio text,
+  pronouns text,
+  header_url text,
   avatar_frame text not null default 'none',
   profile_accent text not null default 'blue',
   is_admin boolean not null default false,
@@ -48,6 +50,9 @@ create table public.profiles (
     '1990s','2000s','rainbow','progress','trans','bi','lesbian',
     'pan','nonbinary','ace','queer')),
   constraint bio_len check (bio is null or char_length(bio) <= 200),
+  constraint pronouns_len check (pronouns is null or char_length(pronouns) <= 24),
+  -- header photos come from our own storage; no quotes or brackets so the URL is safe inside CSS
+  constraint header_url_safe check (header_url is null or (char_length(header_url) <= 1000 and header_url ~ '^https://[^[:space:]"''()<>\\]+$')),
   constraint frame_valid check (avatar_frame in (
     'none','signal','glass','chrome','lace','aurora','sunset','mint','blush','rainbow','founding')),
   constraint accent_valid check (profile_accent in (

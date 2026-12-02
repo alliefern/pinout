@@ -3,7 +3,7 @@
 import { createBrowserClient } from "@supabase/ssr";
 import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 import { toPinoutError, PinoutError } from "../errors";
-import { normalizeAvatar } from "../image";
+import { normalizeAvatar, normalizeHeader } from "../image";
 import type {
   AdminNote,
   BreakerEvent,
@@ -38,7 +38,7 @@ function must<T>(res: { data: T; error: unknown }): NonNullable<T> {
   return (res.data ?? []) as NonNullable<T>;
 }
 
-async function moderatedUpload(file: File, target: "attachment" | "avatar") {
+async function moderatedUpload(file: File, target: "attachment" | "avatar" | "header") {
   if (file.size > MAX_FILE_BYTES) throw new PinoutError("too_large");
   const ext = ALLOWED_FILES[file.type] || (file.name.toLowerCase().endsWith(".md") ? "md" : null);
   if (!ext) throw new PinoutError("bad_type");
@@ -146,6 +146,10 @@ export const supabaseBackend: Backend = {
   async getProfileByHandle(handle) {
     const { data } = await getSupabase().from("profiles").select("*").ilike("handle", handle).maybeSingle();
     return (data as Profile) ?? null;
+  },
+  async uploadHeader(file) {
+    const a = await moderatedUpload(await normalizeHeader(file), "header");
+    return a.url;
   },
   async uploadAvatar(file) {
     const a = await moderatedUpload(await normalizeAvatar(file), "avatar");

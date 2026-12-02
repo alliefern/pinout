@@ -10,7 +10,7 @@ import { playClick } from "@/lib/sound";
 import type { Attachment, LinkPreview, Message, PollVote, Profile, Reaction, Stamp } from "@/lib/types";
 import { ShipShareCard } from "../cards";
 import { FileIcon, STAMP_ICONS } from "../Icons";
-import { FlipButton, useToast } from "../ui";
+import { FlipButton, Lightbox, useToast } from "../ui";
 
 /* ---------------- text with links + `inline code` ---------------- */
 function Links({ text }: { text: string }) {
@@ -104,10 +104,11 @@ export function LinkCards({ text }: { text: string }) {
 }
 
 /* ---------------- attachments ---------------- */
-export function AttachmentView({ a }: { a: Attachment }) {
-  if (a.mime.startsWith("image/")) {
-    return (
-      <a href={a.url} target="_blank" rel="noopener noreferrer" className="mt-1.5 block w-fit">
+function ImageAttachment({ a }: { a: Attachment }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="img-open mt-1.5 block w-fit" onClick={() => setOpen(true)} aria-label={`Open ${a.name}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={a.url}
@@ -116,9 +117,14 @@ export function AttachmentView({ a }: { a: Attachment }) {
           style={{ boxShadow: "0 0 0 1px var(--line)" }}
           loading="lazy"
         />
-      </a>
-    );
-  }
+      </button>
+      {open && <Lightbox src={a.url} alt={a.name} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+export function AttachmentView({ a }: { a: Attachment }) {
+  if (a.mime.startsWith("image/")) return <ImageAttachment a={a} />;
   return (
     <a
       href={a.url}

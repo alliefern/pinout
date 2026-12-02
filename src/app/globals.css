@@ -3110,3 +3110,114 @@ html[data-intro="seen"] .intro {
   height: 1px;
   background: var(--line);
 }
+.pronouns {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.header-pick {
+  position: relative;
+  width: 240px;
+  height: 80px;
+  padding: 0;
+  cursor: pointer;
+}
+.header-pick .pcard-band {
+  height: 100% !important;
+}
+.pcard.header-pick:not([data-art="true"]) .pcard-band {
+  background: repeating-linear-gradient(135deg, var(--surface-2) 0 8px, var(--surface) 8px 16px);
+}
+.header-pick-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: rgba(10, 12, 16, 0.4);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.header-pick:hover .header-pick-overlay,
+.header-pick:focus-visible .header-pick-overlay,
+.header-pick[data-busy="true"] .header-pick-overlay {
+  opacity: 1;
+}
+
+/* ---------- lightbox ---------- */
+.img-open {
+  cursor: zoom-in;
+  border-radius: 8px;
+  transition: transform 0.15s ease;
+}
+.img-open:hover {
+  transform: scale(1.01);
+}
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 16px 24px;
+  background: rgba(8, 9, 12, 0.86);
+  backdrop-filter: blur(6px);
+  cursor: zoom-out;
+  animation: lb-fade 0.16s ease;
+}
+.lightbox-img {
+  max-width: min(1400px, 100%);
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.7);
+  cursor: default;
+  animation: lb-zoom 0.22s cubic-bezier(0.25, 0.9, 0.3, 1.1);
+}
+.lightbox-bar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  cursor: default;
+}
+.lightbox-name {
+  margin-right: auto;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+}
+.lightbox-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  transition: background 0.15s ease;
+}
+.lightbox-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+@keyframes lb-fade {
+  from { opacity: 0; }
+}
+@keyframes lb-zoom {
+  from { opacity: 0; transform: scale(0.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lightbox, .lightbox-img { animation: none; }
+}

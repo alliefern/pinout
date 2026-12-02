@@ -5,7 +5,7 @@
 
 import { preflight } from "../commands";
 import { ALLOWED_FILES, FOUNDING_PINS, FRAME_IDS, MAX_FILE_BYTES } from "../constants";
-import { normalizeAvatar } from "../image";
+import { normalizeAvatar, normalizeHeader } from "../image";
 import { describeForSummary } from "../summary";
 import { PinoutError } from "../errors";
 import type {
@@ -573,6 +573,9 @@ export const demoBackend: Backend = {
   },
   async getProfileByHandle(handle) {
     return Object.values(load().profiles).find((p) => p.handle?.toLowerCase() === handle.toLowerCase()) ?? null;
+  },
+  async uploadHeader(file) {
+    return fileToDataUrl(await normalizeHeader(file));
   },
   async uploadAvatar(file) {
     // already shrunk to a ~50KB square, so it always fits in localStorage

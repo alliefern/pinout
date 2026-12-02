@@ -61,3 +61,44 @@ export async function normalizeAvatar(file: File, size = 384): Promise<File> {
   const ext = blob.type === "image/webp" ? "webp" : "jpg";
   return new File([blob], `avatar.${ext}`, { type: blob.type });
 }
+
+/** Header photos: center-cropped to a wide 3:1 strip, 1500px, WebP. */
+export async function normalizeHeader(file: File): Promise<File> {
+  if (file.size > MAX_INPUT) throw new PinoutError("too_large", "That photo is huge. Try one under 40MB.");
+  const looksImage = file.type.startsWith("image/") || /\.(heic|heif|avif|jpe?g|png|gif|webp)$/i.test(file.name);
+  if (!looksImage) throw new PinoutError("bad_type", "Pick a photo (JPG, PNG, WebP or HEIC).");
+  if (/nsfw/i.test(file.name)) throw new PinoutError("nsfw");
+  let src: Awaited<ReturnType<typeof decode>>;
+  try {
+    src = await decode(file);
+  } catch {
+    throw new PinoutError("bad_type", "This browser can't open that format. Try a JPG or PNG.");
+  }
+  const ratio = 3;
+  let sw = src.width;
+  let sh = Math.round(sw / ratio);
+  if (sh > src.height) {
+    sh = src.height;
+    sw = Math.round(sh * ratio);
+  }
+  const outW = Math.min(1500, sw);
+  const outH = Math.round(outW / ratio);
+  const canvas = document.createElement("canvas");
+  canvas.width = outW;
+  canvas.height = outH;
+  const ctx = canvas.getContext("2d")!;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, outW, outH);
+  if ("close" in src && typeof src.close === "function") src.close();
+  let blob = await toBlob(canvas, "image/webp", 0.82);
+  if (!blob || blob.type !== "image/webp") blob = await toBlob(canvas, "image/jpeg", 0.85);
+  if (!blob) throw new PinoutError("unknown", "Couldn't process that photo.");
+  return new File([blob], `header.${blob.type === "image/webp" ? "webp" : "jpg"}`, { type: blob.type });
+}
+
+/** CSS-safe background value for a stored header photo (https or our own data URLs only). */
+export function headerArt(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (!/^https:\/\//.test(url) && !/^data:image\/(webp|jpeg|png);base64,/.test(url)) return null;
+  return `url("${url.replace(/["\\\n\r()]/g, "")}")`;
+}

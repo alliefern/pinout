@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   const { path, name, target } = (await req.json().catch(() => ({}))) as {
     path?: string;
     name?: string;
-    target?: "attachment" | "avatar";
+    target?: "attachment" | "avatar" | "header";
   };
   if (!path || !path.startsWith(`${uid}/`) || path.includes("..")) return fail("bad_type", 400);
   const fileName = (name || "file").slice(0, 120).replace(/[^\w.\- ]+/g, "_");
@@ -51,14 +51,14 @@ export async function POST(req: NextRequest) {
   if (dl.error || !dl.data) return fail("bad_type", 400);
   const buf = new Uint8Array(await dl.data.arrayBuffer());
 
-  if (buf.byteLength > (target === "avatar" ? MAX_AVATAR : MAX)) {
+  if (buf.byteLength > (target === "avatar" || target === "header" ? MAX_AVATAR : MAX)) {
     await drop();
     await log("too_large", { size: buf.byteLength });
     return fail("too_large");
   }
 
   const mime = sniff(buf, fileName);
-  if (!mime || (target === "avatar" && !mime.startsWith("image/"))) {
+  if (!mime || ((target === "avatar" || target === "header") && !mime.startsWith("image/"))) {
     await drop();
     await log("bad_type", {});
     return fail("bad_type");
@@ -80,13 +80,13 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const bucket = target === "avatar" ? "avatars" : "attachments";
+  const bucket = target === "avatar" || target === "header" ? "avatars" : "attachments";
   const up = await admin.storage.from(bucket).upload(path, buf, { contentType: mime, upsert: false });
   await drop();
   if (up.error) return fail("unknown", 500);
   const url = admin.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 
-  if (target === "avatar") return NextResponse.json({ id: path, url, name: fileName, mime, size: buf.byteLength });
+  if (target === "avatar" || target === "header") return NextResponse.json({ id: path, url, name: fileName, mime, size: buf.byteLength });
 
   const { data: row, error } = await admin
     .from("attachments")

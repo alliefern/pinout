@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { CloseIcon } from "./Icons";
+import { CloseIcon, DownloadIcon } from "./Icons";
 import type { Profile } from "@/lib/types";
 import { FRAME_IDS, isFounder } from "@/lib/constants";
 
@@ -218,6 +218,37 @@ export function Modal({
         {children}
       </div>
     </>,
+    document.body,
+  );
+}
+
+/** Full-screen image viewer: click outside, press Escape or hit X to close. */
+export function Lightbox({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose]);
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div className="lightbox" role="dialog" aria-modal="true" aria-label={alt || "Image"} onClick={onClose}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={alt} className="lightbox-img" onClick={(e) => e.stopPropagation()} />
+      <div className="lightbox-bar" onClick={(e) => e.stopPropagation()}>
+        {alt && <span className="lightbox-name">{alt}</span>}
+        <a href={src} target="_blank" rel="noopener noreferrer" download={alt || undefined} className="lightbox-btn" aria-label="Download">
+          <DownloadIcon size={16} />
+        </a>
+        <button type="button" className="lightbox-btn" onClick={onClose} aria-label="Close">
+          <CloseIcon size={16} />
+        </button>
+      </div>
+    </div>,
     document.body,
   );
 }

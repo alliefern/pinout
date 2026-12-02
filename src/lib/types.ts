@@ -53,6 +53,10 @@ export interface Profile {
   card_theme: CardTheme;
   /** up to 200 characters, shown on the profile and hover card */
   bio?: string | null;
+  /** optional, up to 24 characters, e.g. "she/her" */
+  pronouns?: string | null;
+  /** custom header photo for the card and profile; fades into the card color */
+  header_url?: string | null;
   avatar_frame?: AvatarFrame;
   profile_accent?: ProfileAccent;
   is_admin: boolean;

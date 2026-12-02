@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { backend } from "@/lib/backend";
 import { ACCENTS, ART_THEMES, FOUNDING_PINS, FRAMES, formatPin, SOCIALS, STACK_SUGGESTIONS, STATUSES, THEMES } from "@/lib/constants";
 import { PinoutError } from "@/lib/errors";
-import { AVATAR_ACCEPT } from "@/lib/image";
+import { AVATAR_ACCEPT, headerArt } from "@/lib/image";
 import { COUNTRIES, pickTimezone } from "@/lib/time";
 import type { AvatarFrame, CardTheme, Profile, ProfileAccent, Socials } from "@/lib/types";
 import { ProfileCard } from "@/components/ProfileCard";
@@ -54,6 +54,8 @@ export default function SettingsPage() {
   const [origin, setOrigin] = useState("https://pinoutchat.com");
   const file = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const headerFile = useRef<HTMLInputElement>(null);
+  const [headerBusy, setHeaderBusy] = useState(false);
 
   useEffect(() => {
     setOrigin(process.env.NEXT_PUBLIC_SITE_URL || window.location.origin);
@@ -107,6 +109,7 @@ export default function SettingsPage() {
         avatar_url: draft.avatar_url,
         stack_tags: draft.stack_tags,
         bio: draft.bio?.trim() ? draft.bio.trim().slice(0, 200) : null,
+        pronouns: draft.pronouns?.trim() ? draft.pronouns.trim().slice(0, 24) : null,
         avatar_frame: draft.avatar_frame ?? "none",
         profile_accent: draft.profile_accent ?? "blue",
         socials: draft.socials,
@@ -212,6 +215,19 @@ export default function SettingsPage() {
                 <div>
                   <label className="label" htmlFor="s-handle">Public name</label>
                   <input id="s-handle" className="field" value={draft.handle ?? ""} maxLength={24} onChange={(e) => set("handle", e.target.value.replace(/\s/g, ""))} />
+                </div>
+                <div>
+                  <label className="label" htmlFor="s-pronouns">
+                    Pronouns <span className="text-ink-3">(optional)</span>
+                  </label>
+                  <input
+                    id="s-pronouns"
+                    className="field"
+                    value={draft.pronouns ?? ""}
+                    maxLength={24}
+                    placeholder="she/her, they/them, he/him…"
+                    onChange={(e) => set("pronouns", e.target.value)}
+                  />
                 </div>
                 <div>
                   <label className="label" htmlFor="s-country">Country</label>
@@ -368,6 +384,69 @@ export default function SettingsPage() {
                       </button>
                     );
                   })}
+                </div>
+              </section>
+
+              <section>
+                <h3 className="text-[14px]">Header photo</h3>
+                <p className="mt-0.5 text-[12.5px] text-ink-3">Sits at the top of your card and profile, fading into your card color.</p>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    className="header-pick pcard"
+                    data-theme-card={draft.card_theme}
+                    data-art={headerArt(draft.header_url) || ART_THEMES.has(draft.card_theme) ? "true" : undefined}
+                    style={headerArt(draft.header_url) ? { ["--art" as string]: headerArt(draft.header_url)! } : undefined}
+                    onClick={() => headerFile.current?.click()}
+                    aria-label={draft.header_url ? "Change header photo" : "Add a header photo"}
+                    data-busy={headerBusy ? "true" : undefined}
+                  >
+                    <span className="pcard-band block h-full" />
+                    <span className="header-pick-overlay" aria-hidden="true">
+                      <CameraIcon size={18} />
+                    </span>
+                  </button>
+                  <div className="flex flex-col items-start gap-1">
+                    <button type="button" className="text-link text-[13px]" onClick={() => headerFile.current?.click()} disabled={headerBusy}>
+                      {headerBusy ? "Uploading…" : draft.header_url ? "Change photo" : "Add a photo"}
+                    </button>
+                    {draft.header_url && !headerBusy && (
+                      <button
+                        type="button"
+                        className="text-[12px] text-ink-3 hover:text-ink-2"
+                        onClick={async () => {
+                          const p = await backend.updateMyProfile({ header_url: null });
+                          setMe(p);
+                          setDraft((d) => (d ? { ...d, header_url: null } : d));
+                        }}
+                      >
+                        Remove, use the theme
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    ref={headerFile}
+                    type="file"
+                    hidden
+                    accept={AVATAR_ACCEPT}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!f) return;
+                      setHeaderBusy(true);
+                      try {
+                        const url = await backend.uploadHeader(f);
+                        const p = await backend.updateMyProfile({ header_url: url });
+                        setMe(p);
+                        setDraft((d) => (d ? { ...d, header_url: p.header_url } : d));
+                        toast("Header's up.");
+                      } catch (err) {
+                        toast(err instanceof PinoutError ? err.message : "Upload failed. Try a JPG or PNG.");
+                      } finally {
+                        setHeaderBusy(false);
+                      }
+                    }}
+                  />
                 </div>
               </section>
 

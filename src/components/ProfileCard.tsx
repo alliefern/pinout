@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ART_THEMES, awayMessageFor, formatPin, SOCIALS } from "@/lib/constants";
 import { getCountry, localTime, withinHours } from "@/lib/time";
+import { headerArt } from "@/lib/image";
 import type { Profile } from "@/lib/types";
 import { Avatar, Flag } from "./ui";
 import { FollowButton } from "./chat/Follow";
@@ -46,11 +47,18 @@ export function ProfileCard({
   const note = withinHours(profile.wiring_note_at, 24) ? profile.wiring_note : null;
   const away = presence?.idle || profile.status === "sleeping zzz";
   const lg = size === "lg";
-  const art = ART_THEMES.has(profile.card_theme);
+  // a custom header photo wins over the theme's painted art; both fade into the card color
+  const photo = headerArt(profile.header_url);
+  const art = Boolean(photo) || ART_THEMES.has(profile.card_theme);
   const socials = Object.entries(profile.socials || {}).filter(([, v]) => v);
 
   return (
-    <div className="pcard" data-theme-card={profile.card_theme} data-art={art ? "true" : undefined} style={{ width: lg ? "100%" : 284 }}>
+    <div
+      className="pcard"
+      data-theme-card={profile.card_theme}
+      data-art={art ? "true" : undefined}
+      style={{ width: lg ? "100%" : 284, ...(photo ? { ["--art" as string]: photo } : {}) }}
+    >
       <div className="pcard-band" style={{ height: art ? (lg ? 120 : 76) : lg ? 56 : 34 }} />
       <div className={lg ? "px-6 pb-6" : "px-4 pb-4"}>
         <div className="flex items-end justify-between" style={{ marginTop: lg ? -30 : -20 }}>
@@ -67,6 +75,7 @@ export function ProfileCard({
             {profile.handle}
           </span>
           <Flag code={profile.country} size={lg ? 13 : 11} />
+          {profile.pronouns && <span className="pronouns">{profile.pronouns}</span>}
           <span className="ml-auto" />
           <FollowButton userId={profile.id} />
         </div>

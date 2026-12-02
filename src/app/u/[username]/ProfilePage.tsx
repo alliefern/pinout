@@ -9,6 +9,7 @@ import { formatMinutes, getCountry, localTime, withinHours } from "@/lib/time";
 import type { Message, Profile, ProfileStats, Reaction } from "@/lib/types";
 import { StatsReceiptCard } from "@/components/cards";
 import { socialHref } from "@/components/ProfileCard";
+import { headerArt } from "@/lib/image";
 import { RoomIcon } from "@/components/RoomIcons";
 import { SiteNav } from "@/components/SiteNav";
 import { ArrowRightIcon, CopyIcon, GlobeIcon, SOCIAL_ICONS, STAMP_ICONS } from "@/components/Icons";
@@ -151,7 +152,8 @@ export function ProfilePage({ handle }: { handle: string }) {
 
   const isOwner = viewer === profile.id;
   const founding = profile.pin <= FOUNDING_PINS;
-  const art = ART_THEMES.has(profile.card_theme);
+  const photo = headerArt(profile.header_url);
+  const art = Boolean(photo) || ART_THEMES.has(profile.card_theme);
   const tz = profile.timezone || getCountry(profile.country)?.tz;
   const time = localTime(tz);
   const note = withinHours(profile.wiring_note_at, 24) ? profile.wiring_note : null;
@@ -185,7 +187,12 @@ export function ProfilePage({ handle }: { handle: string }) {
       {nav(viewer ? "/chat" : "/")}
       <main className="mx-auto w-full max-w-[600px] flex-1 px-4 py-8 sm:py-10">
         {/* top card, Threads-style: name left, photo right */}
-        <section className="pcard profile-top" data-theme-card={profile.card_theme} data-art={art ? "true" : undefined}>
+        <section
+          className="pcard profile-top"
+          data-theme-card={profile.card_theme}
+          data-art={art ? "true" : undefined}
+          style={photo ? { ["--art" as string]: photo } : undefined}
+        >
           <div className="pcard-band" style={{ height: art ? 128 : 6 }} />
           <div className="px-5 pb-5 pt-5 sm:px-6" style={art ? { marginTop: -56, position: "relative" } : undefined}>
             <div className="flex items-start justify-between gap-4">
@@ -194,6 +201,7 @@ export function ProfilePage({ handle }: { handle: string }) {
                   <span className="truncate">{profile.handle}</span>
                   <Flag code={profile.country} size={14} />
                 </h1>
+                {profile.pronouns && <div className="pronouns mt-1 text-[12.5px]">{profile.pronouns}</div>}
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                   <span className={`pin-chip ${founding ? "pin-chip-founding" : ""}`}>
                     {formatPin(profile.pin)}

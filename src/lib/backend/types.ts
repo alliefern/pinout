@@ -63,6 +63,8 @@ export interface Backend {
   listProfiles(): Promise<Profile[]>;
   getProfileByHandle(handle: string): Promise<Profile | null>;
   uploadAvatar(file: File): Promise<string>;
+  /** header photo for the card + profile; returns its URL */
+  uploadHeader(file: File): Promise<string>;
 
   // rooms + messages
   listRooms(): Promise<Room[]>;
