@@ -11,7 +11,7 @@ function Row({ p, dim, elsewhere }: { p: Profile; dim?: boolean; elsewhere?: boo
   return (
     <HoverName userId={p.id} className="block w-full">
       <span
-        className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-[var(--surface)]"
+        className="flex items-center gap-2.5 rounded-lg px-2 py-1.5"
         style={dim ? { opacity: 0.55 } : undefined}
       >
         <span className="relative">
@@ -28,7 +28,7 @@ function Row({ p, dim, elsewhere }: { p: Profile; dim?: boolean; elsewhere?: boo
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
-            <span className="truncate text-[13px] font-medium">{p.handle}</span>
+            <span className="name-text truncate text-[13px] font-medium">{p.handle}</span>
             <Flag code={p.country} size={9} />
           </span>
           <span className="mono block truncate text-[10px] text-ink-3">{p.status}</span>

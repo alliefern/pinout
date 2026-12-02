@@ -2358,16 +2358,44 @@ header .ml-auto [data-tip]:last-child::after {
   color: var(--signal);
 }
 
-/* ---------- names: hover lights up, click opens the card ---------- */
+/* ---------- names: hover goes a shade lighter with one quick shimmer ---------- */
+:root {
+  --name-hover: #55555c;
+  --name-shine: color-mix(in srgb, var(--signal) 55%, #ffffff);
+}
+[data-theme="pcb"] {
+  --name-hover: #ffffff;
+  --name-shine: color-mix(in srgb, var(--signal) 45%, #ffffff);
+}
 .name-hit {
   border-radius: 6px;
-  transition: color 0.15s ease, filter 0.15s ease;
 }
 .name-hit:hover,
 .name-hit:focus-visible,
 .name-hit[data-open="true"] {
-  color: var(--signal);
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--signal) 55%, transparent));
+  color: var(--name-hover);
+}
+.name-hit.name-text:hover,
+.name-hit:hover .name-text {
+  background: linear-gradient(100deg, var(--name-hover) 38%, var(--name-shine) 50%, var(--name-hover) 62%) 0 0 / 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: name-shine 0.7s ease-out 1 both;
+}
+@keyframes name-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .name-hit.name-text:hover,
+  .name-hit:hover .name-text {
+    animation: none;
+  }
 }
 .visit-profile {
   display: flex;
@@ -2394,4 +2422,102 @@ header .ml-auto [data-tip]:last-child::after {
 }
 .visit-profile:hover svg {
   transform: translateX(2px);
+}
+
+/* ---------- react: smiley beside the bubble ---------- */
+.msg-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.msg-line-mine {
+  justify-content: flex-end;
+}
+.react-wrap {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.msg:hover .react-wrap,
+.react-wrap:focus-within,
+.react-wrap[data-open="true"] {
+  opacity: 1;
+}
+@media (hover: none) {
+  .react-wrap {
+    opacity: 0.6;
+  }
+}
+.react-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: var(--ink-3);
+  transition: color 0.12s ease, background 0.12s ease, transform 0.12s ease;
+}
+.react-btn:hover,
+.react-wrap[data-open="true"] .react-btn {
+  color: var(--signal);
+  background: color-mix(in srgb, var(--signal) 12%, transparent);
+  transform: scale(1.06);
+}
+.react-tray {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-pop);
+  animation: tray-in 0.14s cubic-bezier(0.25, 0.8, 0.3, 1);
+  transform-origin: bottom left;
+}
+.react-tray[data-side="mine"] {
+  left: auto;
+  right: 0;
+  transform-origin: bottom right;
+}
+.react-tray[data-below="true"] {
+  bottom: auto;
+  top: calc(100% + 6px);
+}
+.react-tray button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  color: var(--ink-2);
+  transition: background 0.12s ease, color 0.12s ease, transform 0.12s ease;
+}
+.react-tray button:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+  transform: translateY(-1px) scale(1.08);
+}
+.react-tray [data-tip]::after {
+  bottom: auto;
+  top: calc(100% + 6px);
+}
+@keyframes tray-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.94);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .react-tray {
+    animation: none;
+  }
 }

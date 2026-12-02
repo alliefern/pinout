@@ -246,3 +246,10 @@ export const NoteIcon = (p: P) => (
     <path d="M9.5 2.5v3h3M5.75 8.5h4.5M5.75 11h3" />
   </Base>
 );
+export const SmileIcon = (p: P) => (
+  <Base {...p}>
+    <circle cx="8" cy="8" r="6.25" />
+    <path d="M5.5 9.5c.6.9 1.5 1.4 2.5 1.4s1.9-.5 2.5-1.4" />
+    <path d="M6 6.4v.2M10 6.4v.2" strokeWidth={1.9} />
+  </Base>
+);

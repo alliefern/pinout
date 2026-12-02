@@ -187,7 +187,7 @@ export function FeedbackCard({
                   </HoverName>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-1.5">
-                      <HoverName userId={n.user_id} className="text-[12.5px] font-semibold">
+                      <HoverName userId={n.user_id} className="name-text text-[12.5px] font-semibold">
                         {p?.handle ?? "someone"}
                       </HoverName>
                       {n.user_id === message.user_id && <span className="mono text-[9.5px] tracking-wider text-ink-3">AUTHOR</span>}
