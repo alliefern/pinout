@@ -9,6 +9,7 @@ import { FlipButton } from "../ui";
 
 const FEEDBACK_HINTS = [{ cmd: "/feedback https://...", desc: "post a card for stars + notes" }];
 
+const NOTE_HINT = { cmd: "/note", desc: "private note to your admin dashboard" };
 const HINTS = [
   { cmd: "/ship", desc: "post a shipped card" },
   { cmd: "/prompt", desc: "copyable prompt card" },
@@ -26,6 +27,7 @@ export function Composer({
   onUpload,
   onTyping,
   mode = "chat",
+  isAdmin = false,
 }: {
   disabled?: boolean;
   replyTo: Message | null;
@@ -36,6 +38,8 @@ export function Composer({
   onTyping: () => void;
   /** "feedback" rooms only take /feedback cards: no attachments, card-only hint */
   mode?: "chat" | "feedback";
+  /** admins also get /note */
+  isAdmin?: boolean;
 }) {
   const [text, setText] = useState("");
   const [att, setAtt] = useState<Attachment | null>(null);
@@ -78,7 +82,7 @@ export function Composer({
   const feedbackMode = mode === "feedback";
   const hints = feedbackMode
     ? FEEDBACK_HINTS.filter((h) => h.cmd.startsWith(prefix))
-    : HINTS.filter((h) => h.cmd.startsWith(prefix) || (prefix === "/" && h.cmd === "```"));
+    : (isAdmin ? [...HINTS, NOTE_HINT] : HINTS).filter((h) => h.cmd.startsWith(prefix) || (prefix === "/" && h.cmd === "```"));
 
   return (
     <div

@@ -228,3 +228,21 @@ export const STAMP_ICONS = {
   cooking: FireIcon,
   shipped: CheckIcon,
 } as const;
+
+export const CameraIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h1.25L6 2.5h4L11.25 4h1.25A1.5 1.5 0 0 1 14 5.5v6a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5v-6Z" />
+    <circle cx="8" cy="8.5" r="2.25" />
+  </Base>
+);
+export const PlusIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M8 3.5v9M3.5 8h9" />
+  </Base>
+);
+export const NoteIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M3.5 2.5h6l3 3v8h-9v-11Z" />
+    <path d="M9.5 2.5v3h3M5.75 8.5h4.5M5.75 11h3" />
+  </Base>
+);

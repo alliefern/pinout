@@ -4,6 +4,7 @@ export type ParsedInput =
   | { type: "message"; kind: MessageKind; body: string; data?: PollData | { url: string } }
   | { type: "sprint"; minutes: number }
   | { type: "zap" }
+  | { type: "note"; body: string }
   | { type: "error"; error: string };
 
 /** Pull quoted strings out of `"Question" "A" "B"` (also accepts curly quotes). */
@@ -48,6 +49,9 @@ export function parseInput(raw: string): ParsedInput {
     }
     case "/zap":
       return { type: "zap" };
+    case "/note":
+      if (!arg) return { type: "error", error: "Write the note after /note." };
+      return { type: "note", body: arg.slice(0, 2000) };
     case "/feedback": {
       // /feedback https://thing.com what should people look at?
       const url = rest[0] ?? "";

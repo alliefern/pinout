@@ -3,7 +3,10 @@
 import { createBrowserClient } from "@supabase/ssr";
 import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 import { toPinoutError, PinoutError } from "../errors";
+import { normalizeAvatar } from "../image";
 import type {
+  AdminNote,
+  BreakerEvent,
   Attachment,
   FeedbackNote,
   BroadcastEvent,
@@ -65,6 +68,21 @@ async function moderatedUpload(file: File, target: "attachment" | "avatar") {
   return json as Attachment;
 }
 
+/** POST to one of our own API routes as the signed-in user. */
+async function authedPost<T>(url: string, body: unknown = {}): Promise<T> {
+  const { data: auth } = await getSupabase().auth.getSession();
+  const token = auth.session?.access_token;
+  if (!token) throw new PinoutError("not_signed_in");
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new PinoutError(json.code || "unknown");
+  return json as T;
+}
+
 async function fetchSprint(sb: SupabaseClient, where: { roomId?: string; id?: string }) {
   let q = sb.from("sprints").select("*, sprint_participants(user_id)").gt("ends_at", new Date().toISOString());
   if (where.roomId) q = q.eq("room_id", where.roomId);
@@ -122,7 +140,7 @@ export const supabaseBackend: Backend = {
     return (data as Profile) ?? null;
   },
   async uploadAvatar(file) {
-    const a = await moderatedUpload(file, "avatar");
+    const a = await moderatedUpload(await normalizeAvatar(file), "avatar");
     return a.url;
   },
 
@@ -301,6 +319,83 @@ export const supabaseBackend: Backend = {
     const res = await fetch(`/api/unfurl?url=${encodeURIComponent(url)}`);
     if (!res.ok) return null;
     return (await res.json()) as LinkPreview;
+  },
+
+  async listFollowing() {
+    const sb = getSupabase();
+    const { data: auth } = await sb.auth.getSession();
+    const uid = auth.session?.user.id;
+    if (!uid) return [];
+    const rows = must(await sb.from("follows").select("followee_id").eq("follower_id", uid));
+    return (rows as { followee_id: string }[]).map((r) => r.followee_id);
+  },
+  async setFollow(userId, on) {
+    const sb = getSupabase();
+    const { data: auth } = await sb.auth.getSession();
+    const uid = auth.session?.user.id;
+    if (!uid) throw new PinoutError("not_signed_in");
+    if (on) {
+      const { error } = await sb.from("follows").upsert({ follower_id: uid, followee_id: userId }, { ignoreDuplicates: true });
+      if (error) throw toPinoutError(error);
+    } else {
+      must(await sb.from("follows").delete().eq("follower_id", uid).eq("followee_id", userId));
+    }
+  },
+  async followedActivity(ids) {
+    if (!ids.length) return { posts: 0, people: 0 };
+    const since = new Date(Date.now() - 86_400_000).toISOString();
+    const rows = must(
+      await getSupabase()
+        .from("messages")
+        .select("user_id")
+        .in("user_id", ids.slice(0, 500))
+        .is("deleted_at", null)
+        .gte("created_at", since)
+        .limit(1000),
+    ) as { user_id: string }[];
+    return { posts: rows.length, people: new Set(rows.map((r) => r.user_id)).size };
+  },
+  sumUp: () => authedPost("/api/sumup"),
+
+  async adminAddNote(body, roomId) {
+    const text = body.trim().slice(0, 2000);
+    if (!text) throw new PinoutError("empty");
+    const { data, error } = await getSupabase().from("admin_notes").insert({ body: text, room_id: roomId }).select("*").single();
+    if (error) throw error.code === "42501" ? new PinoutError("admin_only") : toPinoutError(error);
+    return data as AdminNote;
+  },
+  async adminListNotes() {
+    return must(await getSupabase().from("admin_notes").select("*").order("created_at", { ascending: false }).limit(300)) as AdminNote[];
+  },
+  async adminSetNoteDone(id, done) {
+    must(await getSupabase().from("admin_notes").update({ done }).eq("id", id));
+  },
+  async adminDeleteNote(id) {
+    must(await getSupabase().from("admin_notes").delete().eq("id", id));
+  },
+  async adminListBreakers() {
+    const rows = must(
+      await getSupabase().from("moderation_log").select("*").order("created_at", { ascending: false }).limit(200),
+    ) as (Omit<BreakerEvent, "id"> & { id: number })[];
+    return rows.map((r) => ({ ...r, id: String(r.id) }));
+  },
+  async adminListMentions(handle) {
+    const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+    const safe = handle.replace(/[%_\\]/g, "");
+    return must(
+      await getSupabase()
+        .from("messages")
+        .select("*")
+        .ilike("body", `%@${safe}%`)
+        .is("deleted_at", null)
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .limit(100),
+    ) as Message[];
+  },
+  adminDigest: () => authedPost("/api/admin/digest"),
+  reportBreaker(kind, excerpt, roomId) {
+    void getSupabase().rpc("report_breaker", { p_kind: kind, p_excerpt: excerpt, p_room_id: roomId });
   },
 
   connect(userId, h: RealtimeHandlers): RealtimeConnection {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { backend } from "@/lib/backend";
-import { FOUNDING_PINS, formatPin, SOCIALS, STAMPS } from "@/lib/constants";
+import { ART_THEMES, DARK_ART_THEMES, FOUNDING_PINS, formatPin, SOCIALS, STAMPS } from "@/lib/constants";
 import { exportElementToPng } from "@/lib/exportPng";
 import { formatMinutes, getCountry, localTime, withinHours } from "@/lib/time";
 import type { Message, Profile, ProfileStats, Reaction } from "@/lib/types";
@@ -151,6 +151,7 @@ export function ProfilePage({ handle }: { handle: string }) {
 
   const isOwner = viewer === profile.id;
   const founding = profile.pin <= FOUNDING_PINS;
+  const art = ART_THEMES.has(profile.card_theme);
   const tz = profile.timezone || getCountry(profile.country)?.tz;
   const time = localTime(tz);
   const note = withinHours(profile.wiring_note_at, 24) ? profile.wiring_note : null;
@@ -170,7 +171,7 @@ export function ProfilePage({ handle }: { handle: string }) {
         width: w,
         height: h,
         pixelRatio: 1,
-        theme: profile.card_theme === "pcb" ? "pcb" : "paper",
+        theme: DARK_ART_THEMES.has(profile.card_theme) ? "pcb" : "paper",
       });
     } catch {
       toast("Export failed. Try again.");
@@ -184,9 +185,9 @@ export function ProfilePage({ handle }: { handle: string }) {
       {nav(viewer ? "/chat" : "/")}
       <main className="mx-auto w-full max-w-[600px] flex-1 px-4 py-8 sm:py-10">
         {/* top card, Threads-style: name left, photo right */}
-        <section className="pcard profile-top" data-theme-card={profile.card_theme}>
-          <div className="pcard-band" style={{ height: 6 }} />
-          <div className="px-5 pb-5 pt-5 sm:px-6">
+        <section className="pcard profile-top" data-theme-card={profile.card_theme} data-art={art ? "true" : undefined}>
+          <div className="pcard-band" style={{ height: art ? 128 : 6 }} />
+          <div className="px-5 pb-5 pt-5 sm:px-6" style={art ? { marginTop: -56, position: "relative" } : undefined}>
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0 pt-1">
                 <h1 className="flex items-center gap-2 text-[28px] leading-tight sm:text-[32px]" style={{ color: "var(--ink)" }}>

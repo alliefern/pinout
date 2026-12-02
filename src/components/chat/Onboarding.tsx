@@ -5,6 +5,8 @@ import { backend } from "@/lib/backend";
 import { formatPin, STATUSES } from "@/lib/constants";
 import { exportElementToPng } from "@/lib/exportPng";
 import { PinoutError } from "@/lib/errors";
+import { AVATAR_ACCEPT } from "@/lib/image";
+import { CameraIcon } from "../Icons";
 import { COUNTRIES, guessCountry, pickTimezone } from "@/lib/time";
 import type { Profile } from "@/lib/types";
 import { LaunchPassCard } from "../cards";
@@ -24,11 +26,15 @@ export function OnboardingModal({ me, onDone }: { me: Profile; onDone: (p: Profi
 
   const valid = /^[A-Za-z0-9_.-]{2,24}$/.test(handle) && country;
 
+  const [uploading, setUploading] = useState(false);
   const upload = async (f: File) => {
+    setUploading(true);
     try {
       setAvatar(await backend.uploadAvatar(f));
     } catch (e) {
-      toast(e instanceof PinoutError ? e.message : "Upload failed.");
+      toast(e instanceof PinoutError ? e.message : "Upload failed. Try a JPG or PNG.");
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -95,15 +101,22 @@ export function OnboardingModal({ me, onDone }: { me: Profile; onDone: (p: Profi
           </div>
 
           <div className="flex items-end gap-3">
-            <button type="button" onClick={() => file.current?.click()} className="rounded-full" aria-label="Upload avatar">
+            <button type="button" onClick={() => file.current?.click()} className="av-pick" aria-label="Add a photo" data-busy={uploading ? "true" : undefined}>
               <Avatar profile={{ handle: handle || "?", avatar_url: avatar, pin: me.pin }} size={40} />
+              <span className="av-pick-overlay" aria-hidden="true">
+                <CameraIcon size={14} />
+              </span>
             </button>
             <input
               ref={file}
               type="file"
-              accept="image/png,image/jpeg,image/gif,image/webp"
+              accept={AVATAR_ACCEPT}
               hidden
-              onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) upload(f);
+              }}
             />
             <div className="flex-1">
               <label className="label" htmlFor="ob-status">

@@ -20,6 +20,10 @@ import type {
   SponsorInquiry,
   Sprint,
   Stamp,
+  AdminDigest,
+  AdminNote,
+  BreakerEvent,
+  SumUpResult,
 } from "../types";
 
 export interface PostInput {
@@ -106,6 +110,24 @@ export interface Backend {
   // stats + previews
   getProfileStats(userId: string, since: Date | null): Promise<ProfileStats>;
   getLinkPreview(url: string): Promise<LinkPreview | null>;
+
+  // follows + Sum up
+  listFollowing(): Promise<string[]>;
+  setFollow(userId: string, on: boolean): Promise<void>;
+  /** posts in the last 24h by people you follow, across every room */
+  followedActivity(ids: string[]): Promise<{ posts: number; people: number }>;
+  sumUp(): Promise<SumUpResult>;
+
+  // admin notebook + dashboard
+  adminAddNote(body: string, roomId: string | null): Promise<AdminNote>;
+  adminListNotes(): Promise<AdminNote[]>;
+  adminSetNoteDone(id: string, done: boolean): Promise<void>;
+  adminDeleteNote(id: string): Promise<void>;
+  adminListBreakers(): Promise<BreakerEvent[]>;
+  adminListMentions(handle: string): Promise<Message[]>;
+  adminDigest(): Promise<AdminDigest>;
+  /** the composer blocked a spammy send; record it in the breaker log */
+  reportBreaker(kind: string, excerpt: string, roomId: string): void;
 
   // realtime
   connect(userId: string, handlers: RealtimeHandlers): RealtimeConnection;

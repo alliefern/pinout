@@ -4,9 +4,14 @@
 // so the preview works before Supabase is connected. Same interface as the real one.
 
 import { preflight } from "../commands";
-import { ALLOWED_FILES, MAX_FILE_BYTES } from "../constants";
+import { ALLOWED_FILES, FRAME_IDS, MAX_FILE_BYTES } from "../constants";
+import { normalizeAvatar } from "../image";
+import { describeForSummary } from "../summary";
 import { PinoutError } from "../errors";
 import type {
+  AdminDigestInput,
+  AdminNote,
+  BreakerEvent,
   BroadcastEvent,
   FeedbackNote,
   FeedbackRating,
@@ -44,6 +49,9 @@ interface DB {
   inquiries: SponsorInquiry[];
   feedback_ratings: FeedbackRating[];
   feedback_notes: FeedbackNote[];
+  follows: { follower_id: string; followee_id: string; created_at: string }[];
+  admin_notes: AdminNote[];
+  moderation_log: BreakerEvent[];
 }
 
 const id = () => crypto.randomUUID();
@@ -59,7 +67,7 @@ function botProfile(p: Partial<Profile> & { id: string; pin: number; handle: str
     wiring_note_at: null,
     stack_tags: [],
     socials: {},
-    card_theme: "paper",
+    card_theme: "plain",
     is_admin: false,
     banned_at: null,
     last_seen_at: ago(3),
@@ -126,7 +134,7 @@ const BOTS = [
     stack_tags: ["Claude", "Next.js"],
     wiring_note: "onboarding emails that don't read like a robot wrote them",
     wiring_note_at: ago(90),
-    card_theme: "trans",
+    card_theme: "cherry",
     bio: "Shipping tiny SaaS from Lisbon. Onboarding emails are my love language.",
     avatar_frame: "founding",
     profile_accent: "rose",
@@ -142,7 +150,7 @@ const BOTS = [
     stack_tags: ["Cursor", "Supabase"],
     wiring_note: "auth redirect loop, day two",
     wiring_note_at: ago(200),
-    card_theme: "1990s",
+    card_theme: "evergreens",
     bio: "Breaking prod so you don't have to. Supabase + Cursor, mostly at 1am.",
     avatar_frame: "signal",
     profile_accent: "blue",
@@ -156,7 +164,7 @@ const BOTS = [
     timezone: "Africa/Accra",
     status: "prompting",
     stack_tags: ["ComfyUI", "Python"],
-    card_theme: "2000s",
+    card_theme: "wildflowers",
     bio: "ComfyUI workflows, LoRAs, and hands with exactly five fingers.",
     avatar_frame: "rainbow",
     profile_accent: "amber",
@@ -170,9 +178,9 @@ const BOTS = [
     timezone: "Asia/Singapore",
     status: "in the zone",
     stack_tags: ["n8n"],
-    card_theme: "progress",
+    card_theme: "moss",
     bio: "n8n templates for solo builders. Automate the boring bits.",
-    avatar_frame: "solder",
+    avatar_frame: "lace",
     profile_accent: "lilac",
   }),
   botProfile({
@@ -183,7 +191,7 @@ const BOTS = [
     timezone: "Asia/Tokyo",
     status: "sleeping zzz",
     stack_tags: ["Figma"],
-    card_theme: "pcb",
+    card_theme: "nightsky",
     avatar_frame: "chrome",
     profile_accent: "graphite",
     last_seen_at: ago(400),
@@ -307,6 +315,9 @@ function seed(): DB {
     inquiries: [],
     feedback_ratings: [],
     feedback_notes: [],
+    follows: [],
+    admin_notes: [],
+    moderation_log: [],
   };
 }
 
@@ -322,7 +333,67 @@ function load(): DB {
 }
 
 /** Bring boards saved by older builds up to date without wiping them. */
+// Fresh lines the demo builders "post" so the last 24 hours are never a ghost town.
+const BOT_CHATTER: [string, string, string][] = [
+  ["lounge", "bot-mara", "stripe webhook finally behaving. it was a trailing slash. it is always a trailing slash"],
+  ["workbench", "bot-devon", "moved auth to middleware and cut 300ms off every page. feeling unreasonably smug"],
+  ["artwork", "bot-kofi", "new set of pixel icons for the onboarding flow, 16px grid, two colors max"],
+  ["ship-it", "bot-lin", "pricing page down to two tiers. conversion question answered by Friday"],
+  ["workbench", "bot-ren", "anyone else seeing claude code ignore .gitignore'd env files? that's the correct behavior, I just forgot"],
+  ["lounge", "bot-devon", "hot take: the best feature is the one you deleted"],
+  ["workbench", "bot-mara", "wrote evals before the prompt for once. found two bugs in the spec, zero in the code"],
+  ["artwork", "bot-kofi", "trying a halftone texture on the hero. either genius or a printer jam"],
+];
+
+function keepBotsChatting(db: DB) {
+  const botIds = new Set(BOTS.map((b) => b.id));
+  const latest = Math.max(0, ...db.messages.filter((m) => botIds.has(m.user_id)).map((m) => new Date(m.created_at).getTime()));
+  if (Date.now() - latest < 6 * 3_600_000) return false;
+  const start = Math.floor(Math.random() * BOT_CHATTER.length);
+  for (let i = 0; i < 4; i++) {
+    const [room, user, body] = BOT_CHATTER[(start + i) % BOT_CHATTER.length];
+    if (!db.profiles[user]) continue;
+    db.messages.push({
+      id: id(),
+      room_id: `room-${room}`,
+      user_id: user,
+      kind: "text",
+      body,
+      data: {},
+      reply_to: null,
+      attachment: null,
+      deleted_at: null,
+      created_at: ago(200 - i * 45),
+    });
+  }
+  db.messages.sort((a, b) => a.created_at.localeCompare(b.created_at));
+  return true;
+}
+
 function upgrade(db: DB): DB {
+  // bots moved to the painted card themes; legacy paper/pcb cards go plain
+  if (db.profiles["bot-mara"]?.card_theme === ("trans" as Profile["card_theme"])) {
+    BOTS.forEach((b) => db.profiles[b.id] && (db.profiles[b.id].card_theme = b.card_theme));
+    save(db);
+  }
+  Object.values(db.profiles).forEach((p) => {
+    if ((p.card_theme as string) === "paper" || (p.card_theme as string) === "pcb") p.card_theme = "plain";
+  });
+  // frames retired: solder, gold, trans
+  const retired = Object.values(db.profiles).filter((p) => p.avatar_frame && !FRAME_IDS.has(p.avatar_frame));
+  if (retired.length) {
+    retired.forEach((p) => {
+      p.avatar_frame = BOTS.find((b) => b.id === p.id)?.avatar_frame ?? "none";
+    });
+    save(db);
+  }
+  if (!db.follows || !db.admin_notes || !db.moderation_log) {
+    db.follows ??= [];
+    db.admin_notes ??= [];
+    db.moderation_log ??= [];
+    save(db);
+  }
+  if (keepBotsChatting(db)) save(db);
   // give the demo builders their bios and frames on boards saved before profiles had them
   if (BOTS.some((b) => db.profiles[b.id] && db.profiles[b.id].avatar_frame === undefined)) {
     BOTS.forEach((b) => {
@@ -385,6 +456,13 @@ function wire() {
   }
   return bc;
 }
+function logBreaker(db: DB, userId: string | null, kind: string, detail: Record<string, unknown> = {}) {
+  db.moderation_log.unshift({ id: id(), user_id: userId, kind, detail, created_at: new Date().toISOString() });
+  db.moderation_log = db.moderation_log.slice(0, 300);
+}
+
+const BREAKER_CODES = new Set(["rate_limit", "duplicate", "link_spam", "nsfw", "banned"]);
+
 function emit(event: ChangeEvent) {
   const w: Wire = { kind: "change", event };
   listeners.forEach((l) => l(w)); // this tab
@@ -396,6 +474,15 @@ function sprintWithParticipants(db: DB, s: Omit<Sprint, "participants">): Sprint
     ...s,
     participants: db.sprint_participants.filter((p) => p.sprint_id === s.id).map((p) => p.user_id),
   };
+}
+
+const DAY = 86_400_000;
+
+async function callJson<T>(url: string, body: unknown): Promise<T> {
+  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new PinoutError(json.code || "unknown");
+  return json as T;
 }
 
 function fileToDataUrl(file: File) {
@@ -475,9 +562,8 @@ export const demoBackend: Backend = {
     return Object.values(load().profiles).find((p) => p.handle?.toLowerCase() === handle.toLowerCase()) ?? null;
   },
   async uploadAvatar(file) {
-    if (!file.type.startsWith("image/")) throw new PinoutError("bad_type");
-    if (file.size > 2 * 1024 * 1024) throw new PinoutError("too_large", "Avatars max out at 2MB.");
-    return (await demoUpload(file)).url;
+    // already shrunk to a ~50KB square, so it always fits in localStorage
+    return fileToDataUrl(await normalizeAvatar(file));
   },
 
   async listRooms() {
@@ -500,7 +586,13 @@ export const demoBackend: Backend = {
       .slice(-20)
       .map((m) => ({ body: m.body, at: new Date(m.created_at).getTime() }));
     const blocked = preflight(body, recent);
-    if (blocked) throw new PinoutError(blocked);
+    if (blocked) {
+      if (BREAKER_CODES.has(blocked)) {
+        logBreaker(db, u, blocked, { excerpt: body.slice(0, 140), room_id: input.roomId });
+        save(db);
+      }
+      throw new PinoutError(blocked);
+    }
     const room = db.rooms.find((r) => r.id === input.roomId);
     if (room?.mode === "feedback" && input.kind !== "feedback") throw new PinoutError("cards_only");
     if (input.kind === "feedback" && room?.mode !== "feedback") throw new PinoutError("wrong_room");
@@ -543,7 +635,14 @@ export const demoBackend: Backend = {
     return msg;
   },
   async uploadAttachment(file) {
-    const a = await demoUpload(file);
+    const a = await demoUpload(file).catch((e) => {
+      if (e instanceof PinoutError && e.code === "nsfw") {
+        const db = load();
+        logBreaker(db, uid(), "nsfw", { name: file.name });
+        save(db);
+      }
+      throw e;
+    });
     pendingAttachments.set(a.id, a);
     return a;
   },
@@ -730,6 +829,7 @@ export const demoBackend: Backend = {
     const db = load();
     const m = db.messages.find((x) => x.id === mid);
     if (!m) return;
+    if (!m.deleted_at) logBreaker(db, m.user_id, "removed", { by: uid(), excerpt: m.body.slice(0, 140), room_id: m.room_id });
     Object.assign(m, { deleted_at: new Date().toISOString(), body: "", attachment: null, data: {} });
     save(db);
     emit({ table: "messages", row: m });
@@ -739,6 +839,7 @@ export const demoBackend: Backend = {
     const p = db.profiles[userId];
     if (!p) return;
     p.banned_at = ban ? new Date().toISOString() : null;
+    logBreaker(db, userId, ban ? "banned" : "unbanned", { by: uid() });
     save(db);
     emit({ table: "profiles", row: p });
   },
@@ -818,6 +919,114 @@ export const demoBackend: Backend = {
     } catch {
       return null;
     }
+  },
+
+  async listFollowing() {
+    const u = uid();
+    return u ? load().follows.filter((f) => f.follower_id === u).map((f) => f.followee_id) : [];
+  },
+  async setFollow(userId, on) {
+    const u = requireUid();
+    if (userId === u) return;
+    const db = load();
+    db.follows = db.follows.filter((f) => !(f.follower_id === u && f.followee_id === userId));
+    if (on) db.follows.push({ follower_id: u, followee_id: userId, created_at: new Date().toISOString() });
+    save(db);
+  },
+  async followedActivity(ids) {
+    const want = new Set(ids);
+    const since = Date.now() - DAY;
+    const recent = load().messages.filter((m) => want.has(m.user_id) && !m.deleted_at && new Date(m.created_at).getTime() >= since);
+    return { posts: recent.length, people: new Set(recent.map((m) => m.user_id)).size };
+  },
+  async sumUp() {
+    const u = requireUid();
+    const db = load();
+    const want = new Set(db.follows.filter((f) => f.follower_id === u).map((f) => f.followee_id));
+    const since = Date.now() - DAY;
+    const messages = db.messages
+      .filter((m) => want.has(m.user_id) && !m.deleted_at && new Date(m.created_at).getTime() >= since)
+      .slice(-300)
+      .map((m) => ({
+        handle: db.profiles[m.user_id]?.handle ?? "someone",
+        room: db.rooms.find((r) => r.id === m.room_id)?.slug ?? "lounge",
+        kind: m.kind,
+        body: describeForSummary(m),
+        at: m.created_at,
+      }));
+    return callJson("/api/sumup", { messages });
+  },
+
+  async adminAddNote(body, roomId) {
+    const u = requireUid();
+    const db = load();
+    if (!db.profiles[u]?.is_admin) throw new PinoutError("admin_only");
+    const text = body.trim().slice(0, 2000);
+    if (!text) throw new PinoutError("empty");
+    const note: AdminNote = { id: id(), author_id: u, room_id: roomId, body: text, done: false, created_at: new Date().toISOString() };
+    db.admin_notes.unshift(note);
+    save(db);
+    return note;
+  },
+  async adminListNotes() {
+    return load().admin_notes;
+  },
+  async adminSetNoteDone(nid, done) {
+    const db = load();
+    const n = db.admin_notes.find((x) => x.id === nid);
+    if (n) n.done = done;
+    save(db);
+  },
+  async adminDeleteNote(nid) {
+    const db = load();
+    db.admin_notes = db.admin_notes.filter((x) => x.id !== nid);
+    save(db);
+  },
+  async adminListBreakers() {
+    return load().moderation_log;
+  },
+  async adminListMentions(handle) {
+    const re = new RegExp(`(^|[^\\w])@${handle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`, "i");
+    const since = Date.now() - 7 * DAY;
+    return load()
+      .messages.filter((m) => !m.deleted_at && new Date(m.created_at).getTime() >= since && re.test(m.body))
+      .reverse()
+      .slice(0, 100);
+  },
+  async adminDigest() {
+    const db = load();
+    const since = Date.now() - DAY;
+    const fresh = (iso: string) => new Date(iso).getTime() >= since;
+    const name = (uid: string | null) => (uid ? db.profiles[uid]?.handle ?? null : null);
+    const me = db.profiles[requireUid()];
+    const mentions = me?.handle ? await demoBackend.adminListMentions(me.handle) : [];
+    const recent = db.messages.filter((m) => fresh(m.created_at) && !m.deleted_at);
+    const input: AdminDigestInput = {
+      notes: db.admin_notes.filter((n) => fresh(n.created_at)).map((n) => ({ body: n.body, at: n.created_at, done: n.done })),
+      breakers: db.moderation_log
+        .filter((b) => fresh(b.created_at))
+        .map((b) => ({ kind: b.kind, who: name(b.user_id), detail: String(b.detail?.excerpt ?? b.detail?.name ?? ""), at: b.created_at })),
+      mentions: mentions
+        .filter((m) => fresh(m.created_at))
+        .map((m) => ({ handle: name(m.user_id) ?? "someone", room: db.rooms.find((r) => r.id === m.room_id)?.slug ?? "", body: m.body, at: m.created_at })),
+      ideas: db.ideas
+        .filter((i) => i.status === "open")
+        .map((i) => ({ kind: i.kind, title: i.title, pitch: i.pitch, votes: i.votes, at: i.created_at })),
+      activity: {
+        messages: recent.length,
+        posters: new Set(recent.map((m) => m.user_id)).size,
+        ships: recent.filter((m) => m.kind === "ship").length,
+        new_members: Object.values(db.profiles).filter((p) => p.handle && fresh(p.created_at)).length,
+      },
+    };
+    return callJson("/api/admin/digest", { input });
+  },
+
+  reportBreaker(kind, excerpt, roomId) {
+    if (!BREAKER_CODES.has(kind)) return;
+    const db = load();
+    logBreaker(db, uid(), kind, { excerpt: excerpt.slice(0, 140), room_id: roomId });
+    save(db);
   },
 
   connect(userId, h): RealtimeConnection {

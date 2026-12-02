@@ -28,7 +28,7 @@ create table public.profiles (
   wiring_note_at timestamptz,
   stack_tags text[] not null default '{}',
   socials jsonb not null default '{}'::jsonb,
-  card_theme text not null default 'paper',
+  card_theme text not null default 'plain',
   -- profile cosmetics: preset names only, drawn client-side (no extra storage)
   bio text,
   avatar_frame text not null default 'none',
@@ -44,11 +44,12 @@ create table public.profiles (
     'building','shipping','wiring','debugging','prompting','caffeinating',
     'in the zone','breaking prod','sleeping zzz','unplugged')),
   constraint theme_valid check (card_theme in (
-    'paper','pcb','1990s','2000s','rainbow','progress','trans','bi','lesbian',
+    'plain','cherry','cornsnake','wildflowers','evergreens','moss','nightsky',
+    '1990s','2000s','rainbow','progress','trans','bi','lesbian',
     'pan','nonbinary','ace','queer')),
   constraint bio_len check (bio is null or char_length(bio) <= 200),
   constraint frame_valid check (avatar_frame in (
-    'none','solder','signal','glass','chrome','gold','rainbow','trans','founding')),
+    'none','signal','glass','chrome','lace','aurora','sunset','mint','blush','rainbow','founding')),
   constraint accent_valid check (profile_accent in (
     'blue','sky','lilac','rose','amber','gold','graphite')),
   constraint socials_size check (pg_column_size(socials) <= 2048)
@@ -493,6 +494,10 @@ create or replace function public.admin_delete_message(p_id uuid)
 returns void language plpgsql security definer set search_path = public as $$
 begin
   if not public.is_admin() then raise exception 'forbidden'; end if;
+  -- keep a short excerpt in the breaker log so the dashboard can say what went
+  insert into public.moderation_log (user_id, kind, detail)
+    select m.user_id, 'removed', jsonb_build_object('by', auth.uid(), 'excerpt', left(m.body, 140), 'room_id', m.room_id)
+    from public.messages m where m.id = p_id and m.deleted_at is null;
   update public.messages set deleted_at = now(), body = '', attachment = null, data = '{}'::jsonb where id = p_id;
 end $$;
 
@@ -501,6 +506,8 @@ returns void language plpgsql security definer set search_path = public as $$
 begin
   if not public.is_admin() then raise exception 'forbidden'; end if;
   update public.profiles set banned_at = case when p_ban then now() else null end where id = p_user;
+  insert into public.moderation_log (user_id, kind, detail)
+    values (p_user, case when p_ban then 'banned' else 'unbanned' end, jsonb_build_object('by', auth.uid()));
 end $$;
 
 create or replace function public.admin_approve_inquiry(p_id uuid)
@@ -649,3 +656,79 @@ create policy "quarantine own upload" on storage.objects for insert to authentic
   with check (bucket_id = 'quarantine' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "quarantine own read" on storage.objects for select to authenticated
   using (bucket_id = 'quarantine' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ---------------------------------------------------------------------------
+-- Follows + "Sum up". Messages are already kept, so the last 24 hours are
+-- always there to summarize; sumups only caches results and meters AI calls.
+-- ---------------------------------------------------------------------------
+create table public.follows (
+  follower_id uuid not null references public.profiles (id) on delete cascade,
+  followee_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (follower_id, followee_id),
+  check (follower_id <> followee_id)
+);
+create index follows_followee on public.follows (followee_id);
+alter table public.follows enable row level security;
+create policy "follows own read" on public.follows for select
+  using (auth.uid() = follower_id or auth.uid() = followee_id);
+create policy "follows own insert" on public.follows for insert
+  with check (auth.uid() = follower_id
+    and (select count(*) from public.follows f where f.follower_id = auth.uid()) < 500);
+create policy "follows own delete" on public.follows for delete using (auth.uid() = follower_id);
+
+create table public.sumups (
+  id bigserial primary key,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  message_count integer not null,
+  last_message_at timestamptz,
+  summary jsonb not null,
+  ai boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index sumups_user_created on public.sumups (user_id, created_at desc);
+alter table public.sumups enable row level security;
+create policy "sumups own read" on public.sumups for select using (auth.uid() = user_id);
+-- written only by /api/sumup with the service role
+
+-- ---------------------------------------------------------------------------
+-- Admin notebook: /note in chat lands here, never in a room
+-- ---------------------------------------------------------------------------
+create table public.admin_notes (
+  id uuid primary key default gen_random_uuid(),
+  author_id uuid references public.profiles (id) on delete set null default auth.uid(),
+  room_id uuid references public.rooms (id) on delete set null,
+  body text not null check (char_length(body) between 1 and 2000),
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index admin_notes_created on public.admin_notes (created_at desc);
+alter table public.admin_notes enable row level security;
+create policy "admin notes" on public.admin_notes for all
+  using (public.is_admin()) with check (public.is_admin());
+
+create table public.admin_digests (
+  id bigserial primary key,
+  day date not null,
+  digest jsonb not null,
+  ai boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index admin_digests_day on public.admin_digests (day, created_at desc);
+alter table public.admin_digests enable row level security;
+create policy "admin digests read" on public.admin_digests for select using (public.is_admin());
+
+-- The composer blocks spam before it's sent (cooldown, duplicates, link
+-- spam). It reports those blocks here so they show up in the breaker log.
+-- Users can only write about themselves, only these kinds, and only a few.
+create or replace function public.report_breaker(p_kind text, p_excerpt text, p_room_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or p_kind not in ('rate_limit','duplicate','link_spam') then return; end if;
+  if (select count(*) from public.moderation_log
+      where user_id = auth.uid() and created_at > now() - interval '1 hour') >= 20 then return; end if;
+  insert into public.moderation_log (user_id, kind, detail)
+    values (auth.uid(), p_kind, jsonb_build_object('excerpt', left(coalesce(p_excerpt, ''), 140), 'room_id', p_room_id));
+end $$;
+revoke execute on function public.report_breaker(text, text, uuid) from public, anon;
+grant execute on function public.report_breaker(text, text, uuid) to authenticated;

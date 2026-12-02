@@ -1,8 +1,13 @@
 export type Stamp = "hype" | "relatable" | "smart" | "cooking" | "shipped";
 export type MessageKind = "text" | "ship" | "prompt" | "poll" | "feedback";
 export type CardTheme =
-  | "paper"
-  | "pcb"
+  | "plain"
+  | "cherry"
+  | "cornsnake"
+  | "wildflowers"
+  | "evergreens"
+  | "moss"
+  | "nightsky"
   | "1990s"
   | "2000s"
   | "rainbow"
@@ -19,7 +24,18 @@ export type Socials = Partial<
   Record<"site" | "instagram" | "threads" | "facebook" | "x" | "youtube" | "linkedin" | "github", string>
 >;
 
-export type AvatarFrame = "none" | "solder" | "signal" | "glass" | "chrome" | "gold" | "rainbow" | "trans" | "founding";
+export type AvatarFrame =
+  | "none"
+  | "signal"
+  | "glass"
+  | "chrome"
+  | "lace"
+  | "aurora"
+  | "sunset"
+  | "mint"
+  | "blush"
+  | "rainbow"
+  | "founding";
 export type ProfileAccent = "blue" | "sky" | "lilac" | "rose" | "amber" | "gold" | "graphite";
 
 export interface Profile {
@@ -194,3 +210,61 @@ export type ChangeEvent =
   | { table: "ideas"; row: Idea }
   | { table: "feedback_ratings"; row: FeedbackRating; deleted?: boolean }
   | { table: "feedback_notes"; row: FeedbackNote; deleted?: boolean };
+
+/* ---------- follows + Sum up ---------- */
+export interface SumUpPerson {
+  handle: string;
+  summary: string;
+}
+export interface SumUpResult {
+  /** nobody you follow posted in the window */
+  empty: boolean;
+  /** false when the digest was built without the AI (no key, or the call failed) */
+  ai: boolean;
+  count: number;
+  headline: string;
+  people: SumUpPerson[];
+  generated_at: string;
+}
+/** what the client sends in demo mode (no database for the server to read) */
+export interface SumUpInputMessage {
+  handle: string;
+  room: string;
+  kind: string;
+  body: string;
+  at: string;
+}
+
+/* ---------- admin ---------- */
+export interface AdminNote {
+  id: string;
+  author_id: string | null;
+  room_id: string | null;
+  body: string;
+  done: boolean;
+  created_at: string;
+}
+export interface BreakerEvent {
+  id: string;
+  user_id: string | null;
+  kind: string;
+  detail: Record<string, unknown> | null;
+  created_at: string;
+}
+export interface AdminDigest {
+  empty: boolean;
+  ai: boolean;
+  headline: string;
+  from_notes: string[];
+  needs_you: string[];
+  breakers: string[];
+  pulse: string;
+  generated_at: string;
+}
+export interface AdminDigestInput {
+  notes: { body: string; at: string; done: boolean }[];
+  breakers: { kind: string; who: string | null; detail: string; at: string }[];
+  mentions: { handle: string; room: string; body: string; at: string }[];
+  ideas: { kind: string; title: string; pitch: string; votes: number; at: string }[];
+  activity: { messages: number; posters: number; ships: number; new_members: number };
+}

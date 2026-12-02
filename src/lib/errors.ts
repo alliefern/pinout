@@ -20,6 +20,8 @@ export type PinoutErrorCode =
   | "bad_url"
   | "feedback_limit"
   | "bad_card"
+  | "admin_only"
+  | "ai_limit"
   | "unknown";
 
 export class PinoutError extends Error {
@@ -34,6 +36,10 @@ export function messageFor(code: PinoutErrorCode): string {
   switch (code) {
     case "rate_limit":
       return COPY.rateLimit;
+    case "admin_only":
+      return "That one's admin-only.";
+    case "ai_limit":
+      return "That's a lot of summing up for one day. Try again tomorrow.";
     case "duplicate":
       return COPY.duplicate;
     case "link_spam":

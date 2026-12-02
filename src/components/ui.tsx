@@ -13,6 +13,7 @@ import {
 import { createPortal } from "react-dom";
 import { CloseIcon } from "./Icons";
 import type { Profile } from "@/lib/types";
+import { FRAME_IDS } from "@/lib/constants";
 
 /* ---------------------------------------------------------------------------
    FlipButton: default label slides up and out, micro-copy slides up from below.
@@ -125,18 +126,50 @@ export function Avatar({
   size?: number;
   animate?: boolean;
 }) {
-  const frame = profile?.avatar_frame && profile.avatar_frame !== "none" ? profile.avatar_frame : null;
+  const raw = profile?.avatar_frame;
+  // frames retired in older builds (solder, gold, trans) just fall back to none
+  const frame = raw && raw !== "none" && FRAME_IDS.has(raw) ? raw : null;
   if (!frame) return <AvatarCore profile={profile} size={size} />;
-  const fw = Math.max(2, Math.round(size * 0.08));
+  const fw = Math.max(2, Math.round(size * (frame === "lace" ? 0.12 : 0.08)));
+  const crown = frame === "founding";
+  const cw = Math.max(9, Math.round(size * 0.42));
   return (
     <span
       className="av-frame"
       data-frame={frame}
       data-animate={animate ? "true" : undefined}
-      style={{ width: size, height: size, padding: fw, ["--fw" as string]: `${fw}px` }}
+      style={{
+        width: size,
+        height: size,
+        padding: fw,
+        ["--fw" as string]: `${fw}px`,
+        ["--crown-gap" as string]: `${Math.max(2, Math.round(size * 0.07))}px`,
+      }}
     >
       <AvatarCore profile={profile} size={size - fw * 2} />
+      {crown && <Crown width={cw} />}
     </span>
+  );
+}
+
+/** Small line-art crown that floats just above founding avatars and keeps redrawing. */
+function Crown({ width }: { width: number }) {
+  return (
+    <svg
+      className="av-crown"
+      width={width}
+      height={Math.round(width * 0.62)}
+      viewBox="0 0 26 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={width < 16 ? 2.2 : 1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path pathLength={1} d="M3.5 13.5 2 4.5l6 4.5L13 2l5 7 6-4.5-1.5 9z" />
+      <path pathLength={1} d="M4 15h18" />
+    </svg>
   );
 }
 

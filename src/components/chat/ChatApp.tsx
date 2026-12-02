@@ -36,6 +36,8 @@ import { BoardContext, type BoardCtx } from "./BoardContext";
 import { CheckInBar, SprintBar } from "./Bars";
 import { Composer } from "./Composer";
 import { MessageItem } from "./MessageItem";
+import { FollowContext } from "./Follow";
+import { SumUpModal, SumUpPill } from "./SumUp";
 import { LaunchPassModal, OnboardingModal } from "./Onboarding";
 import { Roster } from "./Roster";
 import { RoomList, SponsorWidget, VoteBoxButton } from "./Sidebar";
@@ -89,6 +91,9 @@ export function ChatApp() {
   const [flashId, setFlashId] = useState<string | null>(null);
   const [launchPass, setLaunchPass] = useState(false);
   const [voteBox, setVoteBox] = useState(false);
+  const [following, setFollowing] = useState<Set<string>>(new Set());
+  const [activity, setActivity] = useState({ posts: 0, people: 0 });
+  const [sumOpen, setSumOpen] = useState(false);
   const [drawer, setDrawer] = useState<"left" | "right" | null>(null);
   const [checkinDismissedAt, setCheckinDismissedAt] = useState<number>(Date.now());
   const [typingLine] = useState(() => TYPING_LINES[Math.floor(Math.random() * TYPING_LINES.length)]);
@@ -98,6 +103,8 @@ export function ChatApp() {
   const roomRef = useRef<string | null>(null);
   const meRef = useRef<Profile | null>(null);
   const profilesRef = useRef(profiles);
+  const followingRef = useRef(following);
+  followingRef.current = following;
   const roomsRef = useRef<Room[]>([]);
   const fbRatingsRef = useRef(fbRatings);
   const prevRooms = useRef<Map<string, string | null> | null>(null);
@@ -159,8 +166,51 @@ export function ChatApp() {
         setCheckinDismissedAt(Number(localStorage.getItem(CHECKIN_KEY) || 0));
       } catch {}
       setRoomId(rs.find((r) => r.id === saved)?.id ?? rs.find((r) => r.slug === DEFAULT_ROOM)?.id ?? rs[0]?.id ?? null);
+      backend.listFollowing().then((ids) => setFollowing(new Set(ids))).catch(() => {});
     })();
   }, [router]);
+
+  /* ---------- follows + Sum up ---------- */
+  const activityTimer = useRef<number | null>(null);
+  const refreshActivity = useCallback(() => {
+    if (activityTimer.current) window.clearTimeout(activityTimer.current);
+    activityTimer.current = window.setTimeout(() => {
+      const ids = [...followingRef.current];
+      if (!ids.length) return setActivity({ posts: 0, people: 0 });
+      backend.followedActivity(ids).then(setActivity).catch(() => {});
+    }, 400);
+  }, []);
+  useEffect(() => {
+    refreshActivity();
+    const t = window.setInterval(refreshActivity, 120_000);
+    return () => window.clearInterval(t);
+  }, [following, refreshActivity]);
+
+  const toggleFollow = useCallback(
+    async (userId: string) => {
+      const on = !followingRef.current.has(userId);
+      setFollowing((s) => {
+        const n = new Set(s);
+        if (on) n.add(userId);
+        else n.delete(userId);
+        return n;
+      });
+      try {
+        await backend.setFollow(userId, on);
+        if (on) playClick();
+      } catch (e) {
+        setFollowing((s) => {
+          const n = new Set(s);
+          if (on) n.delete(userId);
+          else n.add(userId);
+          return n;
+        });
+        toast(toPinoutError(e).message);
+      }
+    },
+    [toast],
+  );
+  const followCtx = useMemo(() => (me ? { meId: me.id, following, toggle: toggleFollow } : null), [me, following, toggleFollow]);
 
   /* ---------- realtime ---------- */
   const onPresence = useCallback(
@@ -227,6 +277,7 @@ export function ChatApp() {
       switch (e.table) {
         case "messages":
           if (!profilesRef.current.has(e.row.user_id)) refreshProfiles();
+          if (followingRef.current.has(e.row.user_id)) refreshActivity();
           if (e.row.room_id === roomRef.current) {
             setMessages((list) => (list ? upsertMessage(list, e.row) : list));
             setTyping((m) => {
@@ -283,7 +334,7 @@ export function ChatApp() {
           break;
       }
     },
-    [refreshProfiles],
+    [refreshProfiles, refreshActivity],
   );
 
   const onboarded = Boolean(me?.handle);
@@ -469,6 +520,22 @@ export function ChatApp() {
         blowFuse();
         return true;
       }
+      if (parsed.type === "note") {
+        // admin notebook: never posted, lands on the dashboard
+        if (!meRef.current?.is_admin) {
+          toast(messageFor("admin_only"));
+          return false;
+        }
+        try {
+          await backend.adminAddNote(parsed.body, room);
+          toast("Noted. It's on your dashboard.");
+          playClick();
+          return true;
+        } catch (e) {
+          toast(toPinoutError(e).message);
+          return false;
+        }
+      }
       if (parsed.type === "sprint") {
         try {
           setSprint(await backend.startSprint(room, parsed.minutes));
@@ -491,6 +558,7 @@ export function ChatApp() {
       if (parsed.kind !== "feedback") {
         const blocked = preflight(parsed.body, myRecent.current);
         if (blocked) {
+          backend.reportBreaker(blocked, parsed.body, room);
           toast(messageFor(blocked));
           return false;
         }
@@ -721,6 +789,7 @@ export function ChatApp() {
 
   return (
     <BoardContext.Provider value={ctx}>
+     <FollowContext.Provider value={followCtx}>
       <div className="flex h-dvh flex-col" style={{ background: "var(--shell)" }}>
         {/* header */}
         <header className="flex h-[52px] flex-none items-center gap-2 px-3 sm:px-4">
@@ -776,7 +845,9 @@ export function ChatApp() {
                 {room.slug}
               </h1>
               <span className="hidden truncate text-[12.5px] text-ink-3 md:inline">{room.description}</span>
-              <span className="mono ml-auto flex items-center gap-1.5 text-[10.5px] text-ink-3">
+              <span className="ml-auto" />
+              {following.size > 0 && <SumUpPill posts={activity.posts} people={activity.people} onClick={() => setSumOpen(true)} />}
+              <span className="mono flex items-center gap-1.5 text-[10.5px] text-ink-3">
                 <span className="led" data-on={(counts.get(room.id) ?? 0) > 0} />
                 {counts.get(room.id) ?? 0}
               </span>
@@ -825,6 +896,14 @@ export function ChatApp() {
                       !prev.m.deleted_at &&
                       new Date(m.created_at).getTime() - new Date(prev.m.created_at).getTime() < 5 * 60_000;
                     const target = m.reply_to ? msgById.get(m.reply_to) ?? null : null;
+                    // send bump: a quick double-send lands harder against the one above
+                    const bump: "soft" | "hard" =
+                      compact && prev?.type === "msg" &&
+                      new Date(m.created_at).getTime() - new Date(prev.m.created_at).getTime() < 2500
+                        ? "hard"
+                        : "soft";
+                    const next = feedItems[i + 1];
+                    const hitBy = next?.type === "msg" ? next.m : undefined;
                     return (
                       <Fragment key={m.id}>
                         <div className={compact ? "mt-0.5" : "mt-3"}>
@@ -842,6 +921,15 @@ export function ChatApp() {
                             meId={me.id}
                             isAdmin={me.is_admin}
                             compact={compact}
+                            bump={bump}
+                            hitById={hitBy?.id}
+                            hitByAt={hitBy?.created_at}
+                            hitHard={
+                              hitBy
+                                ? hitBy.user_id === m.user_id &&
+                                  new Date(hitBy.created_at).getTime() - new Date(m.created_at).getTime() < 2500
+                                : false
+                            }
                             flash={flashId === m.id}
                             onReply={setReplyTo}
                             onReact={react}
@@ -891,6 +979,7 @@ export function ChatApp() {
               onUpload={upload}
               onTyping={sendTyping}
               mode={room.mode ?? "chat"}
+              isAdmin={me.is_admin}
             />
           </main>
 
@@ -928,8 +1017,10 @@ export function ChatApp() {
           />
         )}
         {launchPass && <LaunchPassModal me={me} onClose={() => setLaunchPass(false)} />}
+        <SumUpModal open={sumOpen} onClose={() => setSumOpen(false)} profiles={profiles} />
         {voteBox && <VoteBoxModal meId={me.id} isAdmin={me.is_admin} onClose={() => setVoteBox(false)} />}
       </div>
+     </FollowContext.Provider>
     </BoardContext.Provider>
   );
 }

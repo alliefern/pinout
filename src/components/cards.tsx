@@ -1,7 +1,7 @@
 /* Fixed-size cards that get rasterized to PNG. Inline styles on purpose: they
    must look identical off-screen, regardless of the surrounding layout. */
 
-import { formatPin, hashString, STAMPS } from "@/lib/constants";
+import { DARK_ART_THEMES, formatPin, hashString, STAMPS } from "@/lib/constants";
 import { formatMinutes, getCountry } from "@/lib/time";
 import type { Message, Profile, ProfileStats, Reaction } from "@/lib/types";
 import { PinoutBoard, PinoutMark } from "./PinoutLogo";
@@ -283,7 +283,7 @@ export function StatsReceiptCard({
       style={{
         width: W,
         height: H,
-        background: profile.card_theme === "pcb" ? "#0F241B" : PAPER,
+        background: DARK_ART_THEMES.has(profile.card_theme) ? "#121214" : PAPER,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",

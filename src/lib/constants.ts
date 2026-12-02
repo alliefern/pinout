@@ -54,8 +54,13 @@ export const STACK_SUGGESTIONS = [
 ];
 
 export const THEMES: { id: CardTheme; label: string }[] = [
-  { id: "paper", label: "Paper" },
-  { id: "pcb", label: "PCB" },
+  { id: "plain", label: "Plain" },
+  { id: "cherry", label: "Cherry blossom" },
+  { id: "cornsnake", label: "Corn snake" },
+  { id: "wildflowers", label: "Wildflowers" },
+  { id: "evergreens", label: "Evergreens" },
+  { id: "moss", label: "Moss" },
+  { id: "nightsky", label: "Night sky" },
   { id: "1990s", label: "1990s" },
   { id: "2000s", label: "2000s" },
   { id: "rainbow", label: "Rainbow" },
@@ -68,6 +73,10 @@ export const THEMES: { id: CardTheme; label: string }[] = [
   { id: "ace", label: "Ace" },
   { id: "queer", label: "Queer" },
 ];
+
+/** Card themes with painted header art that fades into the card color. */
+export const ART_THEMES = new Set<string>(["cherry", "cornsnake", "wildflowers", "evergreens", "moss", "nightsky"]);
+export const DARK_ART_THEMES = new Set<string>(["cornsnake", "evergreens", "moss", "nightsky"]);
 
 /** "site" is the primary link (shown on its own line); the rest show as icons. */
 export const SOCIALS = [
@@ -84,15 +93,18 @@ export const SOCIALS = [
 /** Avatar frames: pure CSS, so they cost nothing to store or serve. */
 export const FRAMES: { id: import("./types").AvatarFrame; label: string; foundingOnly?: boolean }[] = [
   { id: "none", label: "None" },
-  { id: "solder", label: "Solder" },
   { id: "signal", label: "Signal" },
   { id: "glass", label: "Glass" },
   { id: "chrome", label: "Chrome" },
-  { id: "gold", label: "Gold" },
+  { id: "lace", label: "Lace" },
+  { id: "aurora", label: "Aurora" },
+  { id: "sunset", label: "Sunset" },
+  { id: "mint", label: "Mint" },
+  { id: "blush", label: "Blush" },
   { id: "rainbow", label: "Rainbow" },
-  { id: "trans", label: "Trans" },
   { id: "founding", label: "Founding", foundingOnly: true },
 ];
+export const FRAME_IDS = new Set<string>(FRAMES.map((f) => f.id));
 
 /** Profile accent: tints the stats sheet and links on the profile page. */
 export const ACCENTS: { id: import("./types").ProfileAccent; label: string }[] = [

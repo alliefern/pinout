@@ -3,12 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { backend } from "@/lib/backend";
-import { ACCENTS, FOUNDING_PINS, FRAMES, formatPin, SOCIALS, STACK_SUGGESTIONS, STATUSES, THEMES } from "@/lib/constants";
+import { ACCENTS, ART_THEMES, FOUNDING_PINS, FRAMES, formatPin, SOCIALS, STACK_SUGGESTIONS, STATUSES, THEMES } from "@/lib/constants";
 import { PinoutError } from "@/lib/errors";
+import { AVATAR_ACCEPT } from "@/lib/image";
 import { COUNTRIES, pickTimezone } from "@/lib/time";
 import type { AvatarFrame, CardTheme, Profile, ProfileAccent, Socials } from "@/lib/types";
 import { ProfileCard } from "@/components/ProfileCard";
-import { SOCIAL_ICONS } from "@/components/Icons";
+import { CameraIcon, SOCIAL_ICONS } from "@/components/Icons";
 import { SiteNav } from "@/components/SiteNav";
 import { Avatar, Flag, FlipButton, Segmented, useToast } from "@/components/ui";
 import { downloadLaunchPass } from "@/components/chat/Onboarding";
@@ -52,6 +53,7 @@ export default function SettingsPage() {
   const [tagInput, setTagInput] = useState("");
   const [origin, setOrigin] = useState("https://pinout.chat");
   const file = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     setOrigin(process.env.NEXT_PUBLIC_SITE_URL || window.location.origin);
@@ -148,26 +150,62 @@ export default function SettingsPage() {
 
           {tab === "profile" && (
             <div className="mt-6 space-y-5">
-              <div className="flex items-center gap-3">
-                <button type="button" onClick={() => file.current?.click()} aria-label="Change avatar" className="rounded-full">
-                  <Avatar profile={draft} size={52} />
+              <div className="flex items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => file.current?.click()}
+                  aria-label="Change photo"
+                  className="av-pick"
+                  data-busy={uploading ? "true" : undefined}
+                >
+                  <Avatar profile={draft} size={64} />
+                  <span className="av-pick-overlay" aria-hidden="true">
+                    <CameraIcon size={18} />
+                  </span>
                 </button>
                 <input
                   ref={file}
                   type="file"
                   hidden
-                  accept="image/png,image/jpeg,image/gif,image/webp"
+                  accept={AVATAR_ACCEPT}
                   onChange={async (e) => {
                     const f = e.target.files?.[0];
+                    e.target.value = ""; // picking the same file twice still fires
                     if (!f) return;
+                    setUploading(true);
                     try {
-                      set("avatar_url", await backend.uploadAvatar(f));
+                      const url = await backend.uploadAvatar(f);
+                      // photos save on their own; no hunting for the Save button
+                      const p = await backend.updateMyProfile({ avatar_url: url });
+                      setMe(p);
+                      setDraft((d) => (d ? { ...d, avatar_url: p.avatar_url } : d));
+                      toast("New photo, who dis.");
                     } catch (err) {
-                      toast(err instanceof PinoutError ? err.message : "Upload failed.");
+                      toast(err instanceof PinoutError ? err.message : "Upload failed. Try a JPG or PNG.");
+                    } finally {
+                      setUploading(false);
                     }
                   }}
                 />
-                <div className="mono text-[11px] text-ink-3">{formatPin(me.pin)}</div>
+                <div className="flex flex-col items-start gap-1">
+                  <button type="button" className="text-link text-[13px]" onClick={() => file.current?.click()} disabled={uploading}>
+                    {uploading ? "Uploading…" : draft.avatar_url ? "Change photo" : "Add a photo"}
+                  </button>
+                  {draft.avatar_url && !uploading && (
+                    <button
+                      type="button"
+                      className="text-[12px] text-ink-3 hover:text-ink-2"
+                      onClick={async () => {
+                        const p = await backend.updateMyProfile({ avatar_url: null });
+                        setMe(p);
+                        setDraft((d) => (d ? { ...d, avatar_url: null } : d));
+                      }}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <div className="mono ml-auto text-[11px] text-ink-3">{formatPin(me.pin)}</div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
@@ -344,10 +382,11 @@ export default function SettingsPage() {
                   onClick={() => set("card_theme", t.id as CardTheme)}
                   className="pcard text-left"
                   data-theme-card={t.id}
+                  data-art={ART_THEMES.has(t.id) ? "true" : undefined}
                   style={{ boxShadow: draft.card_theme === t.id ? "0 0 0 2px var(--signal)" : "var(--shadow)" }}
                   aria-pressed={draft.card_theme === t.id}
                 >
-                  <div className="pcard-band" style={{ height: 18 }} />
+                  <div className="pcard-band" style={{ height: ART_THEMES.has(t.id) ? 44 : 18 }} />
                   <div className="px-3 py-2.5 text-[12.5px] font-medium" style={{ color: "var(--ink)" }}>
                     {t.label}
                   </div>

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { awayMessageFor, formatPin, SOCIALS } from "@/lib/constants";
+import { ART_THEMES, awayMessageFor, formatPin, SOCIALS } from "@/lib/constants";
 import { getCountry, localTime, withinHours } from "@/lib/time";
 import type { Profile } from "@/lib/types";
 import { Avatar, Flag } from "./ui";
+import { FollowButton } from "./chat/Follow";
 import { ArrowRightIcon, SOCIAL_ICONS } from "./Icons";
 
 export interface PresenceInfo {
@@ -45,11 +46,12 @@ export function ProfileCard({
   const note = withinHours(profile.wiring_note_at, 24) ? profile.wiring_note : null;
   const away = presence?.idle || profile.status === "sleeping zzz";
   const lg = size === "lg";
+  const art = ART_THEMES.has(profile.card_theme);
   const socials = Object.entries(profile.socials || {}).filter(([, v]) => v);
 
   return (
-    <div className="pcard" data-theme-card={profile.card_theme} style={{ width: lg ? "100%" : 284 }}>
-      <div className="pcard-band" style={{ height: lg ? 56 : 34 }} />
+    <div className="pcard" data-theme-card={profile.card_theme} data-art={art ? "true" : undefined} style={{ width: lg ? "100%" : 284 }}>
+      <div className="pcard-band" style={{ height: art ? (lg ? 120 : 76) : lg ? 56 : 34 }} />
       <div className={lg ? "px-6 pb-6" : "px-4 pb-4"}>
         <div className="flex items-end justify-between" style={{ marginTop: lg ? -30 : -20 }}>
           <span className="rounded-full" style={{ boxShadow: "0 0 0 3px var(--surface)" }}>
@@ -65,10 +67,12 @@ export function ProfileCard({
             {profile.handle}
           </span>
           <Flag code={profile.country} size={lg ? 13 : 11} />
+          <span className="ml-auto" />
+          <FollowButton userId={profile.id} />
           {showProfileLink && profile.handle && (
             <Link
               href={`/u/${profile.handle}`}
-              className="icon-btn ml-auto h-6 w-6"
+              className="icon-btn h-6 w-6"
               aria-label={`Open ${profile.handle}'s profile`}
               data-tip="Profile"
             >
