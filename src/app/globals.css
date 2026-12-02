@@ -1221,9 +1221,6 @@ header .ml-auto [data-tip]:last-child::after {
   transition: opacity 0.2s ease;
   pointer-events: none;
 }
-.room-row:hover::before {
-  opacity: 1;
-}
 .room-gold::before {
   opacity: 1;
   padding: 1.5px;
@@ -1414,8 +1411,9 @@ header .ml-auto [data-tip]:last-child::after {
   --chat-head: #18181b;
   --panel-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.6);
 }
-.room-row:hover {
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
+/* hover: just a slightly lighter background; gold stays on the room you're in */
+.room-row:not(.room-gold):hover {
+  background: color-mix(in srgb, var(--surface) 65%, transparent);
 }
 
 /* room icons draw themselves in on hover */
