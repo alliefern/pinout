@@ -29,6 +29,7 @@ export function Composer({
   mode = "chat",
   isAdmin = false,
   prefill,
+  readOnlyNote,
 }: {
   disabled?: boolean;
   replyTo: Message | null;
@@ -38,9 +39,11 @@ export function Composer({
   onUpload: (file: File) => Promise<Attachment | null>;
   onTyping: () => void;
   /** "feedback" rooms only take /feedback cards: no attachments, card-only hint */
-  mode?: "chat" | "feedback";
+  mode?: "chat" | "feedback" | "announce";
   /** admins also get /note */
   isAdmin?: boolean;
+  /** when set, show this note instead of the message box (e.g. #announcements for non-admins) */
+  readOnlyNote?: string | null;
   /** drop starter text into the box (a new nonce re-applies it) */
   prefill?: { text: string; nonce: number } | null;
 }) {
@@ -97,6 +100,17 @@ export function Composer({
   const hints = feedbackMode
     ? FEEDBACK_HINTS.filter((h) => h.cmd.startsWith(prefix))
     : (isAdmin ? [...HINTS, NOTE_HINT] : HINTS).filter((h) => h.cmd.startsWith(prefix) || (prefix === "/" && h.cmd === "```"));
+
+  if (readOnlyNote) {
+    return (
+      <div className="composer-readonly" role="note">
+        <span aria-hidden="true">
+          <MegaphoneDot />
+        </span>
+        {readOnlyNote}
+      </div>
+    );
+  }
 
   return (
     <div
@@ -226,5 +240,14 @@ export function Composer({
         </div>
       </div>
     </div>
+  );
+}
+
+function MegaphoneDot() {
+  return (
+    <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2.75 6.5v3h2l5 3V3.5l-5 3h-2Z" />
+      <path d="M12.25 6.25c.65.45 1 1.05 1 1.75s-.35 1.3-1 1.75" />
+    </svg>
   );
 }

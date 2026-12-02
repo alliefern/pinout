@@ -561,6 +561,10 @@ export function ChatApp() {
         }
       }
       const roomMode = roomsRef.current.find((r) => r.id === room)?.mode ?? "chat";
+      if (roomMode === "announce" && !meRef.current?.is_admin) {
+        toast("Only admins post in #announcements.");
+        return false;
+      }
       if (roomMode === "feedback" && parsed.kind !== "feedback") {
         toast(messageFor("cards_only"));
         return false;
@@ -972,6 +976,7 @@ export function ChatApp() {
                             }
                             flash={flashId === m.id}
                             onReply={setReplyTo}
+                            canReply={room.mode !== "announce" || me.is_admin}
                             onReact={react}
                             onJump={jump}
                             onDelete={del}
@@ -1021,6 +1026,7 @@ export function ChatApp() {
               mode={room.mode ?? "chat"}
               isAdmin={me.is_admin}
               prefill={prefill}
+              readOnlyNote={room.mode === "announce" && !me.is_admin ? "Only the Pinout crew posts here. Stamp away, and chat about it in #lounge." : null}
             />
           </main>
 

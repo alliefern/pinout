@@ -27,6 +27,8 @@ export interface MessageItemProps {
   compact: boolean;
   flash: boolean;
   onReply: (m: Message) => void;
+  /** false in #announcements for non-admins (they can't post there) */
+  canReply?: boolean;
   onReact: (m: Message, s: Stamp, on: boolean) => void;
   onJump: (id: string) => void;
   onDelete: (m: Message) => void;
@@ -158,7 +160,7 @@ function MessageItemBase(p: MessageItemProps) {
   const tools = deleted ? null : (
     <span className="msg-tools" data-side={isMine ? "mine" : "theirs"}>
       {canReact && <ReactButton mine={mineStamps} side={isMine ? "mine" : "theirs"} onPick={(s) => p.onReact(m, s, !mineStamps.has(s))} />}
-      {m.kind !== "feedback" && (
+      {m.kind !== "feedback" && p.canReply !== false && (
         <button type="button" className="tool-btn" data-tip="Reply" aria-label="Reply" onClick={() => p.onReply(m)}>
           <ReplyIcon size={14} />
         </button>

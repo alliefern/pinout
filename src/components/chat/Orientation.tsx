@@ -61,6 +61,7 @@ export function WelcomeModal({ handle, onIntroduce, onSkip }: { handle: string |
 }
 
 const ROOM_GUIDE: Record<string, { what: string; how: string }> = {
+  announcements: { what: "News from the Pinout crew.", how: "Read-only for everyone else. Stamp what you like, chat about it in #lounge." },
   lounge: { what: "Say hi, hang out, talk about anything.", how: "Off-topic is welcome. This is where the room gets to know you." },
   workbench: {
     what: "Prompts, agents, broken builds. Talk shop.",

@@ -27,6 +27,14 @@ function Svg({ children, size = 17 }: { children: ReactNode; size?: number }) {
 const P = (d: string) => <path d={d} pathLength={1} />;
 
 const ICONS: Record<string, ReactNode> = {
+  // #announcements: megaphone
+  announcements: (
+    <>
+      {P("M2.75 6.5v3h2l5 3V3.5l-5 3h-2Z")}
+      {P("M4.75 9.5l.9 3.25h1.6l-.75-2.8")}
+      {P("M12.25 6.25c.65.45 1 1.05 1 1.75s-.35 1.3-1 1.75")}
+    </>
+  ),
   // #lounge: coffee mug with steam
   lounge: (
     <>

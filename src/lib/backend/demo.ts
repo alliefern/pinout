@@ -77,6 +77,7 @@ function botProfile(p: Partial<Profile> & { id: string; pin: number; handle: str
 }
 
 const ROOMS: Room[] = [
+  ["announcements", "News from the Pinout crew. Read-only; stamps welcome."],
   ["lounge", "Plug in, say hi, drop what's on your bench. Off-topic welcome."],
   ["workbench", "Prompts, agents, broken builds. Talk shop until it clicks."],
   ["ship-it", "Drop your live links. Hype only, no unsolicited critiques."],
@@ -86,8 +87,8 @@ const ROOMS: Room[] = [
   id: `room-${slug}`,
   slug,
   description,
-  position: i + 1,
-  mode: slug === "feedback-wanted" ? ("feedback" as const) : ("chat" as const),
+  position: i,
+  mode: slug === "feedback-wanted" ? ("feedback" as const) : slug === "announcements" ? ("announce" as const) : ("chat" as const),
 }));
 
 /** One example feedback card with a few stars and notes, for the demo board. */
@@ -350,6 +351,11 @@ function keepBotsChatting(db: DB) {
 }
 
 function upgrade(db: DB): DB {
+  // boards saved before #announcements existed get the new room list
+  if (!db.rooms.some((r) => r.slug === "announcements")) {
+    db.rooms = ROOMS;
+    save(db);
+  }
   // old demo boards seeded real brands as sponsors; they never were, so drop them
   if (db.sponsors.some((s) => s.id === "sp-cursor" || s.id === "sp-apify")) {
     db.sponsors = db.sponsors.filter((s) => s.id !== "sp-cursor" && s.id !== "sp-apify");
@@ -597,6 +603,7 @@ export const demoBackend: Backend = {
       throw new PinoutError(blocked);
     }
     const room = db.rooms.find((r) => r.id === input.roomId);
+    if (room?.mode === "announce" && !me.is_admin) throw new PinoutError("admin_only", "Only admins post in #announcements.");
     if (room?.mode === "feedback" && input.kind !== "feedback") throw new PinoutError("cards_only");
     if (input.kind === "feedback" && room?.mode !== "feedback") throw new PinoutError("wrong_room");
     if (!body && !input.attachmentId && input.kind !== "poll" && input.kind !== "feedback") throw new PinoutError("empty");

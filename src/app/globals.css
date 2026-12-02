@@ -3654,3 +3654,21 @@ html[data-intro="seen"] .intro {
 .has-chat-accent .bubble-mine .inline-code {
   color: var(--on-accent);
 }
+
+/* read-only note in place of the composer (#announcements) */
+.composer-readonly {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 16px 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  font-size: 13px;
+  color: var(--ink-2);
+  border: 1px dashed var(--line-strong);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+.composer-readonly svg {
+  color: var(--gold);
+}

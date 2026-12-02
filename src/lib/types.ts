@@ -79,7 +79,8 @@ export interface Room {
   description: string;
   position: number;
   /** "feedback" rooms only accept /feedback cards */
-  mode?: "chat" | "feedback";
+  /** "feedback": cards only. "announce": everyone reads, only admins post. */
+  mode?: "chat" | "feedback" | "announce";
 }
 
 export interface Attachment {

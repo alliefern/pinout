@@ -112,11 +112,13 @@ create table public.rooms (
   description text not null,
   position integer not null default 0,
   -- 'chat': normal room. 'feedback': only /feedback cards can be posted.
-  mode text not null default 'chat' check (mode in ('chat','feedback')),
+  -- 'announce': everyone reads, only admins post.
+  mode text not null default 'chat' check (mode in ('chat','feedback','announce')),
   created_at timestamptz not null default now()
 );
 
 insert into public.rooms (slug, description, position, mode) values
+  ('announcements', 'News from the Pinout crew. Read-only; stamps welcome.', 0, 'announce'),
   ('lounge', 'Plug in, say hi, drop what''s on your bench. Off-topic welcome.', 1, 'chat'),
   ('workbench', 'Prompts, agents, broken builds. Talk shop until it clicks.', 2, 'chat'),
   ('ship-it', 'Drop your live links. Hype only, no unsolicited critiques.', 3, 'chat'),
@@ -314,6 +316,7 @@ begin
   -- feedback rooms take cards only; cards only go in feedback rooms
   select mode into v_mode from public.rooms where id = p_room_id;
   if v_mode is null then raise exception 'bad_room'; end if;
+  if v_mode = 'announce' and not public.is_admin() then raise exception 'admin_only'; end if;
   if v_mode = 'feedback' and p_kind <> 'feedback' then raise exception 'cards_only'; end if;
   if p_kind = 'feedback' and v_mode <> 'feedback' then raise exception 'wrong_room'; end if;
 
