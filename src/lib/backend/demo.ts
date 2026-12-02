@@ -127,7 +127,10 @@ const BOTS = [
     wiring_note: "onboarding emails that don't read like a robot wrote them",
     wiring_note_at: ago(90),
     card_theme: "trans",
-    socials: { github: "https://github.com", site: "https://example.com" },
+    bio: "Shipping tiny SaaS from Lisbon. Onboarding emails are my love language.",
+    avatar_frame: "founding",
+    profile_accent: "rose",
+    socials: { site: "https://example.com", instagram: "mara.builds", threads: "mara.builds", x: "marabuilds", linkedin: "mara" },
   }),
   botProfile({
     id: "bot-devon",
@@ -140,7 +143,10 @@ const BOTS = [
     wiring_note: "auth redirect loop, day two",
     wiring_note_at: ago(200),
     card_theme: "1990s",
-    socials: { x: "https://x.com" },
+    bio: "Breaking prod so you don't have to. Supabase + Cursor, mostly at 1am.",
+    avatar_frame: "signal",
+    profile_accent: "blue",
+    socials: { x: "devonships", github: "devon" },
   }),
   botProfile({
     id: "bot-kofi",
@@ -151,7 +157,10 @@ const BOTS = [
     status: "prompting",
     stack_tags: ["ComfyUI", "Python"],
     card_theme: "2000s",
-    socials: { instagram: "https://instagram.com", youtube: "https://youtube.com" },
+    bio: "ComfyUI workflows, LoRAs, and hands with exactly five fingers.",
+    avatar_frame: "rainbow",
+    profile_accent: "amber",
+    socials: { instagram: "kofi.makes", youtube: "kofimakes" },
   }),
   botProfile({
     id: "bot-lin",
@@ -162,6 +171,9 @@ const BOTS = [
     status: "in the zone",
     stack_tags: ["n8n"],
     card_theme: "progress",
+    bio: "n8n templates for solo builders. Automate the boring bits.",
+    avatar_frame: "solder",
+    profile_accent: "lilac",
   }),
   botProfile({
     id: "bot-ren",
@@ -172,6 +184,8 @@ const BOTS = [
     status: "sleeping zzz",
     stack_tags: ["Figma"],
     card_theme: "pcb",
+    avatar_frame: "chrome",
+    profile_accent: "graphite",
     last_seen_at: ago(400),
   }),
 ];
@@ -309,6 +323,14 @@ function load(): DB {
 
 /** Bring boards saved by older builds up to date without wiping them. */
 function upgrade(db: DB): DB {
+  // give the demo builders their bios and frames on boards saved before profiles had them
+  if (BOTS.some((b) => db.profiles[b.id] && db.profiles[b.id].avatar_frame === undefined)) {
+    BOTS.forEach((b) => {
+      const p = db.profiles[b.id];
+      if (p) Object.assign(p, { bio: b.bio, avatar_frame: b.avatar_frame, profile_accent: b.profile_accent, socials: b.socials });
+    });
+    save(db);
+  }
   if (!db.feedback_ratings || !db.feedback_notes || db.rooms.some((r) => !r.mode)) {
     db.feedback_ratings ??= [];
     db.feedback_notes ??= [];

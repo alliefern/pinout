@@ -23,7 +23,7 @@ function useNow(ms = 30_000) {
   return now;
 }
 
-function socialHref(id: string, value: string) {
+export function socialHref(id: string, value: string) {
   if (/^https?:\/\//i.test(value)) return value;
   const s = SOCIALS.find((x) => x.id === id);
   return s?.prefix ? s.prefix + value.replace(/^@/, "") : `https://${value}`;
@@ -53,7 +53,7 @@ export function ProfileCard({
       <div className={lg ? "px-6 pb-6" : "px-4 pb-4"}>
         <div className="flex items-end justify-between" style={{ marginTop: lg ? -30 : -20 }}>
           <span className="rounded-full" style={{ boxShadow: "0 0 0 3px var(--surface)" }}>
-            <Avatar profile={profile} size={lg ? 64 : 44} />
+            <Avatar profile={profile} size={lg ? 64 : 46} animate />
           </span>
           <span className="mono pb-0.5 text-[11px] font-semibold tracking-wider" style={{ color: "var(--ink)" }}>
             {formatPin(profile.pin)}
@@ -88,6 +88,12 @@ export function ProfileCard({
             </span>
           ))}
         </div>
+
+        {profile.bio && (
+          <p className={`mt-2.5 line-clamp-3 break-words ${lg ? "text-[14px]" : "text-[12.5px]"}`} style={{ color: "var(--ink)" }}>
+            {profile.bio}
+          </p>
+        )}
 
         {away && (
           <p className="mono mt-2.5 text-[11px]" style={{ color: "var(--ink-3)" }}>

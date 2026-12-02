@@ -3,12 +3,12 @@
 import { useSound, useTheme } from "@/lib/prefs";
 import { SoundOffIcon, SoundOnIcon } from "./Icons";
 
-/** Solder-mask night toggle: Paper <-> PCB. */
+/** Night toggle: Paper <-> Dark (charcoal). */
 export function ThemeToggle() {
   const [theme, setTheme] = useTheme();
   const on = theme === "pcb";
   return (
-    <label className="flex cursor-pointer items-center gap-1.5" data-tip={on ? "PCB" : "Paper"}>
+    <label className="flex cursor-pointer items-center gap-1.5" data-tip={on ? "Dark" : "Paper"}>
       <button
         type="button"
         role="switch"

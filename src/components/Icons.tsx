@@ -197,13 +197,28 @@ export const GoogleIcon = ({ size = 16 }: { size?: number }) => (
   </svg>
 );
 
+export const FacebookIcon = (p: P) => (
+  <Base {...p}>
+    <circle cx="8" cy="8" r="6.25" />
+    <path d="M9.6 5.1H8.8c-.75 0-1.3.55-1.3 1.3v7.35M6 8.5h3.6" />
+  </Base>
+);
+export const LinkedInIcon = (p: P) => (
+  <Base {...p}>
+    <rect x="2" y="2" width="12" height="12" rx="2.5" />
+    <path d="M5.25 7v4.25M5.25 4.9v.1M8 11.25V7M8 9a1.75 1.75 0 0 1 3.5 0v2.25" />
+  </Base>
+);
+
 export const SOCIAL_ICONS = {
-  github: GitHubIcon,
-  x: XIcon,
-  threads: ThreadsIcon,
-  instagram: InstagramIcon,
-  youtube: YouTubeIcon,
   site: GlobeIcon,
+  instagram: InstagramIcon,
+  threads: ThreadsIcon,
+  facebook: FacebookIcon,
+  x: XIcon,
+  youtube: YouTubeIcon,
+  linkedin: LinkedInIcon,
+  github: GitHubIcon,
 } as const;
 
 export const STAMP_ICONS = {

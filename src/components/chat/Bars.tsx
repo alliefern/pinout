@@ -51,7 +51,7 @@ export function SprintBar({
     <div className="relative flex items-center gap-3 overflow-hidden border-b px-4 py-2 sm:px-5" style={{ borderColor: "var(--line)", background: "var(--surface-2)" }}>
       <span
         className="absolute bottom-0 left-0 h-px"
-        style={{ width: `${Math.max(0, Math.min(100, (left / total) * 100))}%`, background: "var(--copper)" }}
+        style={{ width: `${Math.max(0, Math.min(100, (left / total) * 100))}%`, background: "var(--signal)" }}
       />
       <span className="mono text-[10px] tracking-[0.14em] text-ink-3">SPRINT</span>
       <span className="mono text-[15px] font-semibold tabular-nums">{countdown(left)}</span>

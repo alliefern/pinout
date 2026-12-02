@@ -74,7 +74,9 @@ export function Flag({ code, size = 14 }: { code: string | null | undefined; siz
   );
 }
 
-export function Avatar({ profile, size = 28 }: { profile: Pick<Profile, "handle" | "avatar_url" | "pin"> | null | undefined; size?: number }) {
+type AvatarProfile = Pick<Profile, "handle" | "avatar_url" | "pin"> & Partial<Pick<Profile, "avatar_frame">>;
+
+function AvatarCore({ profile, size }: { profile: AvatarProfile | null | undefined; size: number }) {
   const initial = (profile?.handle || "?").slice(0, 1).toUpperCase();
   if (profile?.avatar_url) {
     return (
@@ -105,6 +107,35 @@ export function Avatar({ profile, size = 28 }: { profile: Pick<Profile, "handle"
       aria-hidden="true"
     >
       {initial}
+    </span>
+  );
+}
+
+/**
+ * Avatar with the owner's frame (if any). Frames are CSS rings drawn inside
+ * `size`, so layout never shifts. `animate` lets animated frames move; keep it
+ * for profile pages and hover cards, not the busy feed.
+ */
+export function Avatar({
+  profile,
+  size = 28,
+  animate = false,
+}: {
+  profile: AvatarProfile | null | undefined;
+  size?: number;
+  animate?: boolean;
+}) {
+  const frame = profile?.avatar_frame && profile.avatar_frame !== "none" ? profile.avatar_frame : null;
+  if (!frame) return <AvatarCore profile={profile} size={size} />;
+  const fw = Math.max(2, Math.round(size * 0.08));
+  return (
+    <span
+      className="av-frame"
+      data-frame={frame}
+      data-animate={animate ? "true" : undefined}
+      style={{ width: size, height: size, padding: fw, ["--fw" as string]: `${fw}px` }}
+    >
+      <AvatarCore profile={profile} size={size - fw * 2} />
     </span>
   );
 }

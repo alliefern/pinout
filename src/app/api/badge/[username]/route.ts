@@ -16,8 +16,8 @@ function badge(pin: string, status: string, theme: "paper" | "pcb") {
   const w = lw + rw;
   const c =
     theme === "pcb"
-      ? { bg: "#0F241B", fg: "#F4F4F0", line: "#2F5A4A", led: "#E9A15F", sub: "#C3CEC7" }
-      : { bg: "#FFFFFF", fg: "#18181B", line: "#E2E0D8", led: "#F2A541", sub: "#52524E" };
+      ? { bg: "#121214", fg: "#F2F2F3", line: "#2A2A2E", led: "#8CC4E0", sub: "#B9B9BF" }
+      : { bg: "#FFFFFF", fg: "#18181B", line: "#E2E0D8", led: "#3D8AD6", sub: "#52524E" };
   const off = status === "unplugged" || status === "sleeping zzz";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="24" viewBox="0 0 ${w} 24" role="img" aria-label="${esc(left)} | ${esc(right)}">
 <title>${esc(left)} | ${esc(right)}</title>

@@ -29,6 +29,10 @@ create table public.profiles (
   stack_tags text[] not null default '{}',
   socials jsonb not null default '{}'::jsonb,
   card_theme text not null default 'paper',
+  -- profile cosmetics: preset names only, drawn client-side (no extra storage)
+  bio text,
+  avatar_frame text not null default 'none',
+  profile_accent text not null default 'blue',
   is_admin boolean not null default false,
   banned_at timestamptz,
   last_seen_at timestamptz,
@@ -41,7 +45,13 @@ create table public.profiles (
     'in the zone','breaking prod','sleeping zzz','unplugged')),
   constraint theme_valid check (card_theme in (
     'paper','pcb','1990s','2000s','rainbow','progress','trans','bi','lesbian',
-    'pan','nonbinary','ace','queer'))
+    'pan','nonbinary','ace','queer')),
+  constraint bio_len check (bio is null or char_length(bio) <= 200),
+  constraint frame_valid check (avatar_frame in (
+    'none','solder','signal','glass','chrome','gold','rainbow','trans','founding')),
+  constraint accent_valid check (profile_accent in (
+    'blue','sky','lilac','rose','amber','gold','graphite')),
+  constraint socials_size check (pg_column_size(socials) <= 2048)
 );
 create unique index profiles_handle_lower on public.profiles (lower(handle));
 
@@ -74,6 +84,10 @@ begin
     new.is_admin := old.is_admin;
     new.banned_at := old.banned_at;
     new.created_at := old.created_at;
+  end if;
+  -- the Founding frame belongs to the first 500 pins
+  if new.avatar_frame = 'founding' and new.pin > 500 then
+    new.avatar_frame := case when old.avatar_frame = 'founding' then 'none' else old.avatar_frame end;
   end if;
   return new;
 end $$;

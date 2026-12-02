@@ -3,16 +3,17 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { backend } from "@/lib/backend";
-import { formatPin, SOCIALS, STACK_SUGGESTIONS, STATUSES, THEMES } from "@/lib/constants";
+import { ACCENTS, FOUNDING_PINS, FRAMES, formatPin, SOCIALS, STACK_SUGGESTIONS, STATUSES, THEMES } from "@/lib/constants";
 import { PinoutError } from "@/lib/errors";
 import { COUNTRIES, pickTimezone } from "@/lib/time";
-import type { CardTheme, Profile, Socials } from "@/lib/types";
+import type { AvatarFrame, CardTheme, Profile, ProfileAccent, Socials } from "@/lib/types";
 import { ProfileCard } from "@/components/ProfileCard";
+import { SOCIAL_ICONS } from "@/components/Icons";
 import { SiteNav } from "@/components/SiteNav";
 import { Avatar, Flag, FlipButton, Segmented, useToast } from "@/components/ui";
 import { downloadLaunchPass } from "@/components/chat/Onboarding";
 
-type Tab = "profile" | "card" | "embeds";
+type Tab = "profile" | "style" | "embeds";
 
 const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" fill="none" aria-label="Pinout"><path d="M7 7H25M7 7V25M25 7V25M16 16V25M7 25H25" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><circle cx="7" cy="7" r="4.2"/><circle cx="25" cy="7" r="4.2"/><circle cx="16" cy="16" r="4.2"/><circle cx="7" cy="25" r="4.2"/><circle cx="25" cy="25" r="4.2"/></g></svg>`;
 
@@ -103,6 +104,9 @@ export default function SettingsPage() {
         status: draft.status,
         avatar_url: draft.avatar_url,
         stack_tags: draft.stack_tags,
+        bio: draft.bio?.trim() ? draft.bio.trim().slice(0, 200) : null,
+        avatar_frame: draft.avatar_frame ?? "none",
+        profile_accent: draft.profile_accent ?? "blue",
         socials: draft.socials,
         card_theme: draft.card_theme,
       });
@@ -135,7 +139,7 @@ export default function SettingsPage() {
               onChange={setTab}
               options={[
                 { id: "profile", label: "Profile" },
-                { id: "card", label: "Card" },
+                { id: "style", label: "Style" },
                 { id: "embeds", label: "Badges & Embeds" },
               ]}
             />
@@ -221,20 +225,43 @@ export default function SettingsPage() {
               </div>
 
               <div>
+                <label className="label" htmlFor="s-bio">
+                  Bio
+                </label>
+                <textarea
+                  id="s-bio"
+                  className="field resize-none"
+                  rows={3}
+                  maxLength={200}
+                  value={draft.bio ?? ""}
+                  onChange={(e) => set("bio", e.target.value)}
+                  placeholder="What you build, what you're into. 200 characters."
+                />
+                <div className="mono mt-1 text-right text-[10px] text-ink-3">{(draft.bio ?? "").length}/200</div>
+              </div>
+
+              <div>
                 <div className="label">Links</div>
+                <p className="-mt-0.5 mb-2.5 text-[12px] text-ink-3">Only the ones you fill in show up on your profile.</p>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {SOCIALS.map((s) => (
-                    <div key={s.id} className="flex items-center gap-2">
-                      <span className="mono w-[70px] flex-none text-[11px] text-ink-3">{s.label}</span>
-                      <input
-                        className="field"
-                        value={draft.socials[s.id] ?? ""}
-                        onChange={(e) => setSocial(s.id, e.target.value)}
-                        placeholder={s.id === "site" ? "https://" : "handle or URL"}
-                        maxLength={200}
-                      />
-                    </div>
-                  ))}
+                  {SOCIALS.map((s) => {
+                    const Icon = SOCIAL_ICONS[s.id];
+                    return (
+                      <div key={s.id} className={`flex items-center gap-2 ${s.id === "site" ? "sm:col-span-2" : ""}`}>
+                        <span className="flex w-[104px] flex-none items-center gap-1.5 text-[12px] text-ink-2">
+                          <Icon size={14} />
+                          {s.label}
+                        </span>
+                        <input
+                          className="field"
+                          value={draft.socials[s.id] ?? ""}
+                          onChange={(e) => setSocial(s.id, e.target.value)}
+                          placeholder={s.id === "site" ? "https://your-site.com" : "username or link"}
+                          maxLength={200}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -252,8 +279,64 @@ export default function SettingsPage() {
             </div>
           )}
 
-          {tab === "card" && (
-            <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {tab === "style" && (
+            <div className="mt-6 space-y-7">
+              <section>
+                <h3 className="text-[14px]">Avatar frame</h3>
+                <p className="mt-0.5 text-[12.5px] text-ink-3">Shows everywhere your avatar does.</p>
+                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                  {FRAMES.map((f) => {
+                    const locked = f.foundingOnly && me.pin > FOUNDING_PINS;
+                    const on = (draft.avatar_frame ?? "none") === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        disabled={locked}
+                        onClick={() => set("avatar_frame", f.id as AvatarFrame)}
+                        className="style-pick"
+                        data-on={on}
+                        aria-pressed={on}
+                        title={locked ? `Founding pins only (#0001 to #${String(FOUNDING_PINS).padStart(4, "0")})` : undefined}
+                      >
+                        <Avatar profile={{ ...draft, avatar_frame: f.id as AvatarFrame }} size={48} animate={on} />
+                        <span className="mt-1.5 text-[11.5px] font-medium">{f.label}</span>
+                        {f.foundingOnly && <span className="mono text-[9px] tracking-wider" style={{ color: "var(--gold)" }}>{locked ? "PINS 1-500" : "YOURS"}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section>
+                <h3 className="text-[14px]">Accent</h3>
+                <p className="mt-0.5 text-[12.5px] text-ink-3">Tints your stats and links on your profile page.</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {ACCENTS.map((a) => {
+                    const on = (draft.profile_accent ?? "blue") === a.id;
+                    return (
+                      <button
+                        key={a.id}
+                        type="button"
+                        data-accent={a.id}
+                        onClick={() => set("profile_accent", a.id as ProfileAccent)}
+                        className="accent-pick"
+                        data-on={on}
+                        aria-pressed={on}
+                        aria-label={a.label}
+                      >
+                        <span className="accent-dot" />
+                        {a.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section>
+                <h3 className="text-[14px]">Card theme</h3>
+                <p className="mt-0.5 text-[12.5px] text-ink-3">Your hover card and the top of your profile.</p>
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {THEMES.map((t) => (
                 <button
                   key={t.id}
@@ -261,7 +344,7 @@ export default function SettingsPage() {
                   onClick={() => set("card_theme", t.id as CardTheme)}
                   className="pcard text-left"
                   data-theme-card={t.id}
-                  style={{ boxShadow: draft.card_theme === t.id ? "0 0 0 2px var(--copper)" : "var(--shadow)" }}
+                  style={{ boxShadow: draft.card_theme === t.id ? "0 0 0 2px var(--signal)" : "var(--shadow)" }}
                   aria-pressed={draft.card_theme === t.id}
                 >
                   <div className="pcard-band" style={{ height: 18 }} />
@@ -270,6 +353,8 @@ export default function SettingsPage() {
                   </div>
                 </button>
               ))}
+            </div>
+              </section>
             </div>
           )}
 

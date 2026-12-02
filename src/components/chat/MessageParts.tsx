@@ -186,7 +186,7 @@ export function StampPicker({ onPick, mine }: { onPick: (s: Stamp) => void; mine
             data-tip={s.label}
             aria-label={s.label}
             onClick={() => onPick(s.id)}
-            style={mine.has(s.id) ? { color: "var(--copper)" } : undefined}
+            style={mine.has(s.id) ? { color: "var(--signal)" } : undefined}
           >
             <Icon size={14} />
           </button>
@@ -326,7 +326,7 @@ export function PollBody({
             >
               <span
                 className="absolute inset-y-0 left-0 transition-[width] duration-500"
-                style={{ width: `${pct}%`, background: "color-mix(in srgb, var(--copper) 9%, transparent)" }}
+                style={{ width: `${pct}%`, background: "color-mix(in srgb, var(--signal) 9%, transparent)" }}
               />
               <span role="switch" aria-checked={mine === i} className="dip relative" />
               <span className="relative flex-1 text-[13px]">{o}</span>

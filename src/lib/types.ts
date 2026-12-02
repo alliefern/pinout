@@ -16,8 +16,11 @@ export type CardTheme =
   | "queer";
 
 export type Socials = Partial<
-  Record<"github" | "x" | "threads" | "instagram" | "youtube" | "site", string>
+  Record<"site" | "instagram" | "threads" | "facebook" | "x" | "youtube" | "linkedin" | "github", string>
 >;
+
+export type AvatarFrame = "none" | "solder" | "signal" | "glass" | "chrome" | "gold" | "rainbow" | "trans" | "founding";
+export type ProfileAccent = "blue" | "sky" | "lilac" | "rose" | "amber" | "gold" | "graphite";
 
 export interface Profile {
   id: string;
@@ -32,6 +35,10 @@ export interface Profile {
   stack_tags: string[];
   socials: Socials;
   card_theme: CardTheme;
+  /** up to 200 characters, shown on the profile and hover card */
+  bio?: string | null;
+  avatar_frame?: AvatarFrame;
+  profile_accent?: ProfileAccent;
   is_admin: boolean;
   banned_at: string | null;
   last_seen_at: string | null;

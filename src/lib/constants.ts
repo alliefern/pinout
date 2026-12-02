@@ -69,14 +69,44 @@ export const THEMES: { id: CardTheme; label: string }[] = [
   { id: "queer", label: "Queer" },
 ];
 
+/** "site" is the primary link (shown on its own line); the rest show as icons. */
 export const SOCIALS = [
-  { id: "github", label: "GitHub", prefix: "https://github.com/" },
-  { id: "x", label: "X", prefix: "https://x.com/" },
-  { id: "threads", label: "Threads", prefix: "https://threads.net/@" },
+  { id: "site", label: "Website", prefix: "" },
   { id: "instagram", label: "Instagram", prefix: "https://instagram.com/" },
+  { id: "threads", label: "Threads", prefix: "https://threads.net/@" },
+  { id: "facebook", label: "Facebook", prefix: "https://facebook.com/" },
+  { id: "x", label: "X / Twitter", prefix: "https://x.com/" },
   { id: "youtube", label: "YouTube", prefix: "https://youtube.com/@" },
-  { id: "site", label: "Site", prefix: "" },
+  { id: "linkedin", label: "LinkedIn", prefix: "https://linkedin.com/in/" },
+  { id: "github", label: "GitHub", prefix: "https://github.com/" },
 ] as const;
+
+/** Avatar frames: pure CSS, so they cost nothing to store or serve. */
+export const FRAMES: { id: import("./types").AvatarFrame; label: string; foundingOnly?: boolean }[] = [
+  { id: "none", label: "None" },
+  { id: "solder", label: "Solder" },
+  { id: "signal", label: "Signal" },
+  { id: "glass", label: "Glass" },
+  { id: "chrome", label: "Chrome" },
+  { id: "gold", label: "Gold" },
+  { id: "rainbow", label: "Rainbow" },
+  { id: "trans", label: "Trans" },
+  { id: "founding", label: "Founding", foundingOnly: true },
+];
+
+/** Profile accent: tints the stats sheet and links on the profile page. */
+export const ACCENTS: { id: import("./types").ProfileAccent; label: string }[] = [
+  { id: "blue", label: "Blue" },
+  { id: "sky", label: "Sky" },
+  { id: "lilac", label: "Lilac" },
+  { id: "rose", label: "Rose" },
+  { id: "amber", label: "Amber" },
+  { id: "gold", label: "Gold" },
+  { id: "graphite", label: "Graphite" },
+];
+
+/** Pins at or below this number are Founding pins. */
+export const FOUNDING_PINS = 500;
 
 export const COPY = {
   placeholder: "Drop a signal (or type /ship, /prompt, /poll, /sprint)...",

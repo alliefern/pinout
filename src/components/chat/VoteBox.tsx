@@ -127,7 +127,7 @@ export function VoteBoxModal({ meId: _meId, isAdmin, onClose }: { meId: string; 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="truncate text-[13.5px] font-semibold">{i.title}</span>
-                    {i.status === "shipped" && <span className="pill" style={{ color: "var(--copper)", borderColor: "var(--copper)" }}>SHIPPED</span>}
+                    {i.status === "shipped" && <span className="pill" style={{ color: "var(--signal)", borderColor: "var(--signal)" }}>SHIPPED</span>}
                   </div>
                   <div className="line-clamp-2 text-[12px] text-ink-3">{i.pitch}</div>
                   {isAdmin && i.status !== "shipped" && (

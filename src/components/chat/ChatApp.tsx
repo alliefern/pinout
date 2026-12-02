@@ -785,7 +785,7 @@ export function ChatApp() {
             {sprint && <SprintBar sprint={sprint} meId={me.id} profiles={profiles} onJoin={joinSprint} onComplete={onSprintDone} />}
             {showCheckin && <CheckInBar onSubmit={submitCheckin} onDismiss={dismissCheckin} />}
 
-            <div ref={feedRef} onScroll={onScroll} className="scroll-quiet min-h-0 flex-1 overflow-y-auto pb-8 pt-4">
+            <div ref={feedRef} onScroll={onScroll} className="feed-glass scroll-quiet min-h-0 flex-1 overflow-y-auto pb-8 pt-4">
               {messages === null ? (
                 <div className="space-y-4 px-5">
                   {[0, 1, 2].map((i) => (
@@ -827,7 +827,7 @@ export function ChatApp() {
                     const target = m.reply_to ? msgById.get(m.reply_to) ?? null : null;
                     return (
                       <Fragment key={m.id}>
-                        <div className={compact ? "" : "mt-2.5"}>
+                        <div className={compact ? "mt-0.5" : "mt-3"}>
                           <MessageItem
                             message={m}
                             author={profiles.get(m.user_id)}

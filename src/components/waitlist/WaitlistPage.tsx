@@ -52,7 +52,7 @@ function ChipArt() {
         )),
       )}
       {/* signals running along the traces */}
-      <g className="wl-signal" fill="var(--copper)">
+      <g className="wl-signal" fill="var(--signal)">
         {ARMS.map((d, i) => (
           <circle key={d} r="2.6">
             <animateMotion dur="3.2s" begin={`-${i * 0.8}s`} repeatCount="indefinite" path={d} keyPoints="0;1" keyTimes="0;1" />
