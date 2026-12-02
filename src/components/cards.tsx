@@ -1,7 +1,7 @@
 /* Fixed-size cards that get rasterized to PNG. Inline styles on purpose: they
    must look identical off-screen, regardless of the surrounding layout. */
 
-import { DARK_ART_THEMES, formatPin, hashString, STAMPS } from "@/lib/constants";
+import { DARK_ART_THEMES, formatPin, hashString, SITE_HOST, STAMPS } from "@/lib/constants";
 import { formatMinutes, getCountry } from "@/lib/time";
 import type { Message, Profile, ProfileStats, Reaction } from "@/lib/types";
 import { PinoutBoard, PinoutMark } from "./PinoutLogo";
@@ -107,7 +107,7 @@ export function LaunchPassCard({ profile }: { profile: Profile }) {
               <FlagImg code={profile.country} h={14} />
             </div>
             <div style={{ fontFamily: MONO, fontSize: 11, color: "#8A8983", marginTop: 6 }}>
-              {new Date(profile.created_at).toISOString().slice(0, 10)} · PINOUT.CHAT
+              {new Date(profile.created_at).toISOString().slice(0, 10)} · {SITE_HOST.toUpperCase()}
             </div>
           </div>
           <Barcode seed={`${profile.handle}-${profile.pin}`} width={150} height={30} />
@@ -247,7 +247,7 @@ export function ShipShareCard({ message, profile, reactions }: { message: Messag
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <PinoutBoard size={44} background={false} />
-            <span style={{ fontFamily: MONO, fontSize: 13, letterSpacing: "0.18em" }}>PINOUT.CHAT</span>
+            <span style={{ fontFamily: MONO, fontSize: 13, letterSpacing: "0.18em" }}>{SITE_HOST.toUpperCase()}</span>
           </div>
         </div>
       </div>
@@ -334,7 +334,7 @@ export function StatsReceiptCard({
             <Barcode seed={`${profile.handle}-${stats.ships}-${stats.focus_minutes}`} width={260} height={44} color="currentColor" />
             <div style={{ textAlign: "right", fontSize: 13, letterSpacing: "0.2em", color: "var(--ink-3)" }}>
               <div>{new Date().toISOString().slice(0, 10)}</div>
-              <div style={{ marginTop: 6, color: "var(--ink)", fontWeight: 700 }}>PINOUT.CHAT</div>
+              <div style={{ marginTop: 6, color: "var(--ink)", fontWeight: 700 }}>{SITE_HOST.toUpperCase()}</div>
             </div>
           </div>
         </div>
