@@ -39,6 +39,8 @@ import { MessageItem } from "./MessageItem";
 import { FollowContext } from "./Follow";
 import { SumUpModal, SumUpPill } from "./SumUp";
 import { LaunchPassModal, OnboardingModal } from "./Onboarding";
+import { headerArt } from "@/lib/image";
+import { isHex, readableOn } from "@/lib/color";
 import { GuideModal, readOrientation, saveOrientation, WelcomeModal } from "./Orientation";
 import { Roster } from "./Roster";
 import { RoomList, SponsorWidget, VoteBoxButton } from "./Sidebar";
@@ -344,6 +346,8 @@ export function ChatApp() {
   );
 
   const onboarded = Boolean(me?.handle);
+  const chatBg = headerArt(me?.chat_bg_url);
+  const chatAccent = isHex(me?.chat_accent) ? me!.chat_accent! : null;
   useEffect(() => {
     if (!me || !onboarded || launchPass) return;
     if (isNewPin(me) && !readOrientation(me.id).welcomed) setOrient((o) => (o === "none" ? "welcome" : o));
@@ -805,7 +809,15 @@ export function ChatApp() {
   return (
     <BoardContext.Provider value={ctx}>
      <FollowContext.Provider value={followCtx}>
-      <div className="flex h-dvh flex-col" style={{ background: "var(--shell)" }}>
+      <div
+        className={`flex h-dvh flex-col ${chatAccent ? "has-chat-accent" : ""}`}
+        style={{
+          background: "var(--shell)",
+          ...(chatAccent
+            ? { ["--signal" as string]: chatAccent, ["--chat-accent" as string]: chatAccent, ["--on-accent" as string]: readableOn(chatAccent) }
+            : {}),
+        }}
+      >
         {/* header */}
         <header className="flex h-[52px] flex-none items-center gap-2 px-3 sm:px-4">
           <button className="icon-btn lg:hidden" onClick={() => setDrawer("left")} aria-label="Rooms">
@@ -861,9 +873,10 @@ export function ChatApp() {
 
           {/* chat */}
           <main
-            className="flex min-w-0 flex-1 flex-col overflow-hidden border-t lg:rounded-t-[14px] lg:border-x"
+            className={`relative flex min-w-0 flex-1 flex-col overflow-hidden border-t lg:rounded-t-[14px] lg:border-x ${chatBg ? "has-chatbg" : ""}`}
             style={{ background: "var(--chat-bg)", borderColor: "var(--line-strong)", boxShadow: "var(--panel-shadow)" }}
           >
+            {chatBg && <div className="chat-bgimg" style={{ ["--cbg" as string]: chatBg }} aria-hidden="true" />}
             <div className="flex h-[48px] flex-none items-center gap-3 border-b px-4 sm:px-5" style={{ borderColor: "var(--line)", background: "var(--chat-head)" }}>
               <span className="text-[var(--gold)]">
                 <RoomIcon slug={room.slug} size={18} />

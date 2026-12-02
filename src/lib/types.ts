@@ -59,6 +59,12 @@ export interface Profile {
   header_url?: string | null;
   /** full-page background photo on the profile page */
   page_bg_url?: string | null;
+  /** personal: a heavily faded photo behind your own chat panel */
+  chat_bg_url?: string | null;
+  /** custom profile accent (#rrggbb); overrides profile_accent when set */
+  accent_color?: string | null;
+  /** personal chat accent (#rrggbb): your bubbles and highlights */
+  chat_accent?: string | null;
   avatar_frame?: AvatarFrame;
   profile_accent?: ProfileAccent;
   is_admin: boolean;

@@ -10,6 +10,7 @@ import type { Message, Profile, ProfileStats, Reaction } from "@/lib/types";
 import { StatsReceiptCard } from "@/components/cards";
 import { socialHref } from "@/components/ProfileCard";
 import { headerArt } from "@/lib/image";
+import { isHex } from "@/lib/color";
 import { RoomIcon } from "@/components/RoomIcons";
 import { SiteNav } from "@/components/SiteNav";
 import { ArrowRightIcon, CopyIcon, GlobeIcon, SOCIAL_ICONS, STAMP_ICONS } from "@/components/Icons";
@@ -187,6 +188,7 @@ export function ProfilePage({ handle }: { handle: string }) {
     <div
       className={`relative flex min-h-dvh flex-col ${pageBg ? "has-pbg" : ""}`}
       data-accent={profile.profile_accent ?? "blue"}
+      style={isHex(profile.accent_color) ? { ["--pa" as string]: profile.accent_color } : undefined}
     >
       {pageBg && <div className="profile-bg" style={{ ["--pbg" as string]: pageBg }} aria-hidden="true" />}
       {nav(viewer ? "/chat" : "/")}

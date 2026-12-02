@@ -6,15 +6,43 @@ import { backend } from "@/lib/backend";
 import { ACCENTS, ART_THEMES, FOUNDING_PINS, FRAMES, formatPin, SOCIALS, STACK_SUGGESTIONS, STATUSES, THEMES } from "@/lib/constants";
 import { PinoutError } from "@/lib/errors";
 import { AVATAR_ACCEPT, headerArt } from "@/lib/image";
+import { isHex, readableOn } from "@/lib/color";
 import { COUNTRIES, pickTimezone } from "@/lib/time";
 import type { AvatarFrame, CardTheme, Profile, ProfileAccent, Socials } from "@/lib/types";
 import { ProfileCard } from "@/components/ProfileCard";
-import { CameraIcon, SOCIAL_ICONS } from "@/components/Icons";
+import { BadgeIcon, BrushIcon, CameraIcon, SOCIAL_ICONS, UserIcon } from "@/components/Icons";
 import { SiteNav } from "@/components/SiteNav";
-import { Avatar, Flag, FlipButton, Segmented, useToast } from "@/components/ui";
+import { Avatar, Flag, FlipButton, useToast } from "@/components/ui";
 import { downloadLaunchPass } from "@/components/chat/Onboarding";
 
 type Tab = "profile" | "style" | "embeds";
+
+const CHAT_ACCENTS: { label: string; hex: string | null }[] = [
+  { label: "Default", hex: null },
+  { label: "Rose", hex: "#e0577b" },
+  { label: "Lilac", hex: "#8b6fd6" },
+  { label: "Mint", hex: "#2fb98a" },
+  { label: "Amber", hex: "#e8922e" },
+  { label: "Graphite", hex: "#4a4f58" },
+];
+
+/** A pill that opens the system color picker. */
+function ColorPill({ value, onChange, label }: { value: string | null | undefined; onChange: (hex: string) => void; label: string }) {
+  const on = isHex(value);
+  return (
+    <label className="accent-pick color-pill" data-on={on} style={on ? { ["--pa" as string]: value! } : undefined}>
+      <span className="accent-dot color-pill-dot" />
+      {on ? value!.toUpperCase() : "Custom"}
+      <input type="color" className="sr-only" aria-label={label} value={on ? value! : "#2f6fb0"} onChange={(e) => onChange(e.target.value)} />
+    </label>
+  );
+}
+
+const TABS: { id: Tab; label: string; hint: string; title: string; Icon: (p: { size?: number }) => React.ReactElement }[] = [
+  { id: "profile", label: "Profile", hint: "Photo, name, bio, links", title: "Your profile", Icon: UserIcon },
+  { id: "style", label: "Style", hint: "Frames, themes, backgrounds", title: "Your style", Icon: BrushIcon },
+  { id: "embeds", label: "Badges & Embeds", hint: "Share your pin anywhere", title: "Badges & embeds", Icon: BadgeIcon },
+];
 
 const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" fill="none" aria-label="Pinout"><path d="M7 7H25M7 7V25M25 7V25M16 16V25M7 25H25" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><circle cx="7" cy="7" r="4.2"/><circle cx="25" cy="7" r="4.2"/><circle cx="16" cy="16" r="4.2"/><circle cx="7" cy="25" r="4.2"/><circle cx="25" cy="25" r="4.2"/></g></svg>`;
 
@@ -58,6 +86,8 @@ export default function SettingsPage() {
   const [headerBusy, setHeaderBusy] = useState(false);
   const bgFile = useRef<HTMLInputElement>(null);
   const [bgBusy, setBgBusy] = useState(false);
+  const chatBgFile = useRef<HTMLInputElement>(null);
+  const [chatBgBusy, setChatBgBusy] = useState(false);
 
   useEffect(() => {
     setOrigin(process.env.NEXT_PUBLIC_SITE_URL || window.location.origin);
@@ -114,6 +144,8 @@ export default function SettingsPage() {
         pronouns: draft.pronouns?.trim() ? draft.pronouns.trim().slice(0, 24) : null,
         avatar_frame: draft.avatar_frame ?? "none",
         profile_accent: draft.profile_accent ?? "blue",
+        accent_color: isHex(draft.accent_color) ? draft.accent_color : null,
+        chat_accent: isHex(draft.chat_accent) ? draft.chat_accent : null,
         socials: draft.socials,
         card_theme: draft.card_theme,
       });
@@ -140,16 +172,29 @@ export default function SettingsPage() {
       <SiteNav closable closeLabel="Close settings" />
       <main className="mx-auto grid max-w-[980px] gap-8 px-4 py-8 md:grid-cols-[1fr_300px]">
         <div className="min-w-0">
-          <div className="flex items-center justify-between gap-3">
-            <Segmented
-              value={tab}
-              onChange={setTab}
-              options={[
-                { id: "profile", label: "Profile" },
-                { id: "style", label: "Style" },
-                { id: "embeds", label: "Badges & Embeds" },
-              ]}
-            />
+          <div className="settings-tabs" role="tablist" aria-label="Settings sections">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                className="settings-tab"
+                data-on={tab === t.id ? "true" : undefined}
+                onClick={() => setTab(t.id)}
+              >
+                <span className="settings-tab-icon">
+                  <t.Icon size={16} />
+                </span>
+                <span className="min-w-0 text-left">
+                  <span className="block text-[13.5px] font-semibold">{t.label}</span>
+                  <span className="hidden truncate text-[11.5px] text-ink-3 sm:block">{t.hint}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="mt-6 flex items-center justify-between gap-3 border-b pb-4" style={{ borderColor: "var(--line)" }}>
+            <h2 className="text-[20px]">{TABS.find((t) => t.id === tab)?.title}</h2>
             {tab !== "embeds" && <FlipButton label="Save" hoverLabel="Lock it in" onClick={save} disabled={!dirty || busy} />}
           </div>
 
@@ -337,6 +382,7 @@ export default function SettingsPage() {
 
           {tab === "style" && (
             <div className="mt-6 space-y-7">
+              <h3 className="settings-group">Avatar</h3>
               <section>
                 <h3 className="text-[14px]">Avatar frame</h3>
                 <p className="mt-0.5 text-[12.5px] text-ink-3">Shows everywhere your avatar does.</p>
@@ -364,18 +410,19 @@ export default function SettingsPage() {
                 </div>
               </section>
 
+              <h3 className="settings-group">Card &amp; profile</h3>
               <section>
                 <h3 className="text-[14px]">Accent</h3>
                 <p className="mt-0.5 text-[12.5px] text-ink-3">Tints your stats and links on your profile page.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {ACCENTS.map((a) => {
-                    const on = (draft.profile_accent ?? "blue") === a.id;
+                    const on = !isHex(draft.accent_color) && (draft.profile_accent ?? "blue") === a.id;
                     return (
                       <button
                         key={a.id}
                         type="button"
                         data-accent={a.id}
-                        onClick={() => set("profile_accent", a.id as ProfileAccent)}
+                        onClick={() => setDraft({ ...draft, profile_accent: a.id as ProfileAccent, accent_color: null })}
                         className="accent-pick"
                         data-on={on}
                         aria-pressed={on}
@@ -386,6 +433,11 @@ export default function SettingsPage() {
                       </button>
                     );
                   })}
+                  <ColorPill
+                    value={draft.accent_color}
+                    onChange={(hex) => setDraft({ ...draft, accent_color: hex })}
+                    label="Custom profile accent"
+                  />
                 </div>
               </section>
 
@@ -536,6 +588,102 @@ export default function SettingsPage() {
                 </button>
               ))}
             </div>
+              </section>
+
+              <h3 className="settings-group">Chat</h3>
+              <section>
+                <h3 className="text-[14px]">Chat accent</h3>
+                <p className="mt-0.5 text-[12.5px] text-ink-3">Colors your own messages and highlights in the chat. Only you see it.</p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {CHAT_ACCENTS.map((c) => {
+                    const on = (draft.chat_accent ?? null) === c.hex;
+                    return (
+                      <button
+                        key={c.label}
+                        type="button"
+                        className="accent-pick"
+                        style={{ ["--pa" as string]: c.hex ?? "var(--signal)" }}
+                        data-on={on}
+                        aria-pressed={on}
+                        onClick={() => set("chat_accent", c.hex)}
+                      >
+                        <span className="accent-dot" />
+                        {c.label}
+                      </button>
+                    );
+                  })}
+                  <ColorPill
+                    value={CHAT_ACCENTS.some((c) => c.hex === draft.chat_accent) ? null : draft.chat_accent}
+                    onChange={(hex) => set("chat_accent", hex)}
+                    label="Custom chat accent"
+                  />
+                </div>
+                <div className="chat-accent-preview" style={isHex(draft.chat_accent) ? { ["--chat-accent" as string]: draft.chat_accent, ["--on-accent" as string]: readableOn(draft.chat_accent) } : undefined}>
+                  <span className="bubble">morning board. what are we shipping?</span>
+                  <span className="bubble bubble-mine">a tiny agent that waters my plants</span>
+                </div>
+              </section>
+              <section>
+                <h3 className="text-[14px]">Chat background</h3>
+                <p className="mt-0.5 text-[12.5px] text-ink-3">A heavily faded photo behind your chat. Only you see it.</p>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    className="chatbg-pick"
+                    style={headerArt(draft.chat_bg_url) ? { ["--cbg" as string]: headerArt(draft.chat_bg_url)! } : undefined}
+                    data-empty={draft.chat_bg_url ? undefined : "true"}
+                    onClick={() => chatBgFile.current?.click()}
+                    aria-label={draft.chat_bg_url ? "Change chat background" : "Add a chat background"}
+                    data-busy={chatBgBusy ? "true" : undefined}
+                  >
+                    <span className="chatbg-pick-bubble" aria-hidden="true" />
+                    <span className="chatbg-pick-bubble chatbg-pick-mine" aria-hidden="true" />
+                    <span className="header-pick-overlay" aria-hidden="true">
+                      <CameraIcon size={18} />
+                    </span>
+                  </button>
+                  <div className="flex flex-col items-start gap-1">
+                    <button type="button" className="text-link text-[13px]" onClick={() => chatBgFile.current?.click()} disabled={chatBgBusy}>
+                      {chatBgBusy ? "Uploading…" : draft.chat_bg_url ? "Change photo" : "Add a photo"}
+                    </button>
+                    {draft.chat_bg_url && !chatBgBusy && (
+                      <button
+                        type="button"
+                        className="text-[12px] text-ink-3 hover:text-ink-2"
+                        onClick={async () => {
+                          const p = await backend.updateMyProfile({ chat_bg_url: null });
+                          setMe(p);
+                          setDraft((d) => (d ? { ...d, chat_bg_url: null } : d));
+                        }}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    ref={chatBgFile}
+                    type="file"
+                    hidden
+                    accept={AVATAR_ACCEPT}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!f) return;
+                      setChatBgBusy(true);
+                      try {
+                        const url = await backend.uploadBackground(f);
+                        const p = await backend.updateMyProfile({ chat_bg_url: url });
+                        setMe(p);
+                        setDraft((d) => (d ? { ...d, chat_bg_url: p.chat_bg_url } : d));
+                        toast("Chat background's up.");
+                      } catch (err) {
+                        toast(err instanceof PinoutError ? err.message : "Upload failed. Try a JPG or PNG.");
+                      } finally {
+                        setChatBgBusy(false);
+                      }
+                    }}
+                  />
+                </div>
               </section>
             </div>
           )}

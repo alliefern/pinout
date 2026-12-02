@@ -259,3 +259,21 @@ export const LogoutIcon = (p: P) => (
     <path d="M10 5l3 3-3 3M13 8H6.5" />
   </Base>
 );
+export const UserIcon = (p: P) => (
+  <Base {...p}>
+    <circle cx="8" cy="5.5" r="2.75" />
+    <path d="M2.75 13.5c.6-2.5 2.7-4 5.25-4s4.65 1.5 5.25 4" />
+  </Base>
+);
+export const BrushIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M13.5 2.5 7.75 8.25" />
+    <path d="M7.75 8.25c-1.2-.9-3.1-.3-3.4 1.4-.2 1.2-.5 2.1-1.85 2.85 2.4.9 5.6.3 6.1-1.9.2-.9-.2-1.8-.85-2.35Z" />
+  </Base>
+);
+export const BadgeIcon = (p: P) => (
+  <Base {...p}>
+    <rect x="2.5" y="4" width="11" height="8" rx="1.5" />
+    <path d="M5 7h3.5M5 9.25h6" />
+  </Base>
+);

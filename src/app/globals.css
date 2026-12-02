@@ -3479,3 +3479,178 @@ html[data-intro="seen"] .intro {
   color: #fff;
   background: rgba(0, 0, 0, 0.35);
 }
+
+/* ---------- settings tabs ---------- */
+.settings-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.settings-tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  transition: border-color 0.15s ease, background 0.15s ease, translate 0.15s ease, box-shadow 0.15s ease;
+}
+.settings-tab:hover {
+  translate: 0 -1px;
+  border-color: var(--line-strong);
+}
+.settings-tab[data-on="true"] {
+  color: var(--ink);
+  border-color: var(--signal);
+  background: color-mix(in srgb, var(--signal) 8%, var(--surface));
+  box-shadow: 0 0 0 1px var(--signal);
+}
+.settings-tab-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: var(--ink-3);
+  background: var(--surface-2);
+}
+.settings-tab[data-on="true"] .settings-tab-icon {
+  color: #fff;
+  background: var(--signal);
+}
+[data-theme="pcb"] .settings-tab[data-on="true"] .settings-tab-icon {
+  color: #0e1116;
+}
+.settings-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 6px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.settings-group::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+/* ---------- personal chat background ---------- */
+.chat-bgimg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--cbg) center / cover no-repeat;
+  opacity: 0.13;
+  filter: saturate(0.85);
+}
+[data-theme="pcb"] .chat-bgimg {
+  opacity: 0.16;
+}
+.has-chatbg > *:not(.chat-bgimg) {
+  position: relative;
+  z-index: 1;
+}
+.has-chatbg .feed-glass {
+  background: transparent;
+}
+.chatbg-pick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  width: 160px;
+  height: 100px;
+  padding: 0 14px;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--chat-bg);
+  cursor: pointer;
+}
+.chatbg-pick::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--cbg, none) center / cover no-repeat;
+  opacity: 0.18;
+}
+.chatbg-pick[data-empty="true"]::before {
+  background: repeating-linear-gradient(135deg, var(--surface-2) 0 8px, transparent 8px 16px);
+  opacity: 1;
+}
+.chatbg-pick-bubble {
+  position: relative;
+  width: 62%;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.chatbg-pick-mine {
+  align-self: flex-end;
+  width: 45%;
+  background: var(--signal);
+  border-color: transparent;
+}
+.chatbg-pick:hover .header-pick-overlay,
+.chatbg-pick:focus-visible .header-pick-overlay,
+.chatbg-pick[data-busy="true"] .header-pick-overlay {
+  opacity: 1;
+}
+
+/* ---------- custom accents ---------- */
+.color-pill {
+  position: relative;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.color-pill:not([data-on="true"]) .color-pill-dot {
+  background: conic-gradient(#ff5f6d, #ffb35c, #ffe66d, #5ee2a0, #4fb3ff, #b07cff, #ff5f6d);
+}
+.color-pill:focus-within {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+.chat-accent-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  max-width: 340px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--chat-bg);
+  border: 1px solid var(--line);
+}
+.chat-accent-preview .bubble {
+  align-self: flex-start;
+  font-size: 12.5px;
+  padding: 6px 12px;
+}
+.chat-accent-preview .bubble-mine {
+  align-self: flex-end;
+}
+/* your chosen chat accent paints your own bubbles */
+.has-chat-accent .bubble-mine,
+.chat-accent-preview[style] .bubble-mine {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--chat-accent) 86%, #ffffff), var(--chat-accent));
+  color: var(--on-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 24px -12px color-mix(in srgb, var(--chat-accent) 70%, transparent);
+}
+.has-chat-accent .bubble-mine a,
+.has-chat-accent .bubble-mine .inline-code {
+  color: var(--on-accent);
+}
