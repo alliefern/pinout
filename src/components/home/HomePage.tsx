@@ -177,6 +177,12 @@ function RegisterButtons({ busy, onOAuth }: { busy: "google" | "github" | null; 
 
 export function HomePage() {
   const [auth, setAuth] = useAuthState();
+  // if Supabase falls back to the Site URL with a sign-in code, finish the sign-in
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code");
+    if (code) window.location.replace(`/auth/callback?code=${encodeURIComponent(code)}&next=/chat`);
+  }, []);
   const left = useFounders();
   const [busy, setBusy] = useState<"google" | "github" | null>(null);
   const [ready, setReady] = useState(false);

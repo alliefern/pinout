@@ -68,6 +68,19 @@ async function moderatedUpload(file: File, target: "attachment" | "avatar" | "he
   return json as Attachment;
 }
 
+/**
+ * Where Supabase sends people back after sign-in. On the live site that's
+ * always the canonical domain (the one allow-listed in Supabase), even when
+ * the visitor is on www: Vercel forwards it to the right host with the
+ * path and code intact. Previews and local dev use their own origin.
+ */
+function authCallbackUrl() {
+  const here = window.location.hostname.replace(/^www\./, "");
+  const canonical = process.env.NEXT_PUBLIC_SITE_URL;
+  const base = canonical && new URL(canonical).hostname.replace(/^www\./, "") === here ? canonical : window.location.origin;
+  return `${base.replace(/\/$/, "")}/auth/callback?next=/chat`;
+}
+
 /** POST to one of our own API routes as the signed-in user. */
 async function authedPost<T>(url: string, body: unknown = {}): Promise<T> {
   const { data: auth } = await getSupabase().auth.getSession();
@@ -103,13 +116,13 @@ export const supabaseBackend: Backend = {
   async signIn(provider) {
     await getSupabase().auth.signInWithOAuth({
       provider,
-      options: { redirectTo: `${window.location.origin}/auth/callback?next=/chat` },
+      options: { redirectTo: authCallbackUrl() },
     });
   },
   async signInWithEmail(email) {
     const { error } = await getSupabase().auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/chat`, shouldCreateUser: true },
+      options: { emailRedirectTo: authCallbackUrl(), shouldCreateUser: true },
     });
     if (error) throw new PinoutError(error.status === 429 ? "rate_limit" : "unknown", error.status === 429 ? "Too many links sent. Give it a minute." : "Couldn't send the link. Check the address and try again.");
     return "sent" as const;
