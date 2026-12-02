@@ -3,7 +3,7 @@ import { LegalPage } from "@/components/LegalPage";
 
 export const metadata: Metadata = { title: "Terms" };
 
-const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@pinout.chat";
+const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@pinoutchat.com";
 
 export default function Terms() {
   return (

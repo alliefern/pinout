@@ -83,7 +83,7 @@ export function SignInLanding() {
       </section>
 
       <footer className="mono flex items-center justify-between px-6 py-5 text-[11px] text-ink-3">
-        <span>pinout.chat</span>
+        <span>pinoutchat.com</span>
         <span className="flex gap-4">
           <Link href="/terms" className="text-link">
             Terms

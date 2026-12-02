@@ -8,7 +8,7 @@ import { ArrowRightIcon, CopyIcon, ThreadsIcon, XIcon } from "../Icons";
 import { FlipButton } from "../ui";
 import { FEATURED } from "@/lib/featured";
 
-const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@pinout.chat";
+const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@pinoutchat.com";
 const SHARE_TEXT =
   "Just grabbed a spot on Pinout, a quiet AOL-style chat room for AI builders. One room at a time, no DMs, no sneaky link-farming, just shipping. Come claim a low pin number:";
 
@@ -192,7 +192,7 @@ function Signup({ onDone }: { onDone: () => void }) {
 
 function Confirmation() {
   const [copied, setCopied] = useState(false);
-  const [url, setUrl] = useState("https://pinout.chat");
+  const [url, setUrl] = useState("https://pinoutchat.com");
   useEffect(() => setUrl(window.location.origin + window.location.pathname), []);
   const share = `${SHARE_TEXT} ${url}`;
   const copy = async () => {

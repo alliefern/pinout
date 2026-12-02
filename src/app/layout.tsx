@@ -11,7 +11,7 @@ import "./globals.css";
 import { THEME_BOOT } from "@/lib/prefs";
 import { ToastProvider } from "@/components/ui";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://pinout.chat";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://pinoutchat.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

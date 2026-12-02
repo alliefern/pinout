@@ -51,7 +51,7 @@ export default function SettingsPage() {
   const [tab, setTab] = useState<Tab>("profile");
   const [busy, setBusy] = useState(false);
   const [tagInput, setTagInput] = useState("");
-  const [origin, setOrigin] = useState("https://pinout.chat");
+  const [origin, setOrigin] = useState("https://pinoutchat.com");
   const file = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
 
