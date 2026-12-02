@@ -160,6 +160,7 @@ export function StampRow({
             key={s.id}
             type="button"
             className="stamp-chip"
+            data-stamp={s.id}
             data-mine={s.mine}
             data-tip={s.label}
             aria-label={`${s.label} ${s.n}`}
@@ -184,9 +185,10 @@ export function StampPicker({ onPick, mine }: { onPick: (s: Stamp) => void; mine
             key={s.id}
             type="button"
             data-tip={s.label}
+            data-stamp={s.id}
+            data-on={mine.has(s.id) ? "true" : undefined}
             aria-label={s.label}
             onClick={() => onPick(s.id)}
-            style={mine.has(s.id) ? { color: "var(--signal)" } : undefined}
           >
             <Icon size={14} />
           </button>

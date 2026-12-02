@@ -675,10 +675,12 @@ export function ChatApp() {
 
   const del = useCallback(
     async (m: Message) => {
-      if (!window.confirm("Delete this message for everyone?")) return;
+      const own = m.user_id === meRef.current?.id;
+      if (!window.confirm(own ? "Delete your message?" : "Delete this message for everyone?")) return;
       try {
-        await backend.adminDeleteMessage(m.id);
-        setMessages((list) => list?.map((x) => (x.id === m.id ? { ...x, deleted_at: new Date().toISOString(), body: "", attachment: null } : x)) ?? null);
+        await backend.deleteMessage(m.id);
+        const data = (own ? { self_deleted: true } : {}) as Message["data"];
+        setMessages((list) => list?.map((x) => (x.id === m.id ? { ...x, deleted_at: new Date().toISOString(), body: "", attachment: null, data } : x)) ?? null);
       } catch (e) {
         toast(toPinoutError(e).message);
       }

@@ -825,12 +825,15 @@ export const demoBackend: Backend = {
     save(db);
   },
 
-  async adminDeleteMessage(mid) {
+  async deleteMessage(mid) {
+    const u = requireUid();
     const db = load();
     const m = db.messages.find((x) => x.id === mid);
-    if (!m) return;
-    if (!m.deleted_at) logBreaker(db, m.user_id, "removed", { by: uid(), excerpt: m.body.slice(0, 140), room_id: m.room_id });
-    Object.assign(m, { deleted_at: new Date().toISOString(), body: "", attachment: null, data: {} });
+    if (!m || m.deleted_at) return;
+    const own = m.user_id === u;
+    if (!own && !db.profiles[u]?.is_admin) throw new PinoutError("admin_only");
+    if (!own) logBreaker(db, m.user_id, "removed", { by: u, excerpt: m.body.slice(0, 140), room_id: m.room_id });
+    Object.assign(m, { deleted_at: new Date().toISOString(), body: "", attachment: null, data: own ? { self_deleted: true } : {} });
     save(db);
     emit({ table: "messages", row: m });
   },

@@ -732,3 +732,24 @@ begin
 end $$;
 revoke execute on function public.report_breaker(text, text, uuid) from public, anon;
 grant execute on function public.report_breaker(text, text, uuid) to authenticated;
+
+-- Delete a message: your own (quietly) or anyone's if you're an admin
+-- (that path goes through admin_delete_message, which logs a breaker).
+create or replace function public.delete_message(p_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_owner uuid;
+begin
+  select user_id into v_owner from public.messages where id = p_id and deleted_at is null;
+  if not found then return; end if;
+  if v_owner = auth.uid() then
+    update public.messages
+      set deleted_at = now(), body = '', attachment = null, data = jsonb_build_object('self_deleted', true)
+      where id = p_id;
+  elsif public.is_admin() then
+    perform public.admin_delete_message(p_id);
+  else
+    raise exception 'forbidden';
+  end if;
+end $$;
+revoke execute on function public.delete_message(uuid) from public, anon;
+grant execute on function public.delete_message(uuid) to authenticated;

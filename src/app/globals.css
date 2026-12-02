@@ -2426,29 +2426,70 @@ header .ml-auto [data-tip]:last-child::after {
 
 /* ---------- react: smiley beside the bubble ---------- */
 .msg-line {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
 }
 .msg-line-mine {
   justify-content: flex-end;
+}
+/* hover tools beside the bubble: react, reply, delete, ban */
+.msg-tools {
+  /* floats beside the bubble so it never changes how text wraps */
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 4px);
+  transform: translateY(-50%);
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.1s ease;
+}
+.msg-tools[data-side="mine"] {
+  left: auto;
+  right: calc(100% + 4px);
+  flex-direction: row-reverse;
+}
+.msg:hover .msg-tools,
+.msg-tools:focus-within,
+.msg-tools:has(.react-wrap[data-open="true"]) {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* touch: tap a message to bring up its tools */
+.msg:focus-within .msg-tools {
+  opacity: 1;
+  pointer-events: auto;
+}
+.msg:focus {
+  outline: none;
 }
 .react-wrap {
   position: relative;
   flex: none;
   display: inline-flex;
-  opacity: 0;
-  transition: opacity 0.12s ease;
 }
-.msg:hover .react-wrap,
-.react-wrap:focus-within,
-.react-wrap[data-open="true"] {
-  opacity: 1;
+.tool-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  color: var(--ink-3);
+  transition: color 0.1s ease, background 0.1s ease;
 }
-@media (hover: none) {
-  .react-wrap {
-    opacity: 0.6;
-  }
+.tool-btn:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+.tool-danger:hover {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
 }
 .react-btn {
   display: inline-flex;
@@ -2519,5 +2560,54 @@ header .ml-auto [data-tip]:last-child::after {
 @media (prefers-reduced-motion: reduce) {
   .react-tray {
     animation: none;
+  }
+}
+
+/* ---------- stamp colors: each reaction lights up in its own color ---------- */
+[data-stamp="hype"] { --stamp: #f07a12; }
+[data-stamp="relatable"] { --stamp: #1f7cff; }
+[data-stamp="smart"] { --stamp: #d9a400; }
+[data-stamp="cooking"] { --stamp: #ef3b2d; }
+[data-stamp="shipped"] { --stamp: #1fae5b; }
+[data-theme="pcb"] [data-stamp="hype"] { --stamp: #ff9a3d; }
+[data-theme="pcb"] [data-stamp="relatable"] { --stamp: #4da3ff; }
+[data-theme="pcb"] [data-stamp="smart"] { --stamp: #ffd43b; }
+[data-theme="pcb"] [data-stamp="cooking"] { --stamp: #ff5a4e; }
+[data-theme="pcb"] [data-stamp="shipped"] { --stamp: #3ddc84; }
+.react-tray button[data-stamp]:hover,
+.react-tray button[data-on="true"] {
+  color: var(--stamp);
+  background: color-mix(in srgb, var(--stamp) 15%, transparent);
+}
+.stamp-chip[data-stamp]:hover {
+  color: var(--stamp);
+  border-color: color-mix(in srgb, var(--stamp) 55%, transparent);
+  background: color-mix(in srgb, var(--stamp) 10%, var(--surface));
+}
+.stamp-chip[data-stamp][data-mine="true"] {
+  color: var(--stamp);
+  border-color: color-mix(in srgb, var(--stamp) 60%, transparent);
+  background: color-mix(in srgb, var(--stamp) 12%, var(--surface));
+}
+.feed-glass {
+  overflow-x: hidden;
+}
+@media (max-width: 640px) {
+  /* no room beside the bubble on phones: tools sit on its top corner */
+  .msg-tools,
+  .msg-tools[data-side="mine"] {
+    top: -16px;
+    left: auto;
+    right: 4px;
+    transform: none;
+    padding: 1px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+  }
+  .msg-tools[data-side="mine"] {
+    right: auto;
+    left: 4px;
   }
 }

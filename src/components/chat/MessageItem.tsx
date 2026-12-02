@@ -154,11 +154,34 @@ function MessageItemBase(p: MessageItemProps) {
   const [fresh] = useState(() => Date.now() - new Date(m.created_at).getTime() < 4000);
   const isText = m.kind === "text" && !deleted;
   const canReact = !deleted && m.kind !== "feedback";
+  const canDelete = !deleted && (isMine || p.isAdmin);
+  const tools = deleted ? null : (
+    <span className="msg-tools" data-side={isMine ? "mine" : "theirs"}>
+      {canReact && <ReactButton mine={mineStamps} side={isMine ? "mine" : "theirs"} onPick={(s) => p.onReact(m, s, !mineStamps.has(s))} />}
+      {m.kind !== "feedback" && (
+        <button type="button" className="tool-btn" data-tip="Reply" aria-label="Reply" onClick={() => p.onReply(m)}>
+          <ReplyIcon size={14} />
+        </button>
+      )}
+      {canDelete && (
+        <button type="button" className="tool-btn tool-danger" data-tip="Delete" aria-label="Delete message" onClick={() => p.onDelete(m)}>
+          <TrashIcon size={14} />
+        </button>
+      )}
+      {p.isAdmin && !isMine && (
+        <button type="button" className="tool-btn tool-danger" data-tip="Ban" aria-label="Ban user" onClick={() => p.onBan(m.user_id)}>
+          <BanIcon size={14} />
+        </button>
+      )}
+    </span>
+  );
   const rootRef = useRef<HTMLDivElement>(null);
   useSendBump(rootRef, fresh, p.bump ?? "soft", p.hitById, p.hitByAt, Boolean(p.hitHard));
 
   const body = deleted ? (
-    <div className="mono text-[11.5px] italic text-ink-3">message removed by a moderator</div>
+    <div className="mono text-[11.5px] italic text-ink-3">
+      {(m.data as { self_deleted?: boolean })?.self_deleted ? "message deleted" : "message removed by a moderator"}
+    </div>
   ) : m.kind === "ship" ? (
     <ShipBody message={m} author={author} reactions={p.reactions} isMine={isMine} />
   ) : m.kind === "prompt" ? (
@@ -180,7 +203,7 @@ function MessageItemBase(p: MessageItemProps) {
   );
 
   return (
-    <div ref={rootRef} className={`msg ${isMine ? "msg-mine" : ""}`} id={`m-${m.id}`} data-flash={p.flash} data-fresh={fresh ? "true" : undefined}>
+    <div ref={rootRef} tabIndex={-1} className={`msg ${isMine ? "msg-mine" : ""}`} id={`m-${m.id}`} data-flash={p.flash} data-fresh={fresh ? "true" : undefined}>
       {m.reply_to && (
         <div
           className={`trace-ref ${isMine ? "trace-ref-mine" : ""}`}
@@ -205,8 +228,8 @@ function MessageItemBase(p: MessageItemProps) {
         // your messages: right side, no avatar or name, like texting
         <div className="flex flex-col items-end">
           {showHeader && <span className="mono mb-1 mr-1 text-[10px] text-ink-3">{clock(m.created_at)}</span>}
-          <div className={`msg-line msg-line-mine ${isText ? "max-w-[min(600px,90%)]" : "max-w-full"}`}>
-            {canReact && <ReactButton mine={mineStamps} side="mine" onPick={(s) => p.onReact(m, s, !mineStamps.has(s))} />}
+          <div className={`msg-line msg-line-mine ${isText ? "max-w-[min(560px,85%)]" : "max-w-full"}`}>
+            {tools}
             <div className="msg-body flex min-w-0 max-w-full flex-col items-end">{body}</div>
           </div>
           {!deleted && m.kind !== "feedback" && (
@@ -239,36 +262,15 @@ function MessageItemBase(p: MessageItemProps) {
                 </span>
               </div>
             )}
-            <div className={`msg-line ${isText ? "max-w-[min(600px,90%)]" : "max-w-full"}`}>
+            <div className={`msg-line ${isText ? "max-w-[min(560px,85%)]" : "max-w-full"}`}>
               <div className="msg-body flex min-w-0 max-w-full flex-col items-start">{body}</div>
-              {canReact && <ReactButton mine={mineStamps} side="theirs" onPick={(s) => p.onReact(m, s, !mineStamps.has(s))} />}
+              {tools}
             </div>
             {!deleted && m.kind !== "feedback" && <StampRow reactions={p.reactions} meId={p.meId} onToggle={(s, on) => p.onReact(m, s, on)} />}
           </div>
         </div>
       )}
 
-      {!deleted && (m.kind !== "feedback" || p.isAdmin) && (
-        <div className="msg-actions">
-            <>
-              {m.kind !== "feedback" && (
-                <button type="button" data-tip="Reply" aria-label="Reply" onClick={() => p.onReply(m)}>
-                  <ReplyIcon size={14} />
-                </button>
-              )}
-              {p.isAdmin && (
-                <button type="button" data-tip="Delete" aria-label="Delete message" onClick={() => p.onDelete(m)}>
-                  <TrashIcon size={14} />
-                </button>
-              )}
-              {p.isAdmin && !isMine && (
-                <button type="button" data-tip="Ban" aria-label="Ban user" onClick={() => p.onBan(m.user_id)}>
-                  <BanIcon size={14} />
-                </button>
-              )}
-            </>
-        </div>
-      )}
     </div>
   );
 }

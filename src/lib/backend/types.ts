@@ -99,7 +99,8 @@ export interface Backend {
   createSponsorInquiry(input: Omit<SponsorInquiry, "id" | "status" | "created_at">): Promise<void>;
 
   // admin
-  adminDeleteMessage(id: string): Promise<void>;
+  /** your own message, or anyone's if you're an admin */
+  deleteMessage(id: string): Promise<void>;
   adminBanUser(userId: string, ban: boolean): Promise<void>;
   adminListInquiries(): Promise<SponsorInquiry[]>;
   adminApproveInquiry(id: string): Promise<void>;

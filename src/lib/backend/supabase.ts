@@ -288,8 +288,8 @@ export const supabaseBackend: Backend = {
     must(await getSupabase().from("sponsor_inquiries").insert(input));
   },
 
-  async adminDeleteMessage(id) {
-    must(await getSupabase().rpc("admin_delete_message", { p_id: id }));
+  async deleteMessage(id) {
+    must(await getSupabase().rpc("delete_message", { p_id: id }));
   },
   async adminBanUser(userId, ban) {
     must(await getSupabase().rpc("admin_ban_user", { p_user: userId, p_ban: ban }));
