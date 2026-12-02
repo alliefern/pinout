@@ -118,7 +118,9 @@ export const ACCENTS: { id: import("./types").ProfileAccent; label: string }[] =
 ];
 
 /** Pins at or below this number are Founding pins. */
-export const FOUNDING_PINS = 500;
+/** The first 50 signups are founders: they wear the crown, always. */
+export const FOUNDING_PINS = 50;
+export const isFounder = (pin: number | null | undefined) => typeof pin === "number" && pin >= 1 && pin <= FOUNDING_PINS;
 
 export const COPY = {
   placeholder: "Drop a signal (or type /ship, /prompt, /poll, /sprint)...",

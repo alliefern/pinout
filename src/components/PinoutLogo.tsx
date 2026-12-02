@@ -14,7 +14,7 @@ import type { CSSProperties } from "react";
 
 export type LogoVariant = "hero" | "navbar" | "icon" | "favicon";
 
-const PADS: [number, number][] = [
+export const PADS: [number, number][] = [
   [280, 355],
   [1180, 355],
   [730, 730],
@@ -22,7 +22,7 @@ const PADS: [number, number][] = [
   [1180, 1130],
 ];
 
-const TRACES = [
+export const TRACES = [
   "M280 355H1180",
   "M280 355V1130",
   "M1180 355V605L1255 680V1060L1190 1125",

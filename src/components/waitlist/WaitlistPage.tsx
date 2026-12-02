@@ -343,7 +343,7 @@ export function WaitlistPage() {
       <main className="relative flex min-h-[calc(100dvh-76px)] flex-col items-center justify-center px-5 pb-20 pt-4 text-center sm:px-6">
         <ChipArt />
 
-        <span className="wl-bracket mt-8">EARLY ACCESS · FIRST 500 GET LOW PINS</span>
+        <span className="wl-bracket mt-8">EARLY ACCESS · FIRST 50 GET THE FOUNDERS CROWN</span>
 
         <h1 className="wl-title mt-5">
           Building alone <del className="strike">is lonely</del> doesn&apos;t have to be.

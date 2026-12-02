@@ -53,6 +53,8 @@ export interface Backend {
   // auth
   getUserId(): Promise<string | null>;
   signIn(provider: "google" | "github"): Promise<void>;
+  /** magic link: "sent" when an email went out, "signed_in" when it signed in right away (demo) */
+  signInWithEmail(email: string): Promise<"sent" | "signed_in">;
   signOut(): Promise<void>;
 
   // profiles

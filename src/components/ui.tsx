@@ -13,7 +13,7 @@ import {
 import { createPortal } from "react-dom";
 import { CloseIcon } from "./Icons";
 import type { Profile } from "@/lib/types";
-import { FRAME_IDS } from "@/lib/constants";
+import { FRAME_IDS, isFounder } from "@/lib/constants";
 
 /* ---------------------------------------------------------------------------
    FlipButton: default label slides up and out, micro-copy slides up from below.
@@ -129,22 +129,26 @@ export function Avatar({
   const raw = profile?.avatar_frame;
   // frames retired in older builds (solder, gold, trans) just fall back to none
   const frame = raw && raw !== "none" && FRAME_IDS.has(raw) ? raw : null;
-  if (!frame) return <AvatarCore profile={profile} size={size} />;
-  const fw = Math.max(2, Math.round(size * (frame === "lace" ? 0.12 : 0.08)));
-  const crown = frame === "founding";
+  // founders (first 50 pins) always wear the crown, whatever frame they pick
+  const crown = isFounder(profile?.pin);
   const cw = Math.max(9, Math.round(size * 0.42));
+  const gap = `${Math.max(2, Math.round(size * 0.07))}px`;
+  if (!frame) {
+    if (!crown) return <AvatarCore profile={profile} size={size} />;
+    return (
+      <span className="av-crowned" style={{ width: size, height: size, ["--crown-gap" as string]: gap }}>
+        <AvatarCore profile={profile} size={size} />
+        <Crown width={cw} />
+      </span>
+    );
+  }
+  const fw = Math.max(2, Math.round(size * (frame === "lace" ? 0.12 : 0.08)));
   return (
     <span
       className="av-frame"
       data-frame={frame}
       data-animate={animate ? "true" : undefined}
-      style={{
-        width: size,
-        height: size,
-        padding: fw,
-        ["--fw" as string]: `${fw}px`,
-        ["--crown-gap" as string]: `${Math.max(2, Math.round(size * 0.07))}px`,
-      }}
+      style={{ width: size, height: size, padding: fw, ["--fw" as string]: `${fw}px`, ["--crown-gap" as string]: gap }}
     >
       <AvatarCore profile={profile} size={size - fw * 2} />
       {crown && <Crown width={cw} />}
@@ -153,7 +157,7 @@ export function Avatar({
 }
 
 /** Small line-art crown that floats just above founding avatars and keeps redrawing. */
-function Crown({ width }: { width: number }) {
+export function Crown({ width }: { width: number }) {
   return (
     <svg
       className="av-crown"

@@ -339,7 +339,7 @@ export default function SettingsPage() {
                       >
                         <Avatar profile={{ ...draft, avatar_frame: f.id as AvatarFrame }} size={48} animate={on} />
                         <span className="mt-1.5 text-[11.5px] font-medium">{f.label}</span>
-                        {f.foundingOnly && <span className="mono text-[9px] tracking-wider" style={{ color: "var(--gold)" }}>{locked ? "PINS 1-500" : "YOURS"}</span>}
+                        {f.foundingOnly && <span className="mono text-[9px] tracking-wider" style={{ color: "var(--gold)" }}>{locked ? "FIRST 50" : "YOURS"}</span>}
                       </button>
                     );
                   })}

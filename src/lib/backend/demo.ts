@@ -4,7 +4,7 @@
 // so the preview works before Supabase is connected. Same interface as the real one.
 
 import { preflight } from "../commands";
-import { ALLOWED_FILES, FRAME_IDS, MAX_FILE_BYTES } from "../constants";
+import { ALLOWED_FILES, FOUNDING_PINS, FRAME_IDS, MAX_FILE_BYTES } from "../constants";
 import { normalizeAvatar } from "../image";
 import { describeForSummary } from "../summary";
 import { PinoutError } from "../errors";
@@ -504,6 +504,29 @@ async function demoUpload(file: File) {
   return { id: id(), url, name: file.name, mime: file.type || "text/markdown", size: file.size };
 }
 
+/** Create this browser's demo pin if it doesn't have one yet. */
+function ensureDemoPin() {
+  const db = load();
+  let u = uid();
+  if (!u || !db.profiles[u]) {
+    u = `demo-${id()}`;
+    db.pinSeq += 1;
+    db.profiles[u] = botProfile({
+      id: u,
+      pin: db.pinSeq,
+      handle: null as unknown as string,
+      is_admin: true, // the demo visitor can try the admin tools
+      // the first 50 pins are founders, same as the real database
+      avatar_frame: db.pinSeq <= FOUNDING_PINS ? "founding" : "none",
+      last_seen_at: new Date().toISOString(),
+      created_at: new Date().toISOString(),
+    });
+    db.profiles[u].handle = null;
+    save(db);
+    localStorage.setItem(UID_KEY, u);
+  }
+}
+
 export const demoBackend: Backend = {
   mode: "demo",
 
@@ -512,28 +535,18 @@ export const demoBackend: Backend = {
     return u && load().profiles[u] ? u : null;
   },
   async signIn() {
-    const db = load();
-    let u = uid();
-    if (!u || !db.profiles[u]) {
-      u = `demo-${id()}`;
-      db.pinSeq += 1;
-      db.profiles[u] = botProfile({
-        id: u,
-        pin: db.pinSeq,
-        handle: null as unknown as string,
-        is_admin: true, // the demo visitor can try the admin tools
-        last_seen_at: new Date().toISOString(),
-        created_at: new Date().toISOString(),
-      });
-      db.profiles[u].handle = null;
-      save(db);
-      localStorage.setItem(UID_KEY, u);
-    }
+    ensureDemoPin();
     window.location.href = "/chat";
+  },
+  async signInWithEmail() {
+    ensureDemoPin();
+    window.location.href = "/chat";
+    return "signed_in" as const;
   },
   async signOut() {
     localStorage.removeItem(UID_KEY);
   },
+
 
   async getMyProfile() {
     const u = uid();

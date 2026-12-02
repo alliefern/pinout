@@ -62,6 +62,8 @@ returns trigger language plpgsql security definer set search_path = public as $$
 begin
   insert into public.profiles (id, avatar_url)
   values (new.id, new.raw_user_meta_data ->> 'avatar_url');
+  -- the first 50 signups are founders: gold ring on by default, crown for good
+  update public.profiles set avatar_frame = 'founding' where id = new.id and pin <= 50;
   return new;
 end $$;
 
@@ -86,8 +88,8 @@ begin
     new.banned_at := old.banned_at;
     new.created_at := old.created_at;
   end if;
-  -- the Founding frame belongs to the first 500 pins
-  if new.avatar_frame = 'founding' and new.pin > 500 then
+  -- the Founding frame belongs to the first 50 pins
+  if new.avatar_frame = 'founding' and new.pin > 50 then
     new.avatar_frame := case when old.avatar_frame = 'founding' then 'none' else old.avatar_frame end;
   end if;
   return new;

@@ -106,6 +106,14 @@ export const supabaseBackend: Backend = {
       options: { redirectTo: `${window.location.origin}/auth/callback?next=/chat` },
     });
   },
+  async signInWithEmail(email) {
+    const { error } = await getSupabase().auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/chat`, shouldCreateUser: true },
+    });
+    if (error) throw new PinoutError(error.status === 429 ? "rate_limit" : "unknown", error.status === 429 ? "Too many links sent. Give it a minute." : "Couldn't send the link. Check the address and try again.");
+    return "sent" as const;
+  },
   async signOut() {
     await getSupabase().auth.signOut();
   },
