@@ -7,6 +7,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { backend } from "@/lib/backend";
 import { FOUNDING_PINS } from "@/lib/constants";
+import type { Sponsor } from "@/lib/types";
 import { PinoutLogo } from "../PinoutLogo";
 import { ThemeToggle } from "../HeaderToggles";
 import { ArrowRightIcon, GitHubIcon, GoogleIcon } from "../Icons";
@@ -85,6 +86,7 @@ function Nav({ auth, onLogout }: { auth: "unknown" | "out" | "in"; onLogout: () 
       <div className="home-pills">
         <a href="#inside">Inside</a>
         <a href="#founders">Founders</a>
+        <Link href="/sponsor">Sponsor</Link>
       </div>
       <div className="flex flex-none items-center gap-2">
         <span className="hidden sm:inline-flex">
@@ -190,6 +192,13 @@ export function HomePage() {
     if (code) window.location.replace(`/auth/callback?code=${encodeURIComponent(code)}&next=/chat`);
   }, []);
   const left = useFounders();
+  const [featured, setFeatured] = useState<Sponsor[]>([]);
+  useEffect(() => {
+    backend
+      .listSponsors()
+      .then((list) => setFeatured(list.filter((sp) => sp.active && sp.featured)))
+      .catch(() => {});
+  }, []);
   const [busy, setBusy] = useState<"google" | "github" | null>(null);
   const [ready, setReady] = useState(false);
   const page = useRef<HTMLDivElement>(null);
@@ -347,8 +356,26 @@ export function HomePage() {
         </section>
 
         <footer className="home-foot">
-          <span className="mono">pinoutchat.com</span>
+          <span className="mono">
+            pinoutchat.com
+            {featured.length > 0 && (
+              <span className="ml-3 text-ink-3">
+                Sponsored by{" "}
+                {featured.map((sp, i) => (
+                  <span key={sp.id}>
+                    {i > 0 && ", "}
+                    <a href={sp.url} target="_blank" rel="noopener sponsored" className="text-link">
+                      {sp.name}
+                    </a>
+                  </span>
+                ))}
+              </span>
+            )}
+          </span>
           <span className="flex gap-4">
+            <Link href="/sponsor" className="text-link">
+              Sponsor
+            </Link>
             <Link href="/terms" className="text-link">
               Terms
             </Link>

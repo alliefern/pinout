@@ -113,6 +113,8 @@ export interface Backend {
   adminSetIdeaStatus(id: string, status: Idea["status"]): Promise<void>;
   adminListSponsors(): Promise<Sponsor[]>;
   adminSetSponsorActive(id: string, active: boolean): Promise<void>;
+  /** Mainboard: name this sponsor on the homepage */
+  adminSetSponsorFeatured(id: string, featured: boolean): Promise<void>;
 
   // stats + previews
   getProfileStats(userId: string, since: Date | null): Promise<ProfileStats>;

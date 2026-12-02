@@ -290,28 +290,7 @@ function seed(): DB {
       },
     ],
     idea_votes: [],
-    sponsors: [
-      {
-        id: "sp-cursor",
-        name: "Cursor",
-        url: "https://cursor.com",
-        description: "The AI code editor built for shipping fast.",
-        icon_url: null,
-        active: true,
-        impressions: 0,
-        clicks: 0,
-      },
-      {
-        id: "sp-apify",
-        name: "Apify",
-        url: "https://apify.com",
-        description: "Scrape any site and feed clean data straight to your agents.",
-        icon_url: null,
-        active: true,
-        impressions: 0,
-        clicks: 0,
-      },
-    ],
+    sponsors: [],
     inquiries: [],
     feedback_ratings: [],
     feedback_notes: [],
@@ -371,6 +350,11 @@ function keepBotsChatting(db: DB) {
 }
 
 function upgrade(db: DB): DB {
+  // old demo boards seeded real brands as sponsors; they never were, so drop them
+  if (db.sponsors.some((s) => s.id === "sp-cursor" || s.id === "sp-apify")) {
+    db.sponsors = db.sponsors.filter((s) => s.id !== "sp-cursor" && s.id !== "sp-apify");
+    save(db);
+  }
   // bots moved to the painted card themes; legacy paper/pcb cards go plain
   if (db.profiles["bot-mara"]?.card_theme === ("trans" as Profile["card_theme"])) {
     BOTS.forEach((b) => db.profiles[b.id] && (db.profiles[b.id].card_theme = b.card_theme));
@@ -895,6 +879,12 @@ export const demoBackend: Backend = {
   },
   async adminListSponsors() {
     return load().sponsors;
+  },
+  async adminSetSponsorFeatured(sid, featured) {
+    const db = load();
+    const s = db.sponsors.find((x) => x.id === sid);
+    if (s) s.featured = featured;
+    save(db);
   },
   async adminSetSponsorActive(sid, active) {
     const db = load();

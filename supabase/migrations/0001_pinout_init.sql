@@ -255,9 +255,7 @@ create table public.sponsors (
   created_at timestamptz not null default now()
 );
 
-insert into public.sponsors (name, url, description, icon_url) values
-  ('Cursor', 'https://cursor.com', 'The AI code editor built for shipping fast.', null),
-  ('Apify', 'https://apify.com', 'Scrape any site and feed clean data straight to your agents.', null);
+-- no seed sponsors: the sidebar shows a "your tool here" card until a real one signs
 
 create table public.sponsor_inquiries (
   id uuid primary key default gen_random_uuid(),

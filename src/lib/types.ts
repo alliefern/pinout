@@ -166,7 +166,11 @@ export interface Sponsor {
   active: boolean;
   impressions: number;
   clicks: number;
+  /** Mainboard sponsors are named on the homepage */
+  featured?: boolean;
 }
+
+export type SponsorPackage = "launch_week" | "signal" | "mainboard";
 
 export interface SponsorInquiry {
   id: string;
@@ -174,6 +178,8 @@ export interface SponsorInquiry {
   url: string;
   pitch: string;
   email: string;
+  package?: SponsorPackage | null;
+  notes?: string | null;
   status: "new" | "approved" | "declined";
   created_at: string;
 }

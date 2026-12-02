@@ -10,6 +10,8 @@ import { TrashIcon } from "@/components/Icons";
 
 const DAY = 86_400_000;
 
+const PACKAGE_LABEL: Record<string, string> = { launch_week: "Launch Week · $49", signal: "Signal · $149/mo", mainboard: "Mainboard · $399/mo" };
+
 function ago(iso: string) {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
   if (m < 1) return "now";
@@ -344,7 +346,11 @@ export default function AdminPage() {
                       <div className="font-semibold">{q.tool_name}</div>
                       <a className="text-link mono text-[11px]" href={q.url} target="_blank" rel="noopener noreferrer">{q.url}</a>
                     </td>
-                    <td className={`${td} text-ink-2`}>{q.pitch}</td>
+                    <td className={`${td} text-ink-2`}>
+                      {q.package && <span className="pill mb-1 inline-flex">{PACKAGE_LABEL[q.package] ?? q.package}</span>}
+                      <div>{q.pitch}</div>
+                      {q.notes && <div className="mt-1 text-[12px] text-ink-3">{q.notes}</div>}
+                    </td>
                     <td className={`${td} mono text-[11px]`}>{q.email}</td>
                     <td className={`${td} text-right`}>
                       {q.status === "new" ? (
@@ -372,6 +378,7 @@ export default function AdminPage() {
                   <th className={td}>Impressions</th>
                   <th className={td}>Clicks</th>
                   <th className={td}>CTR</th>
+                  <th className={td}>Homepage</th>
                   <th className={td}>Live</th>
                 </tr>
               </thead>
@@ -385,6 +392,13 @@ export default function AdminPage() {
                     <td className={`${td} mono`}>{s.impressions}</td>
                     <td className={`${td} mono`}>{s.clicks}</td>
                     <td className={`${td} mono`}>{s.impressions ? ((s.clicks / s.impressions) * 100).toFixed(1) + "%" : "--"}</td>
+                    <td className={td}>
+                      <Switch
+                        checked={Boolean(s.featured)}
+                        label={`${s.name} on the homepage`}
+                        onChange={(v) => run(() => backend.adminSetSponsorFeatured(s.id, v), v ? "Named on the homepage." : "Off the homepage.")}
+                      />
+                    </td>
                     <td className={td}>
                       <Switch checked={s.active} label={`${s.name} live`} onChange={(v) => run(() => backend.adminSetSponsorActive(s.id, v), v ? "Live." : "Paused.")} />
                     </td>

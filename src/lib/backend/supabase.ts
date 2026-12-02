@@ -335,6 +335,9 @@ export const supabaseBackend: Backend = {
   async adminListSponsors() {
     return must(await getSupabase().from("sponsors").select("*").order("created_at"));
   },
+  async adminSetSponsorFeatured(id, featured) {
+    must(await getSupabase().from("sponsors").update({ featured }).eq("id", id));
+  },
   async adminSetSponsorActive(id, active) {
     must(await getSupabase().from("sponsors").update({ active }).eq("id", id));
   },

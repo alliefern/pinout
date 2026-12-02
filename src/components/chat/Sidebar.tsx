@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { backend } from "@/lib/backend";
 import type { Room, Sponsor } from "@/lib/types";
-import { FlipButton, Modal, useToast } from "../ui";
 import { ArrowRightIcon } from "../Icons";
 import { RoomIcon } from "../RoomIcons";
 
@@ -107,11 +107,12 @@ function SponsorIcon({ s }: { s: Sponsor }) {
 export function SponsorWidget() {
   const [sponsors, setSponsors] = useState<Sponsor[]>([]);
   const [idx, setIdx] = useState(0);
-  const [modal, setModal] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const seen = useRef(new Set<string>());
 
   useEffect(() => {
     backend.listSponsors().then((s) => {
+      setLoaded(true);
       setSponsors(s);
       setIdx(Math.floor(Math.random() * Math.max(1, s.length)));
     });
@@ -143,9 +144,11 @@ export function SponsorWidget() {
     <div>
       <div className="mb-1.5 flex items-center justify-between px-0.5">
         <span className="micro">Recommended</span>
-        <span className="mono rounded-[4px] border px-1 text-[9px] leading-[14px] text-ink-3" style={{ borderColor: "var(--line)" }}>
-          AD
-        </span>
+        {current && (
+          <span className="mono rounded-[4px] border px-1 text-[9px] leading-[14px] text-ink-3" style={{ borderColor: "var(--line)" }}>
+            AD
+          </span>
+        )}
       </div>
       {current ? (
         <a
@@ -162,77 +165,28 @@ export function SponsorWidget() {
             <span className="block text-[11.5px] leading-snug text-ink-3">{current.description.slice(0, 65)}</span>
           </span>
         </a>
+      ) : loaded ? (
+        // nobody's sponsoring right now: say so, and point at the page
+        <Link
+          href="/sponsor"
+          className="flex items-center gap-2.5 rounded-lg border border-dashed p-2.5 transition-colors hover:border-[var(--line-strong)]"
+          style={{ borderColor: "var(--line-strong)" }}
+        >
+          <span className="display flex h-7 w-7 flex-none items-center justify-center rounded-[7px] text-[13px] text-ink-3" style={{ border: "1px dashed var(--line-strong)" }} aria-hidden="true">
+            +
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-[13px] font-semibold">Your tool here</span>
+            <span className="block text-[11.5px] leading-snug text-ink-3">Reach people who build with AI.</span>
+          </span>
+        </Link>
       ) : (
         <div className="skeleton h-[54px]" />
       )}
-      <button type="button" onClick={() => setModal(true)} className="text-link mono mt-1.5 px-0.5 text-[10.5px]">
+      <Link href="/sponsor" className="text-link mono mt-1.5 inline-block px-0.5 text-[10.5px]">
         Sponsor this spot -&gt;
-      </button>
-      {modal && <SponsorModal onClose={() => setModal(false)} />}
+      </Link>
     </div>
   );
 }
 
-function SponsorModal({ onClose }: { onClose: () => void }) {
-  const toast = useToast();
-  const [form, setForm] = useState({ tool_name: "", url: "", pitch: "", email: "" });
-  const [done, setDone] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const valid = useMemo(
-    () => form.tool_name.trim() && /^https?:\/\/\S+\.\S+/.test(form.url) && form.pitch.trim() && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email),
-    [form],
-  );
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });
-
-  return (
-    <Modal open onClose={onClose} label="Sponsor this spot">
-      <div className="p-6">
-        <h2 className="pr-8 text-[19px]">Put your tool on the board.</h2>
-        <p className="mt-1.5 text-[13px] text-ink-2">
-          Get in front of AI builders shipping daily. One clean, text-first card in the sidebar. No ugly banners, no popups.
-        </p>
-        {done ? (
-          <p className="mono mt-6 text-[12px]">Got it. We&apos;ll be in touch.</p>
-        ) : (
-          <form
-            className="mt-5 space-y-3"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (!valid) return;
-              setBusy(true);
-              try {
-                await backend.createSponsorInquiry(form);
-                setDone(true);
-              } catch {
-                toast("Couldn't send. Try again.");
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            <div>
-              <label className="label" htmlFor="sp-name">Tool name</label>
-              <input id="sp-name" className="field" value={form.tool_name} onChange={set("tool_name")} maxLength={60} />
-            </div>
-            <div>
-              <label className="label" htmlFor="sp-url">URL</label>
-              <input id="sp-url" className="field" value={form.url} onChange={set("url")} placeholder="https://" maxLength={300} />
-            </div>
-            <div>
-              <label className="label" htmlFor="sp-pitch">1-line pitch</label>
-              <input id="sp-pitch" className="field" value={form.pitch} onChange={set("pitch")} maxLength={65} />
-              <div className="mono mt-1 text-right text-[10px] text-ink-3">{form.pitch.length}/65</div>
-            </div>
-            <div>
-              <label className="label" htmlFor="sp-email">Contact email</label>
-              <input id="sp-email" type="email" className="field" value={form.email} onChange={set("email")} />
-            </div>
-            <div className="flex justify-end pt-2">
-              <FlipButton type="submit" label="Request a slot" hoverLabel="Let's talk ->" disabled={!valid || busy} />
-            </div>
-          </form>
-        )}
-      </div>
-    </Modal>
-  );
-}
