@@ -57,6 +57,8 @@ export interface Profile {
   pronouns?: string | null;
   /** custom header photo for the card and profile; fades into the card color */
   header_url?: string | null;
+  /** full-page background photo on the profile page */
+  page_bg_url?: string | null;
   avatar_frame?: AvatarFrame;
   profile_accent?: ProfileAccent;
   is_admin: boolean;

@@ -65,6 +65,8 @@ export interface Backend {
   uploadAvatar(file: File): Promise<string>;
   /** header photo for the card + profile; returns its URL */
   uploadHeader(file: File): Promise<string>;
+  /** full-page background for the profile page; returns its URL */
+  uploadBackground(file: File): Promise<string>;
 
   // rooms + messages
   listRooms(): Promise<Room[]>;

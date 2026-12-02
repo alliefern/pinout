@@ -102,3 +102,33 @@ export function headerArt(url: string | null | undefined): string | null {
   if (!/^https:\/\//.test(url) && !/^data:image\/(webp|jpeg|png);base64,/.test(url)) return null;
   return `url("${url.replace(/["\\\n\r()]/g, "")}")`;
 }
+
+/** Page backgrounds: keep the shape, cap the long side at 2400px, WebP. */
+export async function normalizeBackground(file: File): Promise<File> {
+  if (file.size > MAX_INPUT) throw new PinoutError("too_large", "That photo is huge. Try one under 40MB.");
+  const looksImage = file.type.startsWith("image/") || /\.(heic|heif|avif|jpe?g|png|gif|webp)$/i.test(file.name);
+  if (!looksImage) throw new PinoutError("bad_type", "Pick a photo (JPG, PNG, WebP or HEIC).");
+  if (/nsfw/i.test(file.name)) throw new PinoutError("nsfw");
+  let src: Awaited<ReturnType<typeof decode>>;
+  try {
+    src = await decode(file);
+  } catch {
+    throw new PinoutError("bad_type", "This browser can't open that format. Try a JPG or PNG.");
+  }
+  const scale = Math.min(1, 2400 / Math.max(src.width, src.height));
+  const w = Math.max(1, Math.round(src.width * scale));
+  const h = Math.max(1, Math.round(src.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d")!;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(src, 0, 0, w, h);
+  if ("close" in src && typeof src.close === "function") src.close();
+  let blob = await toBlob(canvas, "image/webp", 0.8);
+  if (!blob || blob.type !== "image/webp") blob = await toBlob(canvas, "image/jpeg", 0.82);
+  // very detailed photos can still be big: squeeze once more to stay under the 2MB upload cap
+  if (blob && blob.size > 1_800_000) blob = (await toBlob(canvas, blob.type, 0.6)) ?? blob;
+  if (!blob) throw new PinoutError("unknown", "Couldn't process that photo.");
+  return new File([blob], `background.${blob.type === "image/webp" ? "webp" : "jpg"}`, { type: blob.type });
+}

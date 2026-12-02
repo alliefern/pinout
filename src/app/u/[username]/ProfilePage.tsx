@@ -153,6 +153,7 @@ export function ProfilePage({ handle }: { handle: string }) {
   const isOwner = viewer === profile.id;
   const founding = profile.pin <= FOUNDING_PINS;
   const photo = headerArt(profile.header_url);
+  const pageBg = headerArt(profile.page_bg_url);
   const art = Boolean(photo) || ART_THEMES.has(profile.card_theme);
   const tz = profile.timezone || getCountry(profile.country)?.tz;
   const time = localTime(tz);
@@ -183,7 +184,11 @@ export function ProfilePage({ handle }: { handle: string }) {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col" data-accent={profile.profile_accent ?? "blue"}>
+    <div
+      className={`relative flex min-h-dvh flex-col ${pageBg ? "has-pbg" : ""}`}
+      data-accent={profile.profile_accent ?? "blue"}
+    >
+      {pageBg && <div className="profile-bg" style={{ ["--pbg" as string]: pageBg }} aria-hidden="true" />}
       {nav(viewer ? "/chat" : "/")}
       <main className="mx-auto w-full max-w-[600px] flex-1 px-4 py-8 sm:py-10">
         {/* top card, Threads-style: name left, photo right */}

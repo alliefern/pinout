@@ -5,7 +5,7 @@
 
 import { preflight } from "../commands";
 import { ALLOWED_FILES, FOUNDING_PINS, FRAME_IDS, MAX_FILE_BYTES } from "../constants";
-import { normalizeAvatar, normalizeHeader } from "../image";
+import { normalizeAvatar, normalizeBackground, normalizeHeader } from "../image";
 import { describeForSummary } from "../summary";
 import { PinoutError } from "../errors";
 import type {
@@ -573,6 +573,9 @@ export const demoBackend: Backend = {
   },
   async getProfileByHandle(handle) {
     return Object.values(load().profiles).find((p) => p.handle?.toLowerCase() === handle.toLowerCase()) ?? null;
+  },
+  async uploadBackground(file) {
+    return fileToDataUrl(await normalizeBackground(file));
   },
   async uploadHeader(file) {
     return fileToDataUrl(await normalizeHeader(file));

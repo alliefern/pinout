@@ -56,6 +56,8 @@ export default function SettingsPage() {
   const [uploading, setUploading] = useState(false);
   const headerFile = useRef<HTMLInputElement>(null);
   const [headerBusy, setHeaderBusy] = useState(false);
+  const bgFile = useRef<HTMLInputElement>(null);
+  const [bgBusy, setBgBusy] = useState(false);
 
   useEffect(() => {
     setOrigin(process.env.NEXT_PUBLIC_SITE_URL || window.location.origin);
@@ -444,6 +446,68 @@ export default function SettingsPage() {
                         toast(err instanceof PinoutError ? err.message : "Upload failed. Try a JPG or PNG.");
                       } finally {
                         setHeaderBusy(false);
+                      }
+                    }}
+                  />
+                </div>
+              </section>
+
+              <section>
+                <h3 className="text-[14px]">Page background</h3>
+                <p className="mt-0.5 text-[12.5px] text-ink-3">Fills your whole profile page, behind your card and stats.</p>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    className="bg-pick"
+                    style={headerArt(draft.page_bg_url) ? { ["--pbg" as string]: headerArt(draft.page_bg_url)! } : undefined}
+                    data-empty={draft.page_bg_url ? undefined : "true"}
+                    onClick={() => bgFile.current?.click()}
+                    aria-label={draft.page_bg_url ? "Change page background" : "Add a page background"}
+                    data-busy={bgBusy ? "true" : undefined}
+                  >
+                    <span className="bg-pick-card" aria-hidden="true" />
+                    <span className="header-pick-overlay" aria-hidden="true">
+                      <CameraIcon size={18} />
+                    </span>
+                  </button>
+                  <div className="flex flex-col items-start gap-1">
+                    <button type="button" className="text-link text-[13px]" onClick={() => bgFile.current?.click()} disabled={bgBusy}>
+                      {bgBusy ? "Uploading…" : draft.page_bg_url ? "Change photo" : "Add a photo"}
+                    </button>
+                    {draft.page_bg_url && !bgBusy && (
+                      <button
+                        type="button"
+                        className="text-[12px] text-ink-3 hover:text-ink-2"
+                        onClick={async () => {
+                          const p = await backend.updateMyProfile({ page_bg_url: null });
+                          setMe(p);
+                          setDraft((d) => (d ? { ...d, page_bg_url: null } : d));
+                        }}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    ref={bgFile}
+                    type="file"
+                    hidden
+                    accept={AVATAR_ACCEPT}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!f) return;
+                      setBgBusy(true);
+                      try {
+                        const url = await backend.uploadBackground(f);
+                        const p = await backend.updateMyProfile({ page_bg_url: url });
+                        setMe(p);
+                        setDraft((d) => (d ? { ...d, page_bg_url: p.page_bg_url } : d));
+                        toast("Background's up.");
+                      } catch (err) {
+                        toast(err instanceof PinoutError ? err.message : "Upload failed. Try a JPG or PNG.");
+                      } finally {
+                        setBgBusy(false);
                       }
                     }}
                   />

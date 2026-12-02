@@ -3221,3 +3221,55 @@ html[data-intro="seen"] .intro {
 @media (prefers-reduced-motion: reduce) {
   .lightbox, .lightbox-img { animation: none; }
 }
+
+/* ---------- profile page background ---------- */
+.profile-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 20%, transparent), color-mix(in srgb, var(--bg) 70%, transparent) 70%),
+    var(--pbg) center / cover no-repeat;
+}
+.has-pbg > *:not(.profile-bg) {
+  position: relative;
+  z-index: 1;
+}
+.has-pbg header {
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.has-pbg .stat-tile,
+.has-pbg .panel {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.bg-pick {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 160px;
+  height: 100px;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--pbg, none) center / cover no-repeat, var(--surface-2);
+  cursor: pointer;
+}
+.bg-pick[data-empty="true"] {
+  background: repeating-linear-gradient(135deg, var(--surface-2) 0 8px, var(--surface) 8px 16px);
+}
+.bg-pick-card {
+  width: 56%;
+  height: 58%;
+  border-radius: 6px 6px 0 0;
+  background: var(--surface);
+  box-shadow: 0 -4px 14px -6px rgba(0, 0, 0, 0.3);
+}
+.bg-pick:hover .header-pick-overlay,
+.bg-pick:focus-visible .header-pick-overlay,
+.bg-pick[data-busy="true"] .header-pick-overlay {
+  opacity: 1;
+}
