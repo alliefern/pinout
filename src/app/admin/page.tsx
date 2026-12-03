@@ -7,6 +7,7 @@ import type { AdminDigest, AdminNote, BreakerEvent, Idea, Message, Profile, Room
 import { SiteNav } from "@/components/SiteNav";
 import { Avatar, Switch, useToast } from "@/components/ui";
 import { TrashIcon } from "@/components/Icons";
+import { SignupsChart } from "@/components/admin/SignupsChart";
 
 const DAY = 86_400_000;
 
@@ -61,8 +62,10 @@ export default function AdminPage() {
   const [draft, setDraft] = useState("");
   const [digest, setDigest] = useState<AdminDigest | null>(null);
   const [digesting, setDigesting] = useState(false);
+  const [signupTimes, setSignupTimes] = useState<string[]>([]);
 
   const load = async (handle = me?.handle) => {
+    backend.adminSignupTimes().then(setSignupTimes).catch(() => {});
     const [q, s, i, ps, rs, ns, bs, ms] = await Promise.all([
       backend.adminListInquiries(),
       backend.adminListSponsors(),
@@ -163,6 +166,8 @@ export default function AdminPage() {
             </div>
           ))}
         </div>
+
+        <SignupsChart times={signupTimes} />
 
         {digest && (
           <section className="panel p-5">

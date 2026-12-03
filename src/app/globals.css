@@ -3672,3 +3672,46 @@ html[data-intro="seen"] .intro {
 .composer-readonly svg {
   color: var(--gold);
 }
+
+/* ---------- admin: signups chart ---------- */
+:root {
+  --chart-bar: #2f6fb0;
+}
+[data-theme="pcb"] {
+  --chart-bar: #4d9be0;
+}
+.signups-bar {
+  fill: var(--chart-bar);
+  transition: opacity 0.12s ease;
+}
+.signups-chart:hover .signups-bar:not([data-on="true"]) {
+  opacity: 0.55;
+}
+.signups-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.signups-axis {
+  fill: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+.signups-chart rect:focus {
+  outline: none;
+}
+.signups-chart rect:focus-visible {
+  outline: 2px solid var(--signal);
+}
+.signups-tip {
+  position: absolute;
+  top: 0;
+  transform: translate(-50%, -6px);
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-pop);
+}

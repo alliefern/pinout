@@ -135,6 +135,8 @@ export interface Backend {
   adminListBreakers(): Promise<BreakerEvent[]>;
   adminListMentions(handle: string): Promise<Message[]>;
   adminDigest(): Promise<AdminDigest>;
+  /** when every pin was created (ISO strings, oldest first), for the signups chart */
+  adminSignupTimes(): Promise<string[]>;
   /** the composer blocked a spammy send; record it in the breaker log */
   reportBreaker(kind: string, excerpt: string, roomId: string): void;
 

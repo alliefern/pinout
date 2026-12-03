@@ -426,6 +426,12 @@ export const supabaseBackend: Backend = {
     ) as Message[];
   },
   adminDigest: () => authedPost("/api/admin/digest"),
+  async adminSignupTimes() {
+    const rows = must(
+      await getSupabase().from("profiles").select("created_at").order("created_at", { ascending: true }).limit(20000),
+    ) as { created_at: string }[];
+    return rows.map((r) => r.created_at);
+  },
   reportBreaker(kind, excerpt, roomId) {
     void getSupabase().rpc("report_breaker", { p_kind: kind, p_excerpt: excerpt, p_room_id: roomId });
   },

@@ -1041,6 +1041,11 @@ export const demoBackend: Backend = {
     return callJson("/api/admin/digest", { input });
   },
 
+  async adminSignupTimes() {
+    return Object.values(load().profiles)
+      .map((p) => p.created_at)
+      .sort();
+  },
   reportBreaker(kind, excerpt, roomId) {
     if (!BREAKER_CODES.has(kind)) return;
     const db = load();
