@@ -145,8 +145,12 @@ export function SponsorWidget() {
       <div className="mb-1.5 flex items-center justify-between px-0.5">
         <span className="micro">Recommended</span>
         {current && (
-          <span className="mono rounded-[4px] border px-1 text-[9px] leading-[14px] text-ink-3" style={{ borderColor: "var(--line)" }}>
-            AD
+          <span
+            className="mono rounded-[4px] border px-1 text-[9px] leading-[14px] text-ink-3"
+            style={{ borderColor: "var(--line)" }}
+            title={current.house ? "Made by the Pinout team. Not a paid ad." : "Paid placement"}
+          >
+            {current.house ? "OURS" : "AD"}
           </span>
         )}
       </div>

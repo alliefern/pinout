@@ -179,6 +179,8 @@ export interface Sponsor {
   clicks: number;
   /** Mainboard sponsors are named on the homepage */
   featured?: boolean;
+  /** our own product filling the spot: labeled OURS, not AD */
+  house?: boolean;
 }
 
 export type SponsorPackage = "launch_week" | "signal" | "mainboard";

@@ -15,6 +15,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-03-burble",
+    date: "2026-12-03",
+    title: "Burble in the sidebar",
+    notes: [
+      "While we line up sponsors, the Recommended spot shows Burble, an app made by Pinout's founder.",
+      "It's labeled OURS, not AD, because nobody paid for it.",
+    ],
+    data: "Nothing is shared with Burble. If you click it, the link tells Burble you came from Pinout (a utm tag in the address). We count views and clicks of the spot, same as any sponsor.",
+  },
+  {
     id: "2026-12-03-unstuck",
     date: "2026-12-03",
     title: "Stuck? Get unstuck.",
