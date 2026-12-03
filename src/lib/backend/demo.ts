@@ -7,6 +7,7 @@ import { preflight } from "../commands";
 import { ALLOWED_FILES, FOUNDING_PINS, FRAME_IDS, MAX_FILE_BYTES } from "../constants";
 import { normalizeAvatar, normalizeBackground, normalizeHeader } from "../image";
 import { describeForSummary } from "../summary";
+import { mergeBuildLog } from "../buildlog";
 import { PinoutError } from "../errors";
 import type {
   AdminDigestInput,
@@ -52,6 +53,7 @@ interface DB {
   follows: { follower_id: string; followee_id: string; created_at: string }[];
   admin_notes: AdminNote[];
   moderation_log: BreakerEvent[];
+  checkins: { id: string; user_id: string; note: string; created_at: string }[];
 }
 
 const id = () => crypto.randomUUID();
@@ -298,6 +300,7 @@ function seed(): DB {
     follows: [],
     admin_notes: [],
     moderation_log: [],
+    checkins: [],
   };
 }
 
@@ -375,6 +378,10 @@ function upgrade(db: DB): DB {
     retired.forEach((p) => {
       p.avatar_frame = BOTS.find((b) => b.id === p.id)?.avatar_frame ?? "none";
     });
+    save(db);
+  }
+  if (!db.checkins) {
+    db.checkins = [];
     save(db);
   }
   if (!db.follows || !db.admin_notes || !db.moderation_log) {
@@ -553,7 +560,13 @@ export const demoBackend: Backend = {
       if (taken) throw new PinoutError("handle_taken");
     }
     const { id: _i, pin: _p, is_admin: _a, banned_at: _b, created_at: _c, ...safe } = patch;
-    db.profiles[u] = { ...db.profiles[u], ...safe };
+    const before = db.profiles[u];
+    db.profiles[u] = { ...before, ...safe };
+    // same rule as the database trigger: a new check-in time with a note goes on the build log
+    const after = db.profiles[u];
+    if (after.wiring_note_at && after.wiring_note_at !== before.wiring_note_at && after.wiring_note?.trim()) {
+      db.checkins.push({ id: id(), user_id: u, note: after.wiring_note.trim().slice(0, 80), created_at: after.wiring_note_at });
+    }
     save(db);
     emit({ table: "profiles", row: db.profiles[u] });
     return db.profiles[u];
@@ -655,6 +668,17 @@ export const demoBackend: Backend = {
     });
     pendingAttachments.set(a.id, a);
     return a;
+  },
+  async listBuildLog(userId, limit = 30) {
+    const db = load();
+    const msgs = db.messages.filter((m) => m.user_id === userId && (m.kind === "ship" || m.kind === "feedback") && !m.deleted_at);
+    return mergeBuildLog(msgs, db.checkins.filter((c) => c.user_id === userId), limit);
+  },
+  async deleteCheckin(cid) {
+    const u = requireUid();
+    const db = load();
+    db.checkins = db.checkins.filter((c) => !(c.id === cid && c.user_id === u));
+    save(db);
   },
   async listShips(userId, limit = 12) {
     return load()

@@ -20,6 +20,7 @@ import type {
 } from "../types";
 import type { Backend, RealtimeConnection, RealtimeHandlers } from "./types";
 import { ALLOWED_FILES, MAX_FILE_BYTES } from "../constants";
+import { mergeBuildLog } from "../buildlog";
 
 let client: SupabaseClient | null = null;
 
@@ -202,6 +203,24 @@ export const supabaseBackend: Backend = {
     ) as Message;
   },
   uploadAttachment: (file) => moderatedUpload(file, "attachment"),
+  async listBuildLog(userId, limit = 30) {
+    const sb = getSupabase();
+    const [msgs, checks] = await Promise.all([
+      sb
+        .from("messages")
+        .select("*")
+        .eq("user_id", userId)
+        .in("kind", ["ship", "feedback"])
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false })
+        .limit(limit),
+      sb.from("checkins").select("id,note,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(limit),
+    ]);
+    return mergeBuildLog(must(msgs) as Message[], must(checks) as { id: string; note: string; created_at: string }[], limit);
+  },
+  async deleteCheckin(id) {
+    must(await getSupabase().from("checkins").delete().eq("id", id));
+  },
   async listShips(userId, limit = 12) {
     return must(
       await getSupabase()

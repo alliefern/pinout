@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { backend } from "@/lib/backend";
-import { ART_THEMES, DARK_ART_THEMES, FOUNDING_PINS, formatPin, SOCIALS, STAMPS } from "@/lib/constants";
+import { ART_THEMES, DARK_ART_THEMES, FOUNDING_PINS, formatPin, SOCIALS } from "@/lib/constants";
+import { BuildLog } from "@/components/BuildLog";
 import { exportElementToPng } from "@/lib/exportPng";
 import { formatMinutes, getCountry, localTime, withinHours } from "@/lib/time";
-import type { Message, Profile, ProfileStats, Reaction } from "@/lib/types";
+import type { BuildLogEntry, Profile, ProfileStats, Reaction } from "@/lib/types";
 import { StatsReceiptCard } from "@/components/cards";
 import { socialHref } from "@/components/ProfileCard";
 import { headerArt } from "@/lib/image";
@@ -15,7 +16,6 @@ import { RoomIcon } from "@/components/RoomIcons";
 import { SiteNav } from "@/components/SiteNav";
 import { ArrowRightIcon, CopyIcon, GlobeIcon, SOCIAL_ICONS, STAMP_ICONS } from "@/components/Icons";
 import { Avatar, Flag, FlipButton, Segmented, useToast } from "@/components/ui";
-import { LinkCards, MessageText } from "@/components/chat/MessageParts";
 
 type Range = "month" | "all";
 
@@ -104,7 +104,7 @@ export function ProfilePage({ handle }: { handle: string }) {
   const [viewer, setViewer] = useState<string | null>(null);
   const [range, setRange] = useState<Range>("all");
   const [stats, setStats] = useState<ProfileStats | null>(null);
-  const [ships, setShips] = useState<Message[]>([]);
+  const [log, setLog] = useState<BuildLogEntry[] | null>(null);
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [ratio, setRatio] = useState<"4:5" | "16:9">("4:5");
   const [busy, setBusy] = useState(false);
@@ -115,9 +115,9 @@ export function ProfilePage({ handle }: { handle: string }) {
       setProfile(p);
       setViewer(uid);
       if (!p) return;
-      const s = await backend.listShips(p.id, 12);
-      setShips(s);
-      setReactions(await backend.listReactions(s.map((m) => m.id)));
+      const entries = await backend.listBuildLog(p.id, 60);
+      setLog(entries);
+      setReactions(await backend.listReactions(entries.flatMap((e) => (e.kind === "checkin" ? [] : [e.message.id]))));
     })();
   }, [handle]);
 
@@ -165,6 +165,25 @@ export function ProfilePage({ handle }: { handle: string }) {
   try {
     if (site) siteLabel = new URL(socialHref("site", site)).host.replace(/^www\./, "");
   } catch {}
+
+  const shareLog = async () => {
+    const url = `${window.location.origin}/u/${encodeURIComponent(profile.handle ?? handle)}#log`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast("Link copied.");
+    } catch {
+      toast(url);
+    }
+  };
+
+  const removeCheckin = async (id: string) => {
+    try {
+      await backend.deleteCheckin(id);
+      setLog((prev) => prev?.filter((e) => !(e.kind === "checkin" && e.id === id)) ?? prev);
+    } catch {
+      toast("Couldn't remove it. Try again.");
+    }
+  };
 
   const exportStats = async () => {
     if (!stats) return;
@@ -324,37 +343,18 @@ export function ProfilePage({ handle }: { handle: string }) {
           )}
         </section>
 
-        {/* recent ships */}
-        <section className="mt-8">
-          {ships.length === 0 ? (
-            <p className="mono py-6 text-center text-[11.5px] text-ink-3">No ships logged yet.</p>
+        {/* build log */}
+        <section id="log" className="mt-8 scroll-mt-20">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-[15px]">Build log</h2>
+            <button type="button" className="mono text-[11px] text-ink-3 hover:text-ink-2" onClick={shareLog}>
+              Copy link
+            </button>
+          </div>
+          {log ? (
+            <BuildLog entries={log} reactions={reactions} isOwner={isOwner} onDeleteCheckin={removeCheckin} />
           ) : (
-            <div className="space-y-3">
-              {ships.map((m) => {
-                const rs = reactions.filter((r) => r.message_id === m.id);
-                return (
-                  <article key={m.id} className="ship" style={{ maxWidth: "none" }}>
-                    <span className="ship-stamp">SHIPPED</span>
-                    <div className="mono text-[10.5px] text-ink-3">{new Date(m.created_at).toISOString().slice(0, 10)}</div>
-                    <div className="mt-1 pr-24 text-[14px]">{m.body ? <MessageText text={m.body} /> : "Shipped."}</div>
-                    <LinkCards text={m.body} />
-                    <div className="mt-2.5 flex flex-wrap gap-1">
-                      {STAMPS.map((s) => {
-                        const n = rs.filter((r) => r.stamp === s.id).length;
-                        if (!n) return null;
-                        const Icon = STAMP_ICONS[s.id];
-                        return (
-                          <span key={s.id} className="stamp-chip" data-tip={s.label}>
-                            <Icon size={13} />
-                            {n}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+            <div className="skeleton h-[160px] rounded-xl" />
           )}
         </section>
       </main>

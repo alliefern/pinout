@@ -24,6 +24,7 @@ import type {
   AdminNote,
   BreakerEvent,
   SumUpResult,
+  BuildLogEntry,
 } from "../types";
 
 export interface PostInput {
@@ -74,6 +75,10 @@ export interface Backend {
   postMessage(input: PostInput): Promise<Message>;
   uploadAttachment(file: File): Promise<Attachment>;
   listShips(userId: string, limit?: number): Promise<Message[]>;
+  /** ships, feedback cards and check-ins, newest first */
+  listBuildLog(userId: string, limit?: number): Promise<BuildLogEntry[]>;
+  /** remove one of your own check-ins from your build log */
+  deleteCheckin(id: string): Promise<void>;
 
   // reactions, polls, prompt copies
   listReactions(messageIds: string[]): Promise<Reaction[]>;

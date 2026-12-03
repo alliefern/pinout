@@ -199,6 +199,11 @@ export interface ProfileStats {
   home_room: string | null;
 }
 
+/** One entry on a profile's build log. */
+export type BuildLogEntry =
+  | { kind: "ship" | "feedback"; at: string; message: Message }
+  | { kind: "checkin"; at: string; id: string; note: string };
+
 export interface LinkPreview {
   url: string;
   title: string | null;

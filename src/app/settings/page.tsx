@@ -166,6 +166,10 @@ export default function SettingsPage() {
   const badgeHtml = `<a href="${profileUrl}"><img src="${badgeUrl}" alt="${badgeAlt}" height="24"></a>`;
   const badgeMd = `[![${badgeAlt}](${badgeUrl})](${profileUrl})`;
   const iconHtml = `<a href="${profileUrl}" title="Pinout" rel="me">${MARK_SVG}</a>`;
+  const logUrl = `${origin}/api/log/${me.handle}`;
+  const logAlt = `${me.handle}'s build log on Pinout`;
+  const logHtml = `<a href="${profileUrl}#log"><img src="${logUrl}" alt="${logAlt}" width="480"></a>`;
+  const logMd = `[![${logAlt}](${logUrl})](${profileUrl}#log)`;
 
   return (
     <div className="min-h-dvh">
@@ -709,6 +713,19 @@ export default function SettingsPage() {
                 <div className="space-y-2">
                   <CopyBlock code={badgeHtml} label="HTML" />
                   <CopyBlock code={badgeMd} label="MARKDOWN" />
+                </div>
+              </section>
+
+              <section>
+                <h3 className="text-[14px]">Build log card</h3>
+                <p className="mt-1 text-[12.5px] text-ink-3">Your latest ships, feedback cards and check-ins. Updates on its own.</p>
+                <div className="my-3 max-w-[480px]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/api/log/${me.handle}`} alt={logAlt} className="h-auto w-full" />
+                </div>
+                <div className="space-y-2">
+                  <CopyBlock code={logHtml} label="HTML" />
+                  <CopyBlock code={logMd} label="MARKDOWN" />
                 </div>
               </section>
 
