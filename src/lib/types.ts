@@ -129,6 +129,10 @@ export interface Message {
   attachment: Attachment | null;
   deleted_at: string | null;
   created_at: string;
+  /** "I'm stuck": when it was flagged, when it was solved, and who helped */
+  stuck_at?: string | null;
+  unstuck_at?: string | null;
+  unstuck_by?: string[] | null;
 }
 
 export interface Reaction {

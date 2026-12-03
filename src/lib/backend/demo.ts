@@ -674,6 +674,57 @@ export const demoBackend: Backend = {
     const msgs = db.messages.filter((m) => m.user_id === userId && (m.kind === "ship" || m.kind === "feedback") && !m.deleted_at);
     return mergeBuildLog(msgs, db.checkins.filter((c) => c.user_id === userId), limit);
   },
+  async listStuck() {
+    const since = Date.now() - 7 * 86_400_000;
+    return load()
+      .messages.filter((m) => m.stuck_at && !m.unstuck_at && !m.deleted_at && new Date(m.stuck_at).getTime() > since)
+      .sort((a, b) => (b.stuck_at ?? "").localeCompare(a.stuck_at ?? ""))
+      .slice(0, 30);
+  },
+  async flagStuck(messageId) {
+    const u = requireUid();
+    const db = load();
+    const m = db.messages.find((x) => x.id === messageId && !x.deleted_at);
+    if (!m || m.user_id !== u || m.kind !== "text") throw new PinoutError("unknown");
+    if (m.unstuck_at) throw new PinoutError("already_solved");
+    if (db.rooms.find((r) => r.id === m.room_id)?.mode !== "chat") throw new PinoutError("wrong_room");
+    const since = Date.now() - 7 * 86_400_000;
+    const open = db.messages.filter((x) => x.user_id === u && x.stuck_at && !x.unstuck_at && !x.deleted_at && new Date(x.stuck_at).getTime() > since);
+    if (!open.some((x) => x.id === m.id)) {
+      if (open.length >= 3) throw new PinoutError("stuck_limit");
+      m.stuck_at = new Date().toISOString();
+      save(db);
+      emit({ table: "messages", row: m });
+    }
+    return m;
+  },
+  async unflagStuck(messageId) {
+    const u = requireUid();
+    const db = load();
+    const m = db.messages.find((x) => x.id === messageId && x.user_id === u && !x.unstuck_at);
+    if (!m) throw new PinoutError("unknown");
+    m.stuck_at = null;
+    save(db);
+    emit({ table: "messages", row: m });
+    return m;
+  },
+  async solveStuck(messageId, helperIds) {
+    const u = requireUid();
+    const db = load();
+    const helpers = [...new Set(helperIds)].filter((h) => h !== u && db.profiles[h]?.handle);
+    if (!helpers.length) throw new PinoutError("need_helper");
+    const m = db.messages.find((x) => x.id === messageId && x.user_id === u && !x.deleted_at);
+    if (!m || !m.stuck_at) throw new PinoutError("unknown");
+    if (m.unstuck_at) throw new PinoutError("already_solved");
+    m.unstuck_at = new Date().toISOString();
+    m.unstuck_by = helpers.slice(0, 10);
+    save(db);
+    emit({ table: "messages", row: m });
+    return m;
+  },
+  async unstuckCount(userId) {
+    return new Set(load().messages.filter((m) => m.unstuck_by?.includes(userId)).map((m) => m.user_id)).size;
+  },
   async deleteCheckin(cid) {
     const u = requireUid();
     const db = load();

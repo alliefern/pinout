@@ -14,7 +14,7 @@ import { headerArt } from "@/lib/image";
 import { isHex } from "@/lib/color";
 import { RoomIcon } from "@/components/RoomIcons";
 import { SiteNav } from "@/components/SiteNav";
-import { ArrowRightIcon, CopyIcon, GlobeIcon, SOCIAL_ICONS, STAMP_ICONS } from "@/components/Icons";
+import { ArrowRightIcon, CopyIcon, GlobeIcon, LifebuoyIcon, SOCIAL_ICONS, STAMP_ICONS } from "@/components/Icons";
 import { Avatar, Flag, FlipButton, Segmented, useToast } from "@/components/ui";
 
 type Range = "month" | "all";
@@ -105,6 +105,7 @@ export function ProfilePage({ handle }: { handle: string }) {
   const [range, setRange] = useState<Range>("all");
   const [stats, setStats] = useState<ProfileStats | null>(null);
   const [log, setLog] = useState<BuildLogEntry[] | null>(null);
+  const [unstuck, setUnstuck] = useState(0);
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [ratio, setRatio] = useState<"4:5" | "16:9">("4:5");
   const [busy, setBusy] = useState(false);
@@ -115,6 +116,7 @@ export function ProfilePage({ handle }: { handle: string }) {
       setProfile(p);
       setViewer(uid);
       if (!p) return;
+      backend.unstuckCount(p.id).then(setUnstuck).catch(() => {});
       const entries = await backend.listBuildLog(p.id, 60);
       setLog(entries);
       setReactions(await backend.listReactions(entries.flatMap((e) => (e.kind === "checkin" ? [] : [e.message.id]))));
@@ -237,6 +239,12 @@ export function ProfilePage({ handle }: { handle: string }) {
                     <span className="led" data-on={profile.status !== "unplugged" && profile.status !== "sleeping zzz"} />
                     {profile.status}
                   </span>
+                  {unstuck > 0 && (
+                    <span className="pill unstuck-pill" title="Different people they helped get unstuck">
+                      <LifebuoyIcon size={12} />
+                      Unstuck {unstuck} {unstuck === 1 ? "builder" : "builders"}
+                    </span>
+                  )}
                 </div>
               </div>
               <Avatar profile={profile} size={84} animate />

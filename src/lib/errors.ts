@@ -22,6 +22,9 @@ export type PinoutErrorCode =
   | "bad_card"
   | "admin_only"
   | "ai_limit"
+  | "stuck_limit"
+  | "need_helper"
+  | "already_solved"
   | "unknown";
 
 export class PinoutError extends Error {
@@ -72,6 +75,12 @@ export function messageFor(code: PinoutErrorCode): string {
       return "Three cards a day max. Give the board time to weigh in.";
     case "bad_card":
       return "That card is gone.";
+    case "stuck_limit":
+      return "Three stuck posts open at once, max. Close one out first.";
+    case "need_helper":
+      return "Tag at least one person who helped.";
+    case "already_solved":
+      return "That one's already marked unstuck.";
     case "not_signed_in":
       return "Sign in first.";
     case "not_onboarded":
@@ -99,6 +108,9 @@ const KNOWN: PinoutErrorCode[] = [
   "bad_url",
   "feedback_limit",
   "bad_card",
+  "stuck_limit",
+  "need_helper",
+  "already_solved",
 ];
 
 /** Map a raw Supabase/Postgres error into a PinoutError. */

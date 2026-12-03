@@ -218,6 +218,34 @@ export const supabaseBackend: Backend = {
     ]);
     return mergeBuildLog(must(msgs) as Message[], must(checks) as { id: string; note: string; created_at: string }[], limit);
   },
+  async listStuck() {
+    const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+    return must(
+      await getSupabase()
+        .from("messages")
+        .select("*")
+        .not("stuck_at", "is", null)
+        .is("unstuck_at", null)
+        .is("deleted_at", null)
+        .gt("stuck_at", since)
+        .order("stuck_at", { ascending: false })
+        .limit(30),
+    ) as Message[];
+  },
+  async flagStuck(messageId) {
+    return must(await getSupabase().rpc("flag_stuck", { p_message_id: messageId }).single()) as Message;
+  },
+  async unflagStuck(messageId) {
+    return must(await getSupabase().rpc("unflag_stuck", { p_message_id: messageId }).single()) as Message;
+  },
+  async solveStuck(messageId, helperIds) {
+    return must(await getSupabase().rpc("solve_stuck", { p_message_id: messageId, p_helpers: helperIds }).single()) as Message;
+  },
+  async unstuckCount(userId) {
+    const { data, error } = await getSupabase().rpc("unstuck_count", { p_user: userId });
+    if (error) return 0;
+    return Number(data) || 0;
+  },
   async deleteCheckin(id) {
     must(await getSupabase().from("checkins").delete().eq("id", id));
   },

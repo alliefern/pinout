@@ -5,7 +5,8 @@ import { clock } from "@/lib/time";
 import { stripCode } from "@/lib/commands";
 import type { FeedbackNote, FeedbackRating, Message, PollVote, Profile, Reaction, Stamp } from "@/lib/types";
 import { FeedbackCard } from "./FeedbackCard";
-import { BanIcon, ReplyIcon, SmileIcon, TrashIcon } from "../Icons";
+import { BanIcon, LifebuoyIcon, ReplyIcon, SmileIcon, TrashIcon } from "../Icons";
+import { isOpenStuck } from "./Stuck";
 import { Avatar, Flag } from "../ui";
 import { HoverName } from "./HoverName";
 import { FollowPlus } from "./Follow";
@@ -39,6 +40,12 @@ export interface MessageItemProps {
   hitById?: string;
   hitByAt?: string;
   hitHard?: boolean;
+  /** plain chat rooms only */
+  canStuck?: boolean;
+  /** handles of the people who got this unstuck, joined */
+  unstuckBy?: string;
+  onStuck?: (m: Message) => void;
+  onSolve?: (m: Message) => void;
 }
 
 const EASE = "cubic-bezier(0.25, 0.8, 0.3, 1)";
@@ -157,12 +164,19 @@ function MessageItemBase(p: MessageItemProps) {
   const isText = m.kind === "text" && !deleted;
   const canReact = !deleted && m.kind !== "feedback";
   const canDelete = !deleted && (isMine || p.isAdmin);
+  const stuckOpen = isOpenStuck(m);
+  const canFlag = isMine && m.kind === "text" && p.canStuck && !stuckOpen && !m.unstuck_at && Boolean(p.onStuck);
   const tools = deleted ? null : (
     <span className="msg-tools" data-side={isMine ? "mine" : "theirs"}>
       {canReact && <ReactButton mine={mineStamps} side={isMine ? "mine" : "theirs"} onPick={(s) => p.onReact(m, s, !mineStamps.has(s))} />}
       {m.kind !== "feedback" && p.canReply !== false && (
         <button type="button" className="tool-btn" data-tip="Reply" aria-label="Reply" onClick={() => p.onReply(m)}>
           <ReplyIcon size={14} />
+        </button>
+      )}
+      {canFlag && (
+        <button type="button" className="tool-btn" data-tip="I'm stuck" aria-label="Flag as stuck" onClick={() => p.onStuck?.(m)}>
+          <LifebuoyIcon size={14} />
         </button>
       )}
       {canDelete && (
@@ -177,6 +191,30 @@ function MessageItemBase(p: MessageItemProps) {
       )}
     </span>
   );
+  const stuckRow = deleted ? null : stuckOpen ? (
+    <div className={`stuck-row ${isMine ? "justify-end" : ""}`}>
+      <span className="stuck-tag">
+        <LifebuoyIcon size={11} />
+        STUCK
+      </span>
+      {isMine ? (
+        <button type="button" className="stuck-act" onClick={() => p.onSolve?.(m)}>
+          Solved?
+        </button>
+      ) : (
+        p.canReply !== false && (
+          <button type="button" className="stuck-act" onClick={() => p.onReply(m)}>
+            Lend a hand
+          </button>
+        )
+      )}
+    </div>
+  ) : m.unstuck_at ? (
+    <div className={`stuck-row ${isMine ? "justify-end" : ""}`}>
+      <span className="unstuck-stamp">UNSTUCK</span>
+      {p.unstuckBy && <span className="text-[11.5px] text-ink-3">thanks to {p.unstuckBy}</span>}
+    </div>
+  ) : null;
   const rootRef = useRef<HTMLDivElement>(null);
   useSendBump(rootRef, fresh, p.bump ?? "soft", p.hitById, p.hitByAt, Boolean(p.hitHard));
 
@@ -205,7 +243,7 @@ function MessageItemBase(p: MessageItemProps) {
   );
 
   return (
-    <div ref={rootRef} tabIndex={-1} className={`msg ${isMine ? "msg-mine" : ""}`} id={`m-${m.id}`} data-flash={p.flash} data-fresh={fresh ? "true" : undefined}>
+    <div ref={rootRef} tabIndex={-1} className={`msg ${isMine ? "msg-mine" : ""}`} id={`m-${m.id}`} data-flash={p.flash} data-stuck={stuckOpen ? "true" : undefined} data-fresh={fresh ? "true" : undefined}>
       {m.reply_to && (
         <div
           className={`trace-ref ${isMine ? "trace-ref-mine" : ""}`}
@@ -234,6 +272,7 @@ function MessageItemBase(p: MessageItemProps) {
             {tools}
             <div className="msg-body flex min-w-0 max-w-full flex-col items-end">{body}</div>
           </div>
+          {stuckRow}
           {!deleted && m.kind !== "feedback" && (
             <div className="flex justify-end">
               <StampRow reactions={p.reactions} meId={p.meId} onToggle={(s, on) => p.onReact(m, s, on)} />
@@ -268,6 +307,7 @@ function MessageItemBase(p: MessageItemProps) {
               <div className="msg-body flex min-w-0 max-w-full flex-col items-start">{body}</div>
               {tools}
             </div>
+            {stuckRow}
             {!deleted && m.kind !== "feedback" && <StampRow reactions={p.reactions} meId={p.meId} onToggle={(s, on) => p.onReact(m, s, on)} />}
           </div>
         </div>

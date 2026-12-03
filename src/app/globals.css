@@ -3788,3 +3788,163 @@ html[data-intro="seen"] .intro {
     opacity: 0.6;
   }
 }
+
+/* ---------- I'm stuck / Unstuck ---------- */
+.msg[data-stuck="true"] .bubble {
+  outline: 1.5px dashed color-mix(in srgb, var(--signal) 70%, transparent);
+  outline-offset: 3px;
+}
+.stuck-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 4px 0;
+}
+.stuck-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--signal) 14%, transparent);
+  color: var(--signal);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 16px;
+}
+.stuck-act {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+.stuck-act:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+.unstuck-stamp {
+  padding: 1px 6px;
+  border: 1.5px solid var(--signal);
+  outline: 1px solid var(--signal);
+  outline-offset: 1.5px;
+  border-radius: 3px;
+  color: var(--signal);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  line-height: 14px;
+  transform: rotate(-4deg);
+  animation: stamp-in 0.45s cubic-bezier(0.3, 1.4, 0.4, 1);
+}
+.needs-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  text-align: left;
+  transition: background 0.12s;
+}
+.needs-row:hover,
+.needs-row:focus-visible {
+  background: var(--surface);
+}
+.helper-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  transition: background 0.12s, border-color 0.12s;
+}
+.helper-row:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.helper-row[data-on="true"] {
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--signal) 8%, transparent);
+}
+.helper-check {
+  display: flex;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  border: 1.5px solid var(--line-strong);
+}
+.helper-row[data-on="true"] .helper-check {
+  border-color: var(--signal);
+  background: var(--signal);
+  color: var(--on-accent, #fff);
+}
+.helper-results {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 5;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.unstuck-pill {
+  gap: 5px;
+}
+.unstuck-pill svg {
+  color: var(--pa, var(--signal));
+}
+
+/* ---------- release notes ---------- */
+.release-btn {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  transition: border-color 0.12s, color 0.12s;
+}
+.release-btn:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.release-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 22%, transparent);
+}
+.release-data {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--signal) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--signal) 22%, transparent);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.release-data .mono {
+  margin-right: 4px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--signal);
+}

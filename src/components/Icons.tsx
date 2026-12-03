@@ -277,3 +277,10 @@ export const BadgeIcon = (p: P) => (
     <path d="M5 7h3.5M5 9.25h6" />
   </Base>
 );
+export const LifebuoyIcon = (p: P) => (
+  <Base {...p}>
+    <circle cx="8" cy="8" r="6" />
+    <circle cx="8" cy="8" r="2.5" />
+    <path d="m3.75 3.75 2.5 2.5M9.75 9.75l2.5 2.5M12.25 3.75l-2.5 2.5M6.25 9.75l-2.5 2.5" />
+  </Base>
+);

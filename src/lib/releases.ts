@@ -1,0 +1,61 @@
+/* ---------------------------------------------------------------------------
+   Release notes, newest first. Add one with every change people can see.
+   `data` is required on purpose: every release says what it means for
+   people's data, even when the answer is "nothing changes".
+   ------------------------------------------------------------------------- */
+
+export interface Release {
+  /** unique and sortable, e.g. "2026-12-03-unstuck" */
+  id: string;
+  date: string; // YYYY-MM-DD
+  title: string;
+  notes: string[];
+  data: string;
+}
+
+export const RELEASES: Release[] = [
+  {
+    id: "2026-12-03-unstuck",
+    date: "2026-12-03",
+    title: "Stuck? Get unstuck.",
+    notes: [
+      "Hit the lifebuoy on your own message to flag it. It shows in Needs a hand until you close it.",
+      "Closing it means tagging who helped. Everyone you tag gets an Unstuck credit on their profile.",
+      "Flags clear themselves after a week if nobody's around.",
+    ],
+    data: "Flagging adds three things to that message: when you flagged it, when it was solved, and who you thanked. They're public, like the message itself.",
+  },
+  {
+    id: "2026-12-03-build-log",
+    date: "2026-12-03",
+    title: "Build logs",
+    notes: [
+      "Profiles now have a timeline of your ships, feedback cards and daily check-ins.",
+      "Embed it anywhere from Settings, Badges & Embeds.",
+    ],
+    data: "Check-ins used to disappear after 24 hours. Now they're saved to your public build log. Check-ins from before this change were never saved. You can remove any check-in from your profile with the ×.",
+  },
+  {
+    id: "2026-12-03-release-notes",
+    date: "2026-12-03",
+    title: "Release notes",
+    notes: ["This panel. Every change we make lands here, along with what it means for your data."],
+    data: "Nothing new is collected. Which notes you've read is remembered in your browser only.",
+  },
+  {
+    id: "2026-12-03-signups",
+    date: "2026-12-03",
+    title: "Signups chart for admins",
+    notes: ["Admins can see how many people joined each day."],
+    data: "Built from the date each account was created. Nothing new is tracked.",
+  },
+  {
+    id: "2026-12-02-announcements",
+    date: "2026-12-02",
+    title: "#announcements",
+    notes: ["A room for news from the crew. Only admins post; everyone can read and stamp."],
+    data: "No change.",
+  },
+];
+
+export const LATEST_RELEASE = RELEASES[0]?.id ?? "";

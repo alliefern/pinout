@@ -44,6 +44,8 @@ import { isHex, readableOn } from "@/lib/color";
 import { GuideModal, readOrientation, saveOrientation, WelcomeModal } from "./Orientation";
 import { Roster } from "./Roster";
 import { RoomList, SponsorWidget, VoteBoxButton } from "./Sidebar";
+import { isOpenStuck, NeedsHand, SolveModal } from "./Stuck";
+import { ReleaseNotesButton } from "./ReleaseNotes";
 import { VoteBoxModal } from "./VoteBox";
 
 interface LogItem {
@@ -106,6 +108,9 @@ export function ChatApp() {
   const [checkinDismissedAt, setCheckinDismissedAt] = useState<number>(Date.now());
   const [typingLine] = useState(() => TYPING_LINES[Math.floor(Math.random() * TYPING_LINES.length)]);
   const [now, setNow] = useState(Date.now());
+  const [stuck, setStuck] = useState<Message[]>([]);
+  const [solveFor, setSolveFor] = useState<Message | null>(null);
+  const pendingJump = useRef<Message | null>(null);
 
   const conn = useRef<RealtimeConnection | null>(null);
   const roomRef = useRef<string | null>(null);
@@ -284,6 +289,11 @@ export function ChatApp() {
     (e: ChangeEvent) => {
       switch (e.table) {
         case "messages":
+          setStuck((list) => {
+            const rest = list.filter((x) => x.id !== e.row.id);
+            if (!isOpenStuck(e.row)) return rest.length === list.length ? list : rest;
+            return [e.row, ...rest].sort((a, b) => (b.stuck_at ?? "").localeCompare(a.stuck_at ?? ""));
+          });
           if (!profilesRef.current.has(e.row.user_id)) refreshProfiles();
           if (followingRef.current.has(e.row.user_id)) refreshActivity();
           if (e.row.room_id === roomRef.current) {
@@ -429,7 +439,11 @@ export function ChatApp() {
       setFbRatings(frmap);
       setFbNotes(fnmap);
       setSprint(sp);
-      setMessages(msgs);
+      // arriving from "Needs a hand": make sure the post is on screen, then jump to it
+      const target = pendingJump.current;
+      pendingJump.current = null;
+      setMessages(target && target.room_id === roomId ? upsertMessage(msgs, target) : msgs);
+      if (target && target.room_id === roomId) window.setTimeout(() => jumpRef.current(target.id), 250);
     })();
     return () => {
       alive = false;
@@ -689,10 +703,89 @@ export function ChatApp() {
   const jump = useCallback((id: string) => {
     const el = document.getElementById(`m-${id}`);
     if (!el) return;
+    stick.current = false;
     el.scrollIntoView({ behavior: "smooth", block: "center" });
     setFlashId(id);
     window.setTimeout(() => setFlashId((x) => (x === id ? null : x)), 1200);
   }, []);
+  const jumpRef = useRef(jump);
+  jumpRef.current = jump;
+
+  /* ---------- I'm stuck ---------- */
+  useEffect(() => {
+    if (!me?.id) return;
+    backend
+      .listStuck()
+      .then((list) => {
+        setStuck(list);
+        // gentle nudge, once a day: your own flag has been open 3+ days
+        const old = list.find((m) => m.user_id === me.id && Date.now() - new Date(m.stuck_at!).getTime() > 3 * 86_400_000);
+        const key = "pinout-stuck-nudge";
+        let last = 0;
+        try {
+          last = Number(localStorage.getItem(key) || 0);
+        } catch {}
+        if (old && Date.now() - last > 86_400_000) {
+          toast("Still stuck? If it's sorted, tap Solved? on your post and thank whoever helped.");
+          try {
+            localStorage.setItem(key, String(Date.now()));
+          } catch {}
+        }
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me?.id]);
+
+  const flagStuck = useCallback(
+    async (m: Message) => {
+      try {
+        onChange({ table: "messages", row: await backend.flagStuck(m.id) });
+        toast("Flagged. It's in Needs a hand until you mark it solved.");
+      } catch (e) {
+        toast(toPinoutError(e).message);
+      }
+    },
+    [onChange, toast],
+  );
+
+  const openStuck = useCallback(
+    (m: Message) => {
+      setDrawer(null);
+      if (m.room_id === roomRef.current) {
+        setMessages((list) => (list ? upsertMessage(list, m) : list));
+        window.setTimeout(() => jumpRef.current(m.id), 60);
+      } else {
+        pendingJump.current = m;
+        switchRoom(m.room_id);
+      }
+    },
+    [switchRoom],
+  );
+
+  const solveStuck = useCallback(
+    async (ids: string[]) => {
+      if (!solveFor) return;
+      try {
+        onChange({ table: "messages", row: await backend.solveStuck(solveFor.id, ids) });
+        setSolveFor(null);
+        playChime();
+        toast("Unstuck. The thanks are on their profiles.");
+      } catch (e) {
+        toast(toPinoutError(e).message);
+      }
+    },
+    [solveFor, onChange, toast],
+  );
+
+  const withdrawStuck = useCallback(async () => {
+    if (!solveFor) return;
+    try {
+      onChange({ table: "messages", row: await backend.unflagStuck(solveFor.id) });
+      setSolveFor(null);
+    } catch (e) {
+      toast(toPinoutError(e).message);
+    }
+  }, [solveFor, onChange, toast]);
 
   const del = useCallback(
     async (m: Message) => {
@@ -797,6 +890,7 @@ export function ChatApp() {
   const left = (
     <div className="flex h-full flex-col gap-4 p-3">
       <RoomList rooms={rooms} roomId={room.id} counts={counts} pulses={pulses} onJoin={switchRoom} />
+      <NeedsHand items={stuck} profiles={profiles} rooms={rooms} meId={me.id} onOpen={openStuck} />
       <VoteBoxButton
         refreshKey={voteBox}
         onOpen={() => {
@@ -804,7 +898,8 @@ export function ChatApp() {
           setVoteBox(true);
         }}
       />
-      <div className="mt-auto">
+      <div className="mt-auto space-y-4">
+        <ReleaseNotesButton />
         <SponsorWidget />
       </div>
     </div>
@@ -981,6 +1076,10 @@ export function ChatApp() {
                             onJump={jump}
                             onDelete={del}
                             onBan={ban}
+                            canStuck={room.mode === "chat"}
+                            unstuckBy={m.unstuck_by?.map((id) => profiles.get(id)?.handle ?? "someone").join(", ")}
+                            onStuck={flagStuck}
+                            onSolve={setSolveFor}
                           />
                         </div>
                       </Fragment>
@@ -1090,6 +1189,17 @@ export function ChatApp() {
           />
         )}
         <SumUpModal open={sumOpen} onClose={() => setSumOpen(false)} profiles={profiles} />
+        {solveFor && (
+          <SolveModal
+            message={solveFor}
+            messages={messages ?? []}
+            profiles={profiles}
+            meId={me.id}
+            onSolve={solveStuck}
+            onWithdraw={withdrawStuck}
+            onClose={() => setSolveFor(null)}
+          />
+        )}
         {voteBox && <VoteBoxModal meId={me.id} isAdmin={me.is_admin} onClose={() => setVoteBox(false)} />}
       </div>
      </FollowContext.Provider>

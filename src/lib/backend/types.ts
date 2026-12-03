@@ -77,6 +77,14 @@ export interface Backend {
   listShips(userId: string, limit?: number): Promise<Message[]>;
   /** ships, feedback cards and check-ins, newest first */
   listBuildLog(userId: string, limit?: number): Promise<BuildLogEntry[]>;
+  /** open "I'm stuck" posts from the last week, newest first */
+  listStuck(): Promise<Message[]>;
+  flagStuck(messageId: string): Promise<Message>;
+  /** take it off the list, no credit */
+  unflagStuck(messageId: string): Promise<Message>;
+  solveStuck(messageId: string, helperIds: string[]): Promise<Message>;
+  /** how many different builders this person has unstuck */
+  unstuckCount(userId: string): Promise<number>;
   /** remove one of your own check-ins from your build log */
   deleteCheckin(id: string): Promise<void>;
 
