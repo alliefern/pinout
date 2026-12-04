@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Gone Shipping",
     description: "Plug in. Build on the same board.",
-    images: ["/og.png"],
+    images: ["/og.png?v=gs2"],
   },
 };
 
