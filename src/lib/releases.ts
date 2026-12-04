@@ -15,6 +15,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-04-ship-cards",
+    date: "2026-12-04",
+    title: "Ship cards with actual pictures on them",
+    notes: [
+      "Type /ship plus your link and hit Enter. We'll ask for a featured image before it posts.",
+      "We grab the site's own share image for you. Keep it, swap in your own (drop, paste or pick a file), or ship without one.",
+      "Ship cards now lead with that image, plus the page title and a link. The Share Card PNG gets the image too.",
+    ],
+    data: "If you keep a site's share image, our server copies it, runs the same nudity check as any upload, and stores it with your post. Link previews were already cached for 7 days; that hasn't changed. Your browser never loads images straight from the linked site.",
+  },
+  {
     id: "2026-12-04-tags",
     date: "2026-12-04",
     title: "Tags that don't get buried",

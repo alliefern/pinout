@@ -87,10 +87,11 @@ export function MessageText({ text, className = "" }: { text: string; className?
 
 /* ---------------- spec-sheet link cards ---------------- */
 const previewCache = new Map<string, Promise<LinkPreview | null>>();
-function usePreview(url: string) {
+function usePreview(url: string | null) {
   const [p, setP] = useState<LinkPreview | null>(null);
   useEffect(() => {
     let alive = true;
+    if (!url) return;
     if (!previewCache.has(url)) previewCache.set(url, backend.getLinkPreview(url).catch(() => null));
     previewCache.get(url)!.then((v) => alive && setP(v));
     return () => {
@@ -250,20 +251,49 @@ export function ShipBody({
       }),
     [],
   );
+  const link = useMemo(() => extractUrls(stripCode(message.body))[0] ?? null, [message.body]);
+  const pitch = (link ? message.body.replace(link, "") : message.body).trim();
+  const preview = usePreview(link);
+  const hero = message.attachment?.mime.startsWith("image/") ? message.attachment : null;
+  const [zoom, setZoom] = useState(false);
+  let domain = preview?.domain ?? "";
+  try {
+    if (!domain && link) domain = new URL(link).hostname.replace(/^www\./, "");
+  } catch {}
   return (
-    <div className="ship" data-fresh={fresh}>
+    <div className="ship" data-fresh={fresh} data-hero={hero ? "true" : undefined}>
+      {hero && (
+        <button type="button" className="ship-hero" onClick={() => setZoom(true)} aria-label={`Open ${hero.name}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={hero.url} alt="" loading="lazy" />
+        </button>
+      )}
+      {zoom && hero && <Lightbox src={hero.url} alt={hero.name} onClose={() => setZoom(false)} />}
       <span className="ship-stamp">SHIPPED</span>
       {fresh &&
         sparks.map((s, i) => (
           <span key={i} className="spark" style={{ ["--dx" as string]: s.dx, ["--dy" as string]: s.dy, animationDelay: s.delay }} />
         ))}
-      <div className="pr-24 text-[14px] leading-snug">
-        {message.body ? <MessageText text={message.body} /> : <span className="text-ink-3">Shipped.</span>}
+      <div className="ship-text">
+        {preview?.title && <div className="ship-title">{preview.title}</div>}
+        {pitch ? (
+          <div className="text-[14px] leading-snug">
+            <MessageText text={pitch} />
+          </div>
+        ) : !preview?.title ? (
+          <span className="text-[14px] text-ink-3">Shipped.</span>
+        ) : preview.description ? (
+          <div className="text-[13px] leading-snug text-ink-2">{preview.description}</div>
+        ) : null}
+        {link && (
+          <a className="ship-link" href={link} target="_blank" rel="noopener noreferrer nofollow ugc">
+            {domain || link} <span aria-hidden="true">-&gt;</span>
+          </a>
+        )}
       </div>
-      {message.attachment && <AttachmentView a={message.attachment} />}
-      <LinkCards text={message.body} />
+      {message.attachment && !hero && <AttachmentView a={message.attachment} />}
       {isMine && author && (
-        <div className="mt-3 flex justify-end">
+        <div className="ship-share">
           <FlipButton
             size="sm"
             variant="ghost"
@@ -274,7 +304,7 @@ export function ShipBody({
               setBusy(true);
               try {
                 await exportElementToPng(
-                  <ShipShareCard message={message} profile={author} reactions={reactions} />,
+                  <ShipShareCard message={message} profile={author} reactions={reactions} title={preview?.title ?? null} />,
                   `goneshipping-ship-${message.id.slice(0, 8)}.png`,
                   { width: 1200, height: 675, pixelRatio: 2, theme: "paper" },
                 );

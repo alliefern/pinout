@@ -678,6 +678,13 @@ export const demoBackend: Backend = {
     pendingAttachments.set(a.id, a);
     return a;
   },
+  async importShareImage(image) {
+    // the demo has no server to copy it through, so it shows the image straight from the site
+    const host = new URL(image).hostname.replace(/^www\./, "");
+    const a = { id: id(), url: image, name: `share-image-${host}.png`, mime: "image/png", size: 0 };
+    pendingAttachments.set(a.id, a);
+    return a;
+  },
   async listBuildLog(userId, limit = 30) {
     const db = load();
     const msgs = db.messages.filter((m) => m.user_id === userId && (m.kind === "ship" || m.kind === "feedback") && !m.deleted_at);

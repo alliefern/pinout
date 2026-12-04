@@ -1,36 +1,14 @@
-import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
 import { NextResponse, type NextRequest } from "next/server";
 import { getAdminSupabase, getAnonSupabase, supabaseConfigured } from "@/lib/supabase/server";
+import { safeUrl } from "@/lib/safeFetch";
 
 export const runtime = "nodejs";
 
-/* Spec-sheet link previews: title, domain, one-line summary. No hero images. */
-
-function privateIp(ip: string) {
-  if (ip.includes(":")) {
-    const v = ip.toLowerCase();
-    return v === "::1" || v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe80") || v.startsWith("::ffff:127.") || v === "::";
-  }
-  const [a, b] = ip.split(".").map(Number);
-  return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
-}
-
-async function safeUrl(raw: string) {
-  let u: URL;
-  try {
-    u = new URL(raw);
-  } catch {
-    return null;
-  }
-  if (!["http:", "https:"].includes(u.protocol) || u.username || u.password) return null;
-  if (u.port && !["80", "443"].includes(u.port)) return null;
-  const host = u.hostname;
-  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) return null;
-  const addrs = isIP(host) ? [{ address: host }] : await lookup(host, { all: true }).catch(() => []);
-  if (!addrs.length || addrs.some((a) => privateIp(a.address))) return null;
-  return u;
-}
+/*
+ * Link previews: title, domain, one-line summary, and the page's social share
+ * image URL. Cards never hotlink that image: /api/ship-image copies it into our
+ * storage through the same checks as an upload before anyone sees it.
+ */
 
 function decode(s: string) {
   return s

@@ -40,6 +40,12 @@ export default function Privacy() {
           (currently Sightengine when enabled). Blocked files are deleted. We keep a short log of blocked uploads and rate-limit hits so
           we can stop spam.
         </p>
+        <p>
+          When you post a link, our server fetches that page once to build the preview (title, description, share image) and keeps it
+          for 7 days so it isn&apos;t fetched again for everyone. Your browser never contacts the linked site. When you{" "}
+          <code>/ship</code> a link and keep its share image, our server copies that image, runs the same nudity check, and stores it
+          with your post like any other upload, so it goes when your account does.
+        </p>
       </section>
 
       <section>
