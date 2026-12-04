@@ -19,13 +19,14 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "Gone Shipping", template: "%s · Gone Shipping" },
   description: "A fast, quiet chat room wiring AI builders together. One room at a time. No DMs. Just clean signal.",
+  // ?v= forces browsers to drop the cached Pinout icons. Bump it whenever the icons change.
   icons: {
     icon: [
-      { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon.svg?v=gs2", type: "image/svg+xml" },
+      { url: "/favicon-32.png?v=gs2", sizes: "32x32", type: "image/png" },
+      { url: "/favicon.ico?v=gs2", sizes: "any" },
     ],
-    apple: "/apple-touch-icon.png",
+    apple: "/apple-touch-icon.png?v=gs2",
   },
   openGraph: {
     title: "Gone Shipping",
