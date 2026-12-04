@@ -1,4 +1,4 @@
-# Pinout
+# Gone Shipping
 
 A public chat board for AI builders. One room at a time, no DMs, permanent pin numbers.
 
@@ -43,7 +43,7 @@ To run against Supabase, copy `.env.example` to `.env.local` and fill it in.
 
 Signups post to `/api/waitlist`, which adds the email to a Kit form:
 
-1. In Kit, create a form (an inline form is fine) called "Pinout waitlist". Decide whether you want Kit's double opt-in on.
+1. In Kit, create a form (an inline form is fine) called "Gone Shipping waitlist". Decide whether you want Kit's double opt-in on.
 2. Copy the form's ID from its URL (`app.kit.com/forms/designers/<ID>/edit`) into `KIT_FORM_ID` in Vercel.
 3. Optional: add a Kit v4 API key as `KIT_API_KEY` to record the referrer too.
 

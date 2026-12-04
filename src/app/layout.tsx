@@ -9,13 +9,14 @@ import "@fontsource/jetbrains-mono/latin-500.css";
 import "@fontsource/jetbrains-mono/latin-700.css";
 import "./globals.css";
 import { THEME_BOOT } from "@/lib/prefs";
+import { SITE_URL } from "@/lib/constants";
 import { ToastProvider } from "@/components/ui";
+import { RebrandNotice } from "@/components/RebrandNotice";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://pinoutchat.com";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: { default: "Pinout", template: "%s · Pinout" },
+  metadataBase: new URL(SITE_URL),
+  title: { default: "Gone Shipping", template: "%s · Gone Shipping" },
   description: "A fast, quiet chat room wiring AI builders together. One room at a time. No DMs. Just clean signal.",
   icons: {
     icon: [
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
     apple: "/apple-touch-icon.png",
   },
   openGraph: {
-    title: "Pinout",
+    title: "Gone Shipping",
     description: "Plug in. Build on the same board.",
     images: ["/og.png"],
   },
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <ToastProvider>{children}</ToastProvider>
+        <RebrandNotice />
       </body>
     </html>
   );

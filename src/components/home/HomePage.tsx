@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { backend } from "@/lib/backend";
-import { FOUNDING_PINS } from "@/lib/constants";
+import { FOUNDING_PINS, SITE_HOST } from "@/lib/constants";
 import type { Sponsor } from "@/lib/types";
 import { PinoutLogo } from "../PinoutLogo";
 import { ThemeToggle } from "../HeaderToggles";
@@ -81,7 +81,7 @@ function useFounders() {
 function Nav({ auth, onLogout }: { auth: "unknown" | "out" | "in"; onLogout: () => void }) {
   return (
     <nav className="home-nav" data-anim="nav">
-      <Link href="/" aria-label="Pinout home" className="flex-none">
+      <Link href="/" aria-label="Gone Shipping home" className="flex-none">
         <PinoutLogo variant="navbar" size={26} />
       </Link>
       <div className="home-pills">
@@ -313,7 +313,7 @@ export function HomePage() {
               </span>
             </h1>
             <p className="hero-sub" data-anim="sub">
-              Most builder chats are wall-to-wall plugs and &ldquo;can you test my app?&rdquo; Pinout is a different kind of room. Come
+              Most builder chats are wall-to-wall plugs and &ldquo;can you test my app?&rdquo; Gone Shipping is a different kind of room. Come
               for the features, stay for the camaraderie.
             </p>
             <div className="mt-8">
@@ -332,9 +332,9 @@ export function HomePage() {
                   <i />
                   <i />
                 </span>
-                <span className="pw-url">pinoutchat.com/chat</span>
+                <span className="pw-url">{SITE_HOST}/chat</span>
               </div>
-              <Shot name="chat" alt="The Pinout chat room: a lounge with ship cards, code blocks, colored stamps and the Sum up button" w={2400} h={1767} eager />
+              <Shot name="chat" alt="The Gone Shipping chat room: a lounge with ship cards, code blocks, colored stamps and the Sum up button" w={2400} h={1767} eager />
             </div>
           </div>
         </section>
@@ -359,7 +359,7 @@ export function HomePage() {
 
         <footer className="home-foot">
           <span className="mono">
-            pinoutchat.com
+            {SITE_HOST}
             {featured.length > 0 && (
               <span className="ml-3 text-ink-3">
                 Sponsored by{" "}

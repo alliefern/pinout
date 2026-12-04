@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "Waitlist",
   description: "A fast, quiet chat room wiring AI builders together. The first 50 signups wear the founders crown.",
   openGraph: {
-    title: "Pinout · Claim a pin",
+    title: "Gone Shipping · Claim a pin",
     description: "Plug in. Build on the same board. The first 50 signups wear the founders crown.",
     images: ["/og.png"],
   },

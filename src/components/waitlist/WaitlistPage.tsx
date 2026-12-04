@@ -7,12 +7,13 @@ import { ThemeToggle } from "../HeaderToggles";
 import { ArrowRightIcon, CopyIcon, ThreadsIcon, XIcon } from "../Icons";
 import { FlipButton } from "../ui";
 import { FEATURED } from "@/lib/featured";
+import { CONTACT_EMAIL, SITE_URL } from "@/lib/constants";
 
-const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@pinoutchat.com";
+const CONTACT = CONTACT_EMAIL;
 const SHARE_TEXT =
-  "Just grabbed a spot on Pinout, a quiet AOL-style chat room for AI builders. One room at a time, no DMs, no sneaky link-farming, just shipping. Come claim a low pin number:";
+  "Just grabbed a spot on Gone Shipping, a quiet AOL-style chat room for AI builders. One room at a time, no DMs, no sneaky link-farming, just shipping. Come claim a low pin number:";
 
-/* ---------------- hero art: the Pinout chip wired out to four pads ---------------- */
+/* ---------------- hero art: the Gone Shipping chip wired out to four pads ---------------- */
 const ARMS = [
   // chip corner -> 45° jog -> long horizontal run
   "M252 88L214 52H70",
@@ -192,7 +193,7 @@ function Signup({ onDone }: { onDone: () => void }) {
 
 function Confirmation() {
   const [copied, setCopied] = useState(false);
-  const [url, setUrl] = useState("https://pinoutchat.com");
+  const [url, setUrl] = useState(SITE_URL);
   useEffect(() => setUrl(window.location.origin + window.location.pathname), []);
   const share = `${SHARE_TEXT} ${url}`;
   const copy = async () => {
@@ -374,7 +375,7 @@ export function WaitlistPage() {
           Built by Allie, PIN #0001
         </span>
         <span className="flex gap-4">
-          <a className="text-link" href={`mailto:${CONTACT}?subject=${encodeURIComponent("Pinout sidebar sponsor slot")}`}>
+          <a className="text-link" href={`mailto:${CONTACT}?subject=${encodeURIComponent("Gone Shipping sidebar sponsor slot")}`}>
             Sponsor
           </a>
           <Link className="text-link" href="/terms">

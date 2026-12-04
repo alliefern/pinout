@@ -69,7 +69,7 @@ export function AuthPage({ mode }: { mode: "signup" | "login" }) {
   return (
     <main ref={card} className="home flex min-h-dvh flex-col">
       <header className="flex items-center justify-between px-5 py-4">
-        <Link href="/" aria-label="Pinout home">
+        <Link href="/" aria-label="Gone Shipping home">
           <PinoutLogo variant="navbar" size={24} />
         </Link>
         <ThemeToggle />
@@ -144,7 +144,7 @@ export function AuthPage({ mode }: { mode: "signup" | "login" }) {
                 {signup && (
                   <label className="flex items-start gap-2 text-[12.5px] text-ink-2">
                     <input type="checkbox" className="mt-[3px] accent-[var(--signal)]" checked={news} onChange={(e) => setNews(e.target.checked)} />
-                    Email me the occasional Pinout update. Optional, and you can unsubscribe anytime.
+                    Email me the occasional Gone Shipping update. Optional, and you can unsubscribe anytime.
                   </label>
                 )}
                 {err && (

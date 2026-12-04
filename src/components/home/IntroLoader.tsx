@@ -4,13 +4,13 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { PADS, TRACES } from "../PinoutLogo";
 
-export const INTRO_KEY = "pinout-intro-seen";
+export const INTRO_KEY = "goneshipping-intro-seen";
 
 /** Runs before paint so a second visit in the same tab skips the intro with no flash. */
 export const INTRO_BOOT = `try{if(sessionStorage.getItem('${INTRO_KEY}')||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.dataset.intro='seen'}catch(e){}`;
 
 /**
- * A quick trace of the Pinout mark: traces draw, pads click in, then the
+ * A quick trace of the Gone Shipping mark: traces draw, pads click in, then the
  * curtain lifts. About a second, once per tab.
  */
 export function IntroLoader({ onDone }: { onDone: () => void }) {

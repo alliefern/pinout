@@ -252,7 +252,7 @@ export function ShipBody({
               try {
                 await exportElementToPng(
                   <ShipShareCard message={message} profile={author} reactions={reactions} />,
-                  `pinout-ship-${message.id.slice(0, 8)}.png`,
+                  `goneshipping-ship-${message.id.slice(0, 8)}.png`,
                   { width: 1200, height: 675, pixelRatio: 2, theme: "paper" },
                 );
               } catch {

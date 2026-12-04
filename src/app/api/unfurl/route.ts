@@ -62,7 +62,7 @@ async function fetchHtml(start: URL) {
     const res = await fetch(url, {
       redirect: "manual",
       signal: ctrl.signal,
-      headers: { "user-agent": "PinoutBot/1.0 (+link previews)", accept: "text/html" },
+      headers: { "user-agent": "GoneShippingBot/1.0 (+link previews)", accept: "text/html" },
     }).finally(() => clearTimeout(t));
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
       const next = await safeUrl(new URL(res.headers.get("location")!, url).toString());

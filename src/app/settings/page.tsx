@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { backend } from "@/lib/backend";
-import { ACCENTS, ART_THEMES, FOUNDING_PINS, FRAMES, formatPin, SOCIALS, STACK_SUGGESTIONS, STATUSES, THEMES } from "@/lib/constants";
+import { ACCENTS, ART_THEMES, formatPin, FOUNDING_PINS, FRAMES, SITE_URL, SOCIALS, STACK_SUGGESTIONS, STATUSES, THEMES } from "@/lib/constants";
 import { PinoutError } from "@/lib/errors";
 import { AVATAR_ACCEPT, headerArt } from "@/lib/image";
 import { isHex, readableOn } from "@/lib/color";
@@ -44,7 +44,7 @@ const TABS: { id: Tab; label: string; hint: string; title: string; Icon: (p: { s
   { id: "embeds", label: "Badges & Embeds", hint: "Share your pin anywhere", title: "Badges & embeds", Icon: BadgeIcon },
 ];
 
-const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" fill="none" aria-label="Pinout"><path d="M7 7H25M7 7V25M25 7V25M16 16V25M7 25H25" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><circle cx="7" cy="7" r="4.2"/><circle cx="25" cy="7" r="4.2"/><circle cx="16" cy="16" r="4.2"/><circle cx="7" cy="25" r="4.2"/><circle cx="25" cy="25" r="4.2"/></g></svg>`;
+const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" fill="none" aria-label="Gone Shipping"><path d="M7 7H25M7 7V25M25 7V25M16 16V25M7 25H25" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><circle cx="7" cy="7" r="4.2"/><circle cx="25" cy="7" r="4.2"/><circle cx="16" cy="16" r="4.2"/><circle cx="7" cy="25" r="4.2"/><circle cx="25" cy="25" r="4.2"/></g></svg>`;
 
 function CopyBlock({ code, label }: { code: string; label: string }) {
   const [copied, setCopied] = useState(false);
@@ -79,7 +79,7 @@ export default function SettingsPage() {
   const [tab, setTab] = useState<Tab>("profile");
   const [busy, setBusy] = useState(false);
   const [tagInput, setTagInput] = useState("");
-  const [origin, setOrigin] = useState("https://pinoutchat.com");
+  const [origin, setOrigin] = useState(SITE_URL);
   const file = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const headerFile = useRef<HTMLInputElement>(null);
@@ -165,9 +165,9 @@ export default function SettingsPage() {
   const badgeAlt = `${formatPin(me.pin)} | ${me.status}`;
   const badgeHtml = `<a href="${profileUrl}"><img src="${badgeUrl}" alt="${badgeAlt}" height="24"></a>`;
   const badgeMd = `[![${badgeAlt}](${badgeUrl})](${profileUrl})`;
-  const iconHtml = `<a href="${profileUrl}" title="Pinout" rel="me">${MARK_SVG}</a>`;
+  const iconHtml = `<a href="${profileUrl}" title="Gone Shipping" rel="me">${MARK_SVG}</a>`;
   const logUrl = `${origin}/api/log/${me.handle}`;
-  const logAlt = `${me.handle}'s build log on Pinout`;
+  const logAlt = `${me.handle}'s build log on Gone Shipping`;
   const logHtml = `<a href="${profileUrl}#log"><img src="${logUrl}" alt="${logAlt}" width="480"></a>`;
   const logMd = `[![${logAlt}](${logUrl})](${profileUrl}#log)`;
 
@@ -695,7 +695,7 @@ export default function SettingsPage() {
           {tab === "embeds" && (
             <div className="mt-6 space-y-7">
               <section>
-                <h3 className="text-[14px]">Pinout icon</h3>
+                <h3 className="text-[14px]">Gone Shipping icon</h3>
                 <p className="mt-1 text-[12.5px] text-ink-3">Sits next to your GitHub and X icons. Inherits your text color.</p>
                 <div className="my-3 flex items-center gap-3 text-ink">
                   <span dangerouslySetInnerHTML={{ __html: MARK_SVG }} />

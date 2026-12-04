@@ -15,7 +15,7 @@ import { FlipButton, Modal } from "../ui";
    ------------------------------------------------------------------------- */
 
 type Stage = { welcomed?: boolean; guided?: boolean };
-const key = (uid: string) => `pinout-orientation-${uid}`;
+const key = (uid: string) => `goneshipping-orientation-${uid}`;
 
 export function readOrientation(uid: string): Stage {
   try {
@@ -32,9 +32,9 @@ export function saveOrientation(uid: string, patch: Stage) {
 
 export function WelcomeModal({ handle, onIntroduce, onSkip }: { handle: string | null; onIntroduce: () => void; onSkip: () => void }) {
   return (
-    <Modal open onClose={onSkip} width={460} label="Welcome to Pinout">
+    <Modal open onClose={onSkip} width={460} label="Welcome to Gone Shipping">
       <div className="orient p-6">
-        <h2 className="orient-title">Welcome to Pinout{handle ? `, ${handle}` : ""}!</h2>
+        <h2 className="orient-title">Welcome to Gone Shipping{handle ? `, ${handle}` : ""}!</h2>
         <p className="mt-2 text-[14px] leading-relaxed text-ink-2">
           This is a room full of people building with AI. The fastest way to feel at home is to say hi: who you are, what
           you&apos;re building, what you&apos;re stuck on.
@@ -61,7 +61,7 @@ export function WelcomeModal({ handle, onIntroduce, onSkip }: { handle: string |
 }
 
 const ROOM_GUIDE: Record<string, { what: string; how: string }> = {
-  announcements: { what: "News from the Pinout crew.", how: "Read-only for everyone else. Stamp what you like, chat about it in #lounge." },
+  announcements: { what: "News from the Gone Shipping crew.", how: "Read-only for everyone else. Stamp what you like, chat about it in #lounge." },
   lounge: { what: "Say hi, hang out, talk about anything.", how: "Off-topic is welcome. This is where the room gets to know you." },
   workbench: {
     what: "Prompts, agents, broken builds. Talk shop.",

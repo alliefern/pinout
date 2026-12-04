@@ -1,10 +1,16 @@
 import type { CardTheme, Stamp } from "./types";
 
-export const SITE_HOST = "pinoutchat.com";
+/**
+ * The canonical site. Everything that prints or links the domain (share cards,
+ * badges, metadata, the old-domain redirect) follows NEXT_PUBLIC_SITE_URL, so
+ * the domain switch is one env var change, not a code change.
+ */
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://goneshipping.io").replace(/\/$/, "");
+export const SITE_HOST = new URL(SITE_URL).hostname.replace(/^www\./, "");
+export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@goneshipping.io";
 
 /** Where new people land, and where the daily check-in shows. */
 export const DEFAULT_ROOM = "lounge";
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://pinoutchat.com";
 
 export const STATUSES = [
   "building",
@@ -132,7 +138,7 @@ export const COPY = {
   badType: "That file type isn't on the board. PNG, JPG, GIF, WebP, JSON, MD or PDF.",
   duplicate: "Already sent that one.",
   linkSpam: "Too many links at once. Ease off the URLs.",
-  banned: "This account is unplugged from Pinout.",
+  banned: "This account is unplugged from Gone Shipping.",
   voteBoxSub: "Want a new room or a shiny feature? Pitch it here. Top signals get built.",
   voteBoxEmpty: "No pitches yet. Drop the first one.",
   sprintDone: "* Sprint complete. Drop what you wired up.",

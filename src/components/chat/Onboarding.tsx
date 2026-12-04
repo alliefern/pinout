@@ -142,7 +142,7 @@ export function OnboardingModal({ me, onDone }: { me: Profile; onDone: (p: Profi
 }
 
 export function launchPassFilename(p: Profile) {
-  return `pinout-pin-${String(p.pin).padStart(4, "0")}.png`;
+  return `goneshipping-pin-${String(p.pin).padStart(4, "0")}.png`;
 }
 
 export async function downloadLaunchPass(p: Profile) {

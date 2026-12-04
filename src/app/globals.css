@@ -4124,3 +4124,36 @@ html[data-intro="seen"] .intro {
   font-size: 12px;
   color: var(--ink);
 }
+
+/* ---------- "formerly Pinout" notice for old-domain visitors ---------- */
+.rebrand-notice {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.3;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+}
+.rebrand-tag {
+  flex: none;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: var(--ink);
+}
+@media (max-width: 480px) {
+  .rebrand-notice {
+    border-radius: 14px;
+  }
+}
