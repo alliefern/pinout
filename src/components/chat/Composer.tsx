@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { COPY, MAX_FILE_BYTES } from "@/lib/constants";
+import { useEffect, useRef, useState, type ClipboardEvent } from "react";
+import { ALLOWED_FILES, COPY, MAX_FILE_BYTES } from "@/lib/constants";
 import { insideOpenFence } from "@/lib/commands";
 import type { Attachment, Message, Profile } from "@/lib/types";
 import { CloseIcon, FileIcon, PaperclipIcon } from "../Icons";
@@ -82,6 +82,25 @@ export function Composer({
     const a = await onUpload(f);
     setUploading(false);
     if (a) setAtt(a);
+  };
+
+  /**
+   * Ctrl+V / Cmd+V with an image on the clipboard (a screenshot, "Copy image")
+   * attaches it like the Attach button would. If there's text on the clipboard
+   * too (copying cells from a spreadsheet hands over both), the text wins and
+   * pastes as normal.
+   */
+  const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    if (mode === "feedback" || disabled || uploading) return;
+    const cb = e.clipboardData;
+    if (cb.getData("text/plain")) return;
+    const img = [...cb.files].find((f) => f.type.startsWith("image/"));
+    if (!img) return;
+    e.preventDefault();
+    // clipboard images all arrive as "image.png", so give it a name worth reading
+    const stamp = new Date().toISOString().slice(0, 19).replace("T", " ").replace(/:/g, ".");
+    const ext = ALLOWED_FILES[img.type] || img.name.split(".").pop() || "png";
+    void pick(new File([img], `pasted image ${stamp}.${ext}`, { type: img.type }));
   };
 
   const submit = async () => {
@@ -191,6 +210,7 @@ export function Composer({
               setText(e.target.value);
               if (e.target.value) onTyping();
             }}
+            onPaste={onPaste}
             onKeyDown={(e) => {
               // inside an open ``` fence, Enter adds a line instead of sending
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !insideOpenFence(text)) {
@@ -223,7 +243,7 @@ export function Composer({
             hoverLabel="Drop a file"
             onClick={() => fileRef.current?.click()}
             disabled={disabled || uploading}
-            title={`Max ${MAX_FILE_BYTES / 1024 / 1024}MB`}
+            title={`Max ${MAX_FILE_BYTES / 1024 / 1024}MB. You can also drop a file here or paste an image.`}
           />
           )}
           {!feedbackMode && (

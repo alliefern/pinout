@@ -5,11 +5,17 @@ import { SITE_HOST, SITE_URL } from "@/lib/constants";
 const LEGACY_HOSTS = new Set(["pinoutchat.com"]);
 
 /**
- * Badge and build-log images are embedded in READMEs and About pages around
- * the web. They keep answering on the old domain directly, with no redirect
- * hop, so image proxies that don't follow redirects still show them.
+ * Every /api route keeps answering on the old domain directly, with no
+ * redirect hop:
+ * - Badge and build-log images are embedded in READMEs and About pages around
+ *   the web, and some image proxies don't follow redirects.
+ * - A tab opened on the old domain before the switch keeps calling its own
+ *   origin's /api routes. A cross-origin 308 on a POST with an auth header
+ *   fails the CORS preflight, so the browser only sees "Failed to fetch" and
+ *   uploads die with "Something shorted out" until the person reloads.
+ * Pages still redirect, so a reload lands on SITE_URL.
  */
-const SERVE_ON_LEGACY = ["/api/badge/", "/api/log/"];
+const SERVE_ON_LEGACY = ["/api/"];
 
 export function middleware(req: NextRequest) {
   const host = (req.headers.get("host") || "").toLowerCase().split(":")[0].replace(/^www\./, "");
