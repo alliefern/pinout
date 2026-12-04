@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { PinoutGlyph, PinoutLogo } from "../PinoutLogo";
+import { GoneShippingLogo, ShipGlyph } from "../GoneShippingLogo";
 import { ThemeToggle } from "../HeaderToggles";
 import { ArrowRightIcon, CopyIcon, ThreadsIcon, XIcon } from "../Icons";
 import { FlipButton } from "../ui";
@@ -75,7 +75,7 @@ function ChipArt() {
       <rect x="264" y="74" width="92" height="92" fill="var(--surface)" stroke="var(--line)" />
       <foreignObject x="280" y="94" width="60" height="54">
         <div style={{ display: "flex", justifyContent: "center" }}>
-          <PinoutGlyph size={56} />
+          <ShipGlyph size={50} />
         </div>
       </foreignObject>
     </svg>
@@ -329,7 +329,7 @@ export function WaitlistPage() {
       </div>
 
       <header className="relative flex items-center justify-between px-5 py-4 sm:px-10 sm:py-5">
-        <PinoutLogo variant="navbar" size={26} />
+        <GoneShippingLogo variant="navbar" size={26} />
         <div className="flex items-center gap-4">
           <ThemeToggle />
           <a href={`mailto:${CONTACT}`} className="flip flip-primary wl-square" aria-label="Contact">

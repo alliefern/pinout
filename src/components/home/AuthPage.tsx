@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { backend } from "@/lib/backend";
 import { FOUNDING_PINS } from "@/lib/constants";
-import { PinoutLogo } from "../PinoutLogo";
+import { GoneShippingLogo } from "../GoneShippingLogo";
 import { ThemeToggle } from "../HeaderToggles";
 import { ArrowRightIcon, GitHubIcon, GoogleIcon } from "../Icons";
 import { Crown, FlipButton } from "../ui";
@@ -70,7 +70,7 @@ export function AuthPage({ mode }: { mode: "signup" | "login" }) {
     <main ref={card} className="home flex min-h-dvh flex-col">
       <header className="flex items-center justify-between px-5 py-4">
         <Link href="/" aria-label="Gone Shipping home">
-          <PinoutLogo variant="navbar" size={24} />
+          <GoneShippingLogo variant="navbar" size={24} />
         </Link>
         <ThemeToggle />
       </header>

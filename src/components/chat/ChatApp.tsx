@@ -27,7 +27,7 @@ import type {
   Sprint,
   Stamp,
 } from "@/lib/types";
-import { PinoutLogo } from "../PinoutLogo";
+import { GoneShippingLogo } from "../GoneShippingLogo";
 import { RoomIcon } from "../RoomIcons";
 import { SoundToggle, ThemeToggle } from "../HeaderToggles";
 import { CloseIcon, GearIcon, LogoutIcon, MenuIcon, UsersIcon } from "../Icons";
@@ -884,7 +884,7 @@ export function ChatApp() {
   if (me.banned_at) {
     return (
       <div className="flex h-dvh flex-col items-center justify-center gap-3 px-6 text-center">
-        <PinoutLogo variant="navbar" size={28} />
+        <GoneShippingLogo variant="navbar" size={28} />
         <p className="mono text-[12px] text-ink-2">{COPY.banned}</p>
       </div>
     );
@@ -931,7 +931,7 @@ export function ChatApp() {
             <MenuIcon />
           </button>
           <button type="button" onClick={onLogoClick} aria-label="Gone Shipping" className="select-none">
-            <PinoutLogo variant="navbar" size={26} />
+            <GoneShippingLogo variant="navbar" size={26} />
           </button>
           {backend.mode === "demo" && (
             <span className="mono ml-1 hidden rounded border px-1.5 text-[9.5px] leading-[16px] text-ink-3 sm:inline" style={{ borderColor: "var(--line)" }} title="Running on a local demo board until the database is connected">
@@ -1021,7 +1021,7 @@ export function ChatApp() {
                   {messages.length === 0 && (
                     <div className="mx-auto max-w-[360px] px-6 py-16 text-center">
                       <div className="mx-auto mb-4 w-fit opacity-60">
-                        <PinoutLogo variant="favicon" size={28} />
+                        <GoneShippingLogo variant="favicon" size={28} />
                       </div>
                       <p className="text-[13.5px] text-ink-3">
                         {room.mode === "feedback" ? "No cards yet. Type /feedback and your link to put the first one up." : COPY.emptyRoom}

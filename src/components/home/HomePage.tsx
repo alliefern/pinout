@@ -8,7 +8,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { backend } from "@/lib/backend";
 import { FOUNDING_PINS, SITE_HOST } from "@/lib/constants";
 import type { Sponsor } from "@/lib/types";
-import { PinoutLogo } from "../PinoutLogo";
+import { GoneShippingLogo } from "../GoneShippingLogo";
 import { ThemeToggle } from "../HeaderToggles";
 import { ArrowRightIcon, GitHubIcon, GoogleIcon } from "../Icons";
 import { Crown, FlipButton } from "../ui";
@@ -82,7 +82,7 @@ function Nav({ auth, onLogout }: { auth: "unknown" | "out" | "in"; onLogout: () 
   return (
     <nav className="home-nav" data-anim="nav">
       <Link href="/" aria-label="Gone Shipping home" className="flex-none">
-        <PinoutLogo variant="navbar" size={26} />
+        <GoneShippingLogo variant="navbar" size={26} />
       </Link>
       <div className="home-pills">
         <a href="#inside">Inside</a>

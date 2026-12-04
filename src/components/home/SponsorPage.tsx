@@ -6,7 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { backend } from "@/lib/backend";
 import type { SponsorPackage } from "@/lib/types";
-import { PinoutLogo } from "../PinoutLogo";
+import { GoneShippingLogo } from "../GoneShippingLogo";
 import { ThemeToggle } from "../HeaderToggles";
 import { ArrowRightIcon, CheckIcon } from "../Icons";
 import { FlipButton, useToast } from "../ui";
@@ -133,7 +133,7 @@ export function SponsorPage() {
     <div ref={root} className="home">
       <header className="flex items-center justify-between px-5 py-4 sm:px-8">
         <Link href="/" aria-label="Gone Shipping home">
-          <PinoutLogo variant="navbar" size={24} />
+          <GoneShippingLogo variant="navbar" size={24} />
         </Link>
         <div className="flex items-center gap-3">
           <ThemeToggle />
