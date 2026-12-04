@@ -205,6 +205,7 @@ export const supabaseBackend: Backend = {
     ) as Message;
   },
   uploadAttachment: (file) => moderatedUpload(file, "attachment"),
+  importShareImage: (image) => authedPost<Attachment>("/api/ship-image", { image }),
   async listBuildLog(userId, limit = 30) {
     const sb = getSupabase();
     const [msgs, checks] = await Promise.all([

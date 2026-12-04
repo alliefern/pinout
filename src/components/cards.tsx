@@ -150,9 +150,21 @@ function StampTally({ reactions, color = INK, size = 15 }: { reactions: Reaction
 }
 
 /** Exportable /ship proof-of-work card, 1200 x 675. */
-export function ShipShareCard({ message, profile, reactions }: { message: Message; profile: Profile; reactions: Reaction[] }) {
+export function ShipShareCard({
+  message,
+  profile,
+  reactions,
+  title = null,
+}: {
+  message: Message;
+  profile: Profile;
+  reactions: Reaction[];
+  /** the shipped page's title, from its link preview */
+  title?: string | null;
+}) {
   const link = message.body.match(/https?:\/\/[^\s]+/)?.[0] ?? null;
-  const pitch = message.body.replace(link ?? "", "").trim() || "Shipped.";
+  const pitch = message.body.replace(link ?? "", "").trim() || title || "Shipped.";
+  const hero = message.attachment?.mime.startsWith("image/") ? message.attachment : null;
   let domain = "";
   try {
     domain = link ? new URL(link).hostname.replace(/^www\./, "") : "";
@@ -182,6 +194,8 @@ export function ShipShareCard({ message, profile, reactions }: { message: Messag
             outlineOffset: 3,
             borderRadius: 4,
             color: "#2F6FB0",
+            background: "#FFFFFF",
+            zIndex: 1,
             fontFamily: MONO,
             fontWeight: 700,
             fontSize: 26,
@@ -192,6 +206,8 @@ export function ShipShareCard({ message, profile, reactions }: { message: Messag
         >
           SHIPPED
         </div>
+        <div style={{ display: "flex", flex: 1, gap: 40, minHeight: 0 }}>
+        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
         <div style={{ fontFamily: MONO, fontSize: 14, color: "#8A8983", letterSpacing: "0.08em" }}>
           {new Date(message.created_at).toISOString().slice(0, 10)}
         </div>
@@ -199,7 +215,7 @@ export function ShipShareCard({ message, profile, reactions }: { message: Messag
           style={{
             fontFamily: DISPLAY,
             fontWeight: 800,
-            fontSize: pitch.length > 70 ? 44 : 56,
+            fontSize: hero ? (pitch.length > 70 ? 34 : 44) : pitch.length > 70 ? 44 : 56,
             lineHeight: 1.08,
             letterSpacing: "-0.035em",
             marginTop: 22,
@@ -243,6 +259,17 @@ export function ShipShareCard({ message, profile, reactions }: { message: Messag
             <ShipSymbol size={40} color="#F0481F" />
             <span style={{ fontFamily: MONO, fontSize: 13, letterSpacing: "0.18em" }}>{SITE_HOST.toUpperCase()}</span>
           </div>
+        </div>
+        </div>
+        {hero && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={hero.url}
+            alt=""
+            crossOrigin="anonymous"
+            style={{ width: 500, height: "100%", objectFit: "cover", borderRadius: 12, border: `1px solid ${LINE}`, flex: "none" }}
+          />
+        )}
         </div>
       </div>
     </div>

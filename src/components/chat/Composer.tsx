@@ -2,7 +2,8 @@
 
 import { useContext, useEffect, useMemo, useRef, useState, type ClipboardEvent } from "react";
 import { ALLOWED_FILES, COPY, MAX_FILE_BYTES } from "@/lib/constants";
-import { insideOpenFence } from "@/lib/commands";
+import { extractUrls, insideOpenFence } from "@/lib/commands";
+import { backend } from "@/lib/backend";
 import { activeMention } from "@/lib/mentions";
 import type { Attachment, Message, Profile } from "@/lib/types";
 import { CloseIcon, FileIcon, PaperclipIcon } from "../Icons";
@@ -13,7 +14,7 @@ const FEEDBACK_HINTS = [{ cmd: "/feedback https://...", desc: "post a card for s
 
 const NOTE_HINT = { cmd: "/note", desc: "private note to your admin dashboard" };
 const HINTS = [
-  { cmd: "/ship", desc: "post a shipped card" },
+  { cmd: "/ship https://...", desc: "shipped card, with a featured image" },
   { cmd: "/prompt", desc: "prompt card, joins the library after a safety check" },
   { cmd: '/poll "Q" "A" "B"', desc: "dip-switch poll" },
   { cmd: "/sprint 25", desc: "shared focus timer" },
@@ -151,16 +152,60 @@ export function Composer({
     void pick(new File([img], `pasted image ${stamp}.${ext}`, { type: img.type }));
   };
 
-  const submit = async () => {
-    if (disabled || uploading) return;
-    if (!text.trim() && !att) return;
-    const ok = await onSend(text, att);
+  /* ---------- /ship: Enter opens "add a featured image" before it posts ---------- */
+  const isShip = mode !== "feedback" && /^\/ship(\s|$)/i.test(text.trim());
+  const [shipStep, setShipStep] = useState(false);
+  const [share, setShare] = useState<{ state: "grabbing" | "got" | "none" | "failed"; domain: string | null }>({ state: "none", domain: null });
+  const shipRun = useRef(0);
+  useEffect(() => {
+    if (!isShip && shipStep) setShipStep(false);
+  }, [isShip, shipStep]);
+  const closeShip = () => {
+    shipRun.current++;
+    setShipStep(false);
+  };
+
+  /** Open the image step and, if the link has a social share image, grab a scanned copy of it. */
+  const openShip = async () => {
+    setShipStep(true);
+    const run = ++shipRun.current;
+    const url = extractUrls(text)[0];
+    let domain: string | null = null;
+    try {
+      domain = url ? new URL(url).hostname.replace(/^www\./, "") : null;
+    } catch {}
+    if (!url) return setShare({ state: "none", domain: null });
+    setShare({ state: "grabbing", domain });
+    try {
+      const p = await backend.getLinkPreview(url);
+      if (run !== shipRun.current) return;
+      if (!p?.image) return setShare({ state: "none", domain });
+      const a = await backend.importShareImage(p.image);
+      if (run !== shipRun.current) return;
+      setAtt((mine) => mine ?? a); // never replace one they picked while this ran
+      setShare({ state: "got", domain });
+    } catch {
+      if (run === shipRun.current) setShare({ state: "failed", domain });
+    }
+  };
+
+  const busy = uploading || (shipStep && share.state === "grabbing");
+  const send = async (withAtt: Attachment | null) => {
+    if (disabled || busy) return;
+    if (!text.trim() && !withAtt) return;
+    const ok = await onSend(text, withAtt);
     if (ok) {
       setText("");
       setCaret(0);
       setDismissedAt(null);
       setAtt(null);
+      closeShip();
     }
+  };
+  const submit = async () => {
+    if (disabled || busy) return;
+    if (isShip && !shipStep && !att) return void openShip();
+    await send(att);
   };
 
   const showHints = !picking && text.startsWith("/") && !text.includes(" ");
@@ -252,7 +297,54 @@ export function Composer({
             </button>
           </div>
         )}
-        {(att || uploading) && (
+        {shipStep && (
+          <div className="ship-step" role="group" aria-label="Featured image for your ship card">
+            <div className="ship-step-media">
+              {uploading || share.state === "grabbing" ? (
+                <span className="ship-step-empty mono">{uploading ? "scanning..." : "grabbing..."}</span>
+              ) : att && att.mime.startsWith("image/") ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={att.url} alt="" />
+                  <button type="button" className="ship-step-x" onClick={() => setAtt(null)} aria-label="Remove image">
+                    <CloseIcon size={11} />
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="ship-step-empty" onClick={() => fileRef.current?.click()}>
+                  <span className="text-[20px] leading-none">+</span>
+                  <span className="mono text-[10px]">add image</span>
+                </button>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[13.5px] font-semibold">Add a featured image to go with this</div>
+              <div className="mt-0.5 text-[12px] leading-snug text-ink-3">
+                {uploading
+                  ? "Scanning your image..."
+                  : share.state === "grabbing"
+                    ? `Grabbing the share image from ${share.domain}...`
+                    : att && share.state === "got" && att.name.startsWith("share-image-")
+                      ? `Using ${share.domain}'s share image. Swap in your own if you like.`
+                      : att
+                        ? "Looking sharp. Hit Enter or Ship it."
+                        : share.state === "failed"
+                          ? "Couldn't grab that site's share image. Drop, paste or pick your own."
+                          : "It goes on your ship card. Drop one here, paste it, or pick a file."}
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <FlipButton size="sm" variant="ghost" label={att ? "Swap image" : "Choose image"} hoverLabel="Pick a file" onClick={() => fileRef.current?.click()} disabled={busy} />
+                {!att && (
+                  <FlipButton size="sm" variant="ghost" label="Ship without image" hoverLabel="Text only" onClick={() => void send(null)} disabled={busy} />
+                )}
+                <button type="button" className="text-link mono ml-1 text-[10.5px]" onClick={closeShip}>
+                  back
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+        {(att || uploading) && !shipStep && (
           <div className="flex items-center gap-2 border-b px-3 py-1.5" style={{ borderColor: "var(--line)" }}>
             {uploading ? (
               <span className="mono text-[11px] text-ink-3">scanning file...</span>
@@ -312,6 +404,11 @@ export function Composer({
                 e.preventDefault();
                 void submit();
               }
+              if (e.key === "Escape" && shipStep) {
+                e.preventDefault();
+                closeShip();
+                return;
+              }
               if (e.key === "Escape" && replyTo) onCancelReply();
             }}
             placeholder={feedbackMode ? "/feedback https://your-thing.com what should people look at?" : COPY.placeholder}
@@ -351,7 +448,7 @@ export function Composer({
             <PaperclipIcon />
           </button>
           )}
-          <FlipButton label="Send" hoverLabel="Transmit" onClick={submit} disabled={disabled || uploading || (!text.trim() && !att)} />
+          <FlipButton label={shipStep ? "Ship it" : "Send"} hoverLabel={shipStep ? "Stamp it" : "Transmit"} onClick={submit} disabled={disabled || busy || (!text.trim() && !att)} />
         </div>
       </div>
     </div>
