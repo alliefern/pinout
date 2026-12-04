@@ -4,7 +4,7 @@
 import { DARK_ART_THEMES, formatPin, hashString, SITE_HOST, STAMPS } from "@/lib/constants";
 import { formatMinutes, getCountry } from "@/lib/time";
 import type { Message, Profile, ProfileStats, Reaction } from "@/lib/types";
-import { PinoutBoard, PinoutMark } from "./PinoutLogo";
+import { ShipMark, ShipSymbol } from "./GoneShippingLogo";
 import { STAMP_ICONS } from "./Icons";
 
 const INK = "#18181B";
@@ -52,13 +52,7 @@ export function LaunchPassCard({ profile }: { profile: Profile }) {
         color: INK,
         // force paper tokens for the logo, whatever the app theme is
         ["--logo-ink" as string]: INK,
-        ["--logo-micro" as string]: LINE,
-        ["--logo-ring1" as string]: "#A3A29E",
-        ["--logo-ring2" as string]: "#6E6E6B",
-        ["--logo-via" as string]: "#FFFFFF",
-        ["--board" as string]: "#E0DED5",
-        ["--board-trace" as string]: "#C9C6BB",
-        ["--board-hole" as string]: "#FFFFFF",
+        ["--logo-sign" as string]: "#F0481F",
       }}
     >
       <div
@@ -81,7 +75,7 @@ export function LaunchPassCard({ profile }: { profile: Profile }) {
         </div>
 
         <div style={{ display: "flex", justifyContent: "center", margin: "26px 0 10px" }}>
-          <PinoutMark size={250} />
+          <ShipMark size={220} />
         </div>
 
         <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: 64, letterSpacing: "-0.01em", textAlign: "center", lineHeight: 1 }}>
@@ -246,7 +240,7 @@ export function ShipShareCard({ message, profile, reactions }: { message: Messag
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <PinoutBoard size={44} background={false} />
+            <ShipSymbol size={40} color="#F0481F" />
             <span style={{ fontFamily: MONO, fontSize: 13, letterSpacing: "0.18em" }}>{SITE_HOST.toUpperCase()}</span>
           </div>
         </div>

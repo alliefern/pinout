@@ -22,6 +22,7 @@
   --shadow: 0 1px 0 rgba(24, 24, 27, 0.04), 0 2px 6px -3px rgba(24, 24, 27, 0.1);
   --shadow-pop: 0 1px 0 rgba(24, 24, 27, 0.05), 0 10px 30px -12px rgba(24, 24, 27, 0.28);
   --logo-ink: var(--ink);
+  --logo-sign: #f0481f;
   --logo-micro: #e2e0d8;
   --logo-ring1: #a3a29e;
   --logo-ring2: #6e6e6b;
@@ -49,6 +50,7 @@
   --shadow: 0 1px 0 rgba(0, 0, 0, 0.35), 0 2px 8px -3px rgba(0, 0, 0, 0.5);
   --shadow-pop: 0 1px 0 rgba(0, 0, 0, 0.4), 0 14px 34px -12px rgba(0, 0, 0, 0.7);
   --logo-ink: #f2f2f3;
+  --logo-sign: #f0481f;
   --logo-micro: rgba(255, 255, 255, 0.12);
   --logo-ring1: #8e8e94;
   --logo-ring2: #6e6e74;
@@ -2625,10 +2627,22 @@ header .ml-auto [data-tip]:last-child::after {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg);
+  cursor: pointer;
+  /* brand colours for the loading screen only */
+  background: #fff3dc;
+  --logo-sign: #f0481f;
+  --logo-ink: #17153b;
+}
+[data-theme="pcb"] .intro {
+  background: #17153b;
+  --logo-ink: #fff3dc;
 }
 html[data-intro="seen"] .intro {
   display: none;
+}
+.intro-symbol,
+.intro-word {
+  position: absolute;
 }
 .home {
   min-height: 100dvh;
