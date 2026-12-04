@@ -4223,3 +4223,347 @@ html[data-intro="seen"] .intro {
 .h-dvh {
   height: calc(100dvh - var(--banner-h, 0px));
 }
+
+/* =====================================================================
+   Homepage: one screen, animated lake behind it (HomePage.tsx, LakeScene.tsx)
+   Dark by default; html[data-home-theme="light"] is the light version.
+   ===================================================================== */
+html.gs-noscroll,
+html.gs-noscroll body {
+  height: 100%;
+  overflow: hidden;
+}
+.gs-home {
+  --gs-ink: #17153b;
+  --gs-cream: #fff3dc;
+  --gs-tomato: #f0481f;
+  --gs-text: var(--gs-cream);
+  --gs-text-2: rgba(255, 243, 220, 0.86);
+  --logo-ink: var(--gs-cream);
+  --logo-sign: var(--gs-tomato);
+  position: relative;
+  height: calc(100dvh - var(--banner-h, 0px));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--gs-ink);
+  color: var(--gs-text);
+}
+html[data-home-theme="light"] .gs-home {
+  --gs-text: var(--gs-ink);
+  --gs-text-2: rgba(23, 21, 59, 0.82);
+  --logo-ink: var(--gs-ink);
+  background: var(--gs-cream);
+}
+
+/* loading screen follows the homepage theme */
+.gs-home .intro {
+  background: #17153b;
+  --logo-ink: #fff3dc;
+}
+html[data-home-theme="light"] .gs-home .intro {
+  background: #fff3dc;
+  --logo-ink: #17153b;
+}
+
+/* the painting: always covers the screen; the bobber sits about 80% across so it
+   stays clear of the centred copy (the tree and left cattails come along with it) */
+.gs-scene-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.gs-scene {
+  --gs-sw: max(100vw, calc((100dvh - var(--banner-h, 0px)) * 3));
+  position: absolute;
+  top: 50%;
+  left: clamp(calc(100vw - var(--gs-sw)), calc(80vw - 0.486 * var(--gs-sw)), 0px);
+  width: var(--gs-sw);
+  aspect-ratio: 2172 / 724;
+  transform: translateY(-50%);
+}
+.gs-layer {
+  position: absolute;
+  display: block;
+  height: auto;
+  max-width: none;
+  user-select: none;
+}
+.gs-base {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.gs-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* motion: paused behind the loading screen, then a gentle loop */
+.gs-anim {
+  animation-play-state: paused;
+}
+.gs-home.is-ready .gs-anim {
+  animation-play-state: running;
+}
+.gs-tree {
+  animation: gs-tree 7s ease-in-out infinite alternate;
+}
+@keyframes gs-tree {
+  from { transform: rotate(-0.45deg); }
+  to { transform: rotate(0.55deg); }
+}
+.gs-cattails-left {
+  animation: gs-sway 3.8s ease-in-out infinite alternate;
+}
+.gs-cattails-right {
+  animation: gs-sway 4.6s ease-in-out -1.7s infinite alternate;
+}
+@keyframes gs-sway {
+  from { transform: skewX(2.2deg); }
+  to { transform: skewX(-2.2deg); }
+}
+.gs-bobber {
+  animation: gs-bob 2.6s ease-in-out infinite;
+}
+@keyframes gs-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(10%); }
+}
+.gs-ripple {
+  fill: none;
+  stroke: #e9fbff;
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gs-ripple 4.2s linear infinite;
+}
+@keyframes gs-ripple {
+  0% { transform: scale(0.12); opacity: 0; }
+  12% { opacity: 0.75; }
+  100% { transform: scale(1); opacity: 0; }
+}
+.gs-sparkle {
+  fill: #ffffff;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gs-twinkle 3s ease-in-out infinite;
+}
+@keyframes gs-twinkle {
+  0%, 62%, 100% { opacity: 0; transform: scale(0.3); }
+  76% { opacity: 1; transform: scale(1); }
+  88% { opacity: 0.35; transform: scale(0.6); }
+}
+
+/* fade the painting into the theme so the type reads */
+.gs-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 62% 48% at 50% 56%, rgba(14, 12, 38, 0.5), transparent 72%),
+    linear-gradient(180deg, rgba(14, 12, 38, 0.62) 0%, rgba(14, 12, 38, 0.34) 38%, rgba(14, 12, 38, 0.5) 70%, rgba(14, 12, 38, 0.78) 100%);
+}
+html[data-home-theme="light"] .gs-shade {
+  background:
+    radial-gradient(ellipse 62% 48% at 50% 56%, rgba(255, 243, 220, 0.62), transparent 72%),
+    linear-gradient(180deg, rgba(255, 243, 220, 0.66) 0%, rgba(255, 243, 220, 0.36) 38%, rgba(255, 243, 220, 0.52) 70%, rgba(255, 243, 220, 0.8) 100%);
+}
+
+/* content */
+.gs-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: clamp(18px, 4vh, 40px) 20px 0;
+}
+.gs-logo svg {
+  height: clamp(34px, 6vh, 54px);
+  width: auto;
+  filter: drop-shadow(0 4px 14px rgba(10, 9, 30, 0.35));
+}
+.gs-theme {
+  position: absolute;
+  right: clamp(14px, 3vw, 32px);
+  top: clamp(16px, 3.6vh, 36px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--gs-text);
+  background: rgba(255, 243, 220, 0.1);
+  border: 1px solid rgba(255, 243, 220, 0.22);
+  backdrop-filter: blur(6px);
+}
+html[data-home-theme="light"] .gs-theme {
+  background: rgba(23, 21, 59, 0.06);
+  border-color: rgba(23, 21, 59, 0.18);
+}
+.gs-theme:hover {
+  background: rgba(255, 243, 220, 0.2);
+}
+.gs-main {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 2.6vh, 28px);
+  width: min(760px, calc(100% - 40px));
+  margin: 0 auto;
+  padding-bottom: clamp(16px, 5vh, 56px);
+  text-align: center;
+}
+.gs-title {
+  margin: 0;
+  font-weight: 700;
+  font-size: clamp(30px, min(6.4vw, 7.2vh), 66px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  color: var(--gs-text);
+  text-wrap: balance;
+  text-shadow: 0 2px 18px rgba(10, 9, 30, 0.45);
+}
+.gs-sub {
+  margin: 0;
+  max-width: 620px;
+  font-size: clamp(15px, calc(1.2vh + 7px), 19px);
+  line-height: 1.5;
+  color: var(--gs-text-2);
+  text-wrap: pretty;
+  text-shadow: 0 1px 10px rgba(10, 9, 30, 0.5);
+}
+html[data-home-theme="light"] .gs-title,
+html[data-home-theme="light"] .gs-sub {
+  text-shadow: 0 1px 14px rgba(255, 243, 220, 0.7);
+}
+.gs-auth {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: clamp(2px, 1vh, 10px);
+}
+.gs-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.gs-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 0 22px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 6px 0 rgba(10, 9, 30, 0.45);
+}
+.gs-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 0 rgba(10, 9, 30, 0.45);
+}
+.gs-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 3px 0 rgba(10, 9, 30, 0.45);
+}
+.gs-btn:disabled {
+  opacity: 0.75;
+  cursor: progress;
+}
+.gs-btn-light {
+  background: var(--gs-cream);
+  color: var(--gs-ink);
+}
+.gs-btn-tomato {
+  background: var(--gs-tomato);
+  color: var(--gs-ink);
+}
+html[data-home-theme="light"] .gs-btn-light {
+  background: #ffffff;
+  box-shadow: 0 6px 0 rgba(23, 21, 59, 0.85);
+}
+html[data-home-theme="light"] .gs-btn-tomato {
+  box-shadow: 0 6px 0 rgba(23, 21, 59, 0.85);
+}
+.gs-email {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--gs-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(240, 72, 31, 0.9);
+}
+
+/* copy rises in once the loading screen has gone */
+.gs-rise,
+.gs-top {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.gs-home.is-ready .gs-top,
+.gs-home.is-ready .gs-rise {
+  opacity: 1;
+  transform: none;
+}
+.gs-home.is-ready .gs-title { transition-delay: 0.1s; }
+.gs-home.is-ready .gs-sub { transition-delay: 0.22s; }
+.gs-home.is-ready .gs-auth { transition-delay: 0.34s; }
+
+@media (max-width: 560px) {
+  /* on phones the copy is full width, so tuck the bobber just past the buttons */
+  .gs-scene {
+    left: clamp(calc(100vw - var(--gs-sw)), calc(90vw - 0.486 * var(--gs-sw)), 0px);
+  }
+  .gs-buttons {
+    flex-direction: column;
+    width: min(340px, 100%);
+  }
+  .gs-btn {
+    width: 100%;
+  }
+  .gs-theme {
+    width: 40px;
+    height: 40px;
+  }
+}
+@media (max-height: 640px) {
+  .gs-btn {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gs-anim {
+    animation: none !important;
+  }
+  .gs-sparkle,
+  .gs-ripple {
+    display: none;
+  }
+  .gs-rise,
+  .gs-top {
+    transition: none;
+  }
+}
