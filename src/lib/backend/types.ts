@@ -164,6 +164,8 @@ export interface Backend {
   adminDeleteNote(id: string): Promise<void>;
   adminListBreakers(): Promise<BreakerEvent[]>;
   adminListMentions(handle: string): Promise<Message[]>;
+  /** Last 7 days of messages that tag @handle, newest first. Anyone can ask for their own. */
+  listMentions(handle: string): Promise<Message[]>;
   adminDigest(): Promise<AdminDigest>;
   /** when every pin was created (ISO strings, oldest first), for the signups chart */
   adminSignupTimes(): Promise<string[]>;

@@ -6,6 +6,7 @@
 import { preflight } from "../commands";
 import { ALLOWED_FILES, FOUNDING_PINS, FRAME_IDS, MAX_FILE_BYTES } from "../constants";
 import { normalizeAvatar, normalizeBackground, normalizeHeader } from "../image";
+import { mentionsHandle } from "../mentions";
 import { describeForSummary } from "../summary";
 import { mergeBuildLog } from "../buildlog";
 import { fallbackTitle, guessCategory, ruleCheck } from "../promptLibrary";
@@ -1157,11 +1158,11 @@ export const demoBackend: Backend = {
   async adminListBreakers() {
     return load().moderation_log;
   },
-  async adminListMentions(handle) {
-    const re = new RegExp(`(^|[^\\w])@${handle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`, "i");
+  adminListMentions: (handle) => demoBackend.listMentions(handle),
+  async listMentions(handle) {
     const since = Date.now() - 7 * DAY;
     return load()
-      .messages.filter((m) => !m.deleted_at && new Date(m.created_at).getTime() >= since && re.test(m.body))
+      .messages.filter((m) => !m.deleted_at && new Date(m.created_at).getTime() >= since && mentionsHandle(m.body, handle))
       .reverse()
       .slice(0, 100);
   },

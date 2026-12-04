@@ -45,6 +45,8 @@ import { GuideModal, readOrientation, saveOrientation, WelcomeModal } from "./Or
 import { Roster } from "./Roster";
 import { PromptLibraryLink, RoomList, SponsorWidget, VoteBoxButton } from "./Sidebar";
 import { isOpenStuck, NeedsHand, SolveModal } from "./Stuck";
+import { readSeenTags, TaggedYou, writeSeenTags } from "./Tagged";
+import { mentionsHandle } from "@/lib/mentions";
 import { ReleaseNotesButton } from "./ReleaseNotes";
 import { VoteBoxModal } from "./VoteBox";
 
@@ -111,6 +113,10 @@ export function ChatApp() {
   const [stuck, setStuck] = useState<Message[]>([]);
   const [solveFor, setSolveFor] = useState<Message | null>(null);
   const pendingJump = useRef<Message | null>(null);
+  const [tags, setTags] = useState<Message[]>([]);
+  const [seenTags, setSeenTags] = useState<Set<string>>(new Set());
+  const tagsRef = useRef<Message[]>([]);
+  tagsRef.current = tags;
 
   const conn = useRef<RealtimeConnection | null>(null);
   const roomRef = useRef<string | null>(null);
@@ -288,7 +294,23 @@ export function ChatApp() {
   const onChange = useCallback(
     (e: ChangeEvent) => {
       switch (e.table) {
-        case "messages":
+        case "messages": {
+          const mine = meRef.current;
+          if (mine?.handle && e.row.user_id !== mine.id) {
+            const was = tagsRef.current.some((x) => x.id === e.row.id);
+            const isTag = !e.row.deleted_at && mentionsHandle(e.row.body, mine.handle);
+            if (isTag || was) {
+              const next = tagsRef.current.filter((x) => x.id !== e.row.id);
+              tagsRef.current = isTag ? [e.row, ...next] : next;
+              setTags(tagsRef.current);
+            }
+            if (isTag && !was) {
+              playChime();
+              const who = profilesRef.current.get(e.row.user_id)?.handle ?? "Someone";
+              const room = roomsRef.current.find((r) => r.id === e.row.room_id)?.slug ?? "a room";
+              toast(`@${who} tagged you in #${room}. It's waiting in Tagged you.`);
+            }
+          }
           setStuck((list) => {
             const rest = list.filter((x) => x.id !== e.row.id);
             if (!isOpenStuck(e.row)) return rest.length === list.length ? list : rest;
@@ -306,6 +328,7 @@ export function ChatApp() {
             });
           }
           break;
+        }
         case "reactions":
           setReactions((prev) => {
             const r = e.row;
@@ -352,7 +375,7 @@ export function ChatApp() {
           break;
       }
     },
-    [refreshProfiles, refreshActivity],
+    [refreshProfiles, refreshActivity, toast],
   );
 
   const onboarded = Boolean(me?.handle);
@@ -373,6 +396,46 @@ export function ChatApp() {
       prevRooms.current = null;
     };
   }, [onboarded, onPresence, onBroadcast, onChange]);
+
+  /* ---------- "Tagged you": load the last 7 days, then realtime keeps it fresh ---------- */
+  useEffect(() => {
+    const uid = me?.id;
+    const handle = me?.handle;
+    if (!uid || !handle) return;
+    setSeenTags(readSeenTags(uid));
+    let alive = true;
+    backend
+      .listMentions(handle)
+      .then((list) => {
+        if (!alive) return;
+        const fresh = list.filter((m) => m.user_id !== uid);
+        // keep anything realtime already caught while this was loading
+        const extra = tagsRef.current.filter((x) => !fresh.some((m) => m.id === x.id));
+        tagsRef.current = [...extra, ...fresh];
+        setTags(tagsRef.current);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [me?.id, me?.handle]);
+
+  const unreadTags = useMemo(() => tags.filter((m) => !seenTags.has(m.id)).length, [tags, seenTags]);
+  useEffect(() => {
+    const base = document.title.replace(/^\(\d+\) /, "");
+    document.title = unreadTags ? `(${unreadTags}) ${base}` : base;
+  }, [unreadTags]);
+
+  const markTagsSeen = useCallback((ids: string[]) => {
+    const uid = meRef.current?.id;
+    if (!uid) return;
+    setSeenTags((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => next.add(id));
+      writeSeenTags(uid, next);
+      return next;
+    });
+  }, []);
 
   /* ---------- single-room lock across this user's tabs ---------- */
   useEffect(() => {
@@ -897,6 +960,17 @@ export function ChatApp() {
   const left = (
     <div className="flex h-full flex-col gap-4 p-3">
       <RoomList rooms={rooms} roomId={room.id} counts={counts} pulses={pulses} onJoin={switchRoom} />
+      <TaggedYou
+        items={tags}
+        seen={seenTags}
+        profiles={profiles}
+        rooms={rooms}
+        onOpen={(m) => {
+          markTagsSeen([m.id]);
+          openStuck(m);
+        }}
+        onMarkAll={() => markTagsSeen(tags.map((m) => m.id))}
+      />
       <NeedsHand items={stuck} profiles={profiles} rooms={rooms} meId={me.id} onOpen={openStuck} />
       <VoteBoxButton
         refreshKey={voteBox}
@@ -927,8 +1001,9 @@ export function ChatApp() {
       >
         {/* header */}
         <header className="flex h-[52px] flex-none items-center gap-2 px-3 sm:px-4">
-          <button className="icon-btn lg:hidden" onClick={() => setDrawer("left")} aria-label="Rooms">
+          <button className="icon-btn relative lg:hidden" onClick={() => setDrawer("left")} aria-label={unreadTags ? `Rooms, ${unreadTags} unread tags` : "Rooms"}>
             <MenuIcon />
+            {unreadTags > 0 && <span className="release-dot absolute right-1 top-1" aria-hidden="true" />}
           </button>
           <button type="button" onClick={onLogoClick} aria-label="Gone Shipping" className="select-none">
             <GoneShippingLogo variant="navbar" size={26} />
@@ -1078,7 +1153,11 @@ export function ChatApp() {
                                 : false
                             }
                             flash={flashId === m.id}
-                            onReply={setReplyTo}
+                            tagged={m.user_id !== me.id && mentionsHandle(m.body, me.handle)}
+                            onReply={(target: Message) => {
+                              setReplyTo(target);
+                              if (tagsRef.current.some((x) => x.id === target.id)) markTagsSeen([target.id]);
+                            }}
                             canReply={room.mode !== "announce" || me.is_admin}
                             onReact={react}
                             onJump={jump}

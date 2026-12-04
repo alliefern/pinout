@@ -27,6 +27,8 @@ export interface MessageItemProps {
   isAdmin: boolean;
   compact: boolean;
   flash: boolean;
+  /** someone else tagged the person reading */
+  tagged?: boolean;
   onReply: (m: Message) => void;
   /** false in #announcements for non-admins (they can't post there) */
   canReply?: boolean;
@@ -243,7 +245,7 @@ function MessageItemBase(p: MessageItemProps) {
   );
 
   return (
-    <div ref={rootRef} tabIndex={-1} className={`msg ${isMine ? "msg-mine" : ""}`} id={`m-${m.id}`} data-flash={p.flash} data-stuck={stuckOpen ? "true" : undefined} data-fresh={fresh ? "true" : undefined}>
+    <div ref={rootRef} tabIndex={-1} className={`msg ${isMine ? "msg-mine" : ""}`} id={`m-${m.id}`} data-flash={p.flash} data-tagged={p.tagged ? "true" : undefined} data-stuck={stuckOpen ? "true" : undefined} data-fresh={fresh ? "true" : undefined}>
       {m.reply_to && (
         <div
           className={`trace-ref ${isMine ? "trace-ref-mine" : ""}`}

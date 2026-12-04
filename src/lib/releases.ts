@@ -15,6 +15,19 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-04-tags",
+    date: "2026-12-04",
+    title: "Tags that don't get buried",
+    notes: [
+      "Type @ in the message box and pick someone. Whoever's in your room right now shows up first.",
+      "Got tagged? It lands in Tagged you in the sidebar and stays there until you open it, however chatty the room gets. You'll hear a ping and see the count on your browser tab.",
+      "Opening one takes you to the exact message, in whatever room it's in. Replying to it counts as read too.",
+      "Paste images straight into the message box. Screenshots and right-click > Copy image both work. No more digging through your Downloads folder.",
+      "Uploads that broke with \"Something shorted out\" after the move to goneshipping.io work again.",
+    ],
+    data: "Nothing new is stored on our side. Tags are just the messages they're in. Which tags you've already opened is remembered in this browser only, so a new device starts fresh.",
+  },
+  {
     id: "2026-12-04-gone-shipping",
     date: "2026-12-04",
     title: "Pinout is now Gone Shipping",
