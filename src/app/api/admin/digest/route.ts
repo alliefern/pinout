@@ -27,7 +27,7 @@ const SCHEMA = {
   additionalProperties: false,
 } as const;
 
-const SYSTEM = `You write the morning digest for the admin of Pinout, a chat room for people who build with AI.
+const SYSTEM = `You write the morning digest for the admin of Gone Shipping, a chat room for people who build with AI.
 The admin leaves themselves notes with /note during the day and wants yesterday handed back to them, sorted.
 
 Rules:
@@ -83,7 +83,7 @@ async function digest(input: AdminDigestInput): Promise<AdminDigest> {
   ].join("\n\n");
   const out = await structuredCall<Omit<AdminDigest, "empty" | "ai" | "generated_at">>({
     system: SYSTEM,
-    user: `Here's the last 24 hours on Pinout.\n\n${user}\n\nSum it up for me.`,
+    user: `Here's the last 24 hours on Gone Shipping.\n\n${user}\n\nSum it up for me.`,
     schema: SCHEMA,
   });
   if (!out) return { ...fallback(input), generated_at };

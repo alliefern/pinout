@@ -3,8 +3,8 @@ import Anthropic from "@anthropic-ai/sdk";
 
 export const aiConfigured = Boolean(process.env.ANTHROPIC_API_KEY);
 
-// Override with PINOUT_AI_MODEL if you want a different Claude model.
-const MODEL = process.env.PINOUT_AI_MODEL || "claude-opus-5-5";
+// Override with AI_MODEL if you want a different Claude model (PINOUT_AI_MODEL still works).
+const MODEL = process.env.AI_MODEL || process.env.PINOUT_AI_MODEL || "claude-opus-5-5";
 
 let client: Anthropic | null = null;
 function getClient() {

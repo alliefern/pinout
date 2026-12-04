@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/LegalPage";
+import { CONTACT_EMAIL } from "@/lib/constants";
 
 export const metadata: Metadata = { title: "Privacy" };
 
-const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@pinoutchat.com";
+const CONTACT = CONTACT_EMAIL;
 
 export default function Privacy() {
   return (
     <LegalPage title="Privacy" updated="December 1, 2026">
       <p>
-        Pinout is a public chat room. Anything you post in a room can be read by anyone, signed in or not. Please post like it&apos;s
+        Gone Shipping is a public chat room. Anything you post in a room can be read by anyone, signed in or not. Please post like it&apos;s
         on a billboard, because it basically is.
       </p>
 
@@ -68,7 +69,7 @@ export default function Privacy() {
 
       <section>
         <h2>Age</h2>
-        <p>You need to be at least 16 to use Pinout.</p>
+        <p>You need to be at least 16 to use Gone Shipping.</p>
       </section>
 
       <section>

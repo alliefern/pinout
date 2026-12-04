@@ -32,9 +32,9 @@ import type {
 } from "../types";
 import type { Backend, RealtimeConnection } from "./types";
 
-const KEY = "pinout-demo-db-v2";
-const UID_KEY = "pinout-demo-uid-v2";
-const CHANNEL = "pinout-demo";
+const KEY = "goneshipping-demo-db-v2";
+const UID_KEY = "goneshipping-demo-uid-v2";
+const CHANNEL = "goneshipping-demo";
 
 interface DB {
   pinSeq: number;
@@ -83,7 +83,7 @@ function botProfile(p: Partial<Profile> & { id: string; pin: number; handle: str
 }
 
 const ROOMS: Room[] = [
-  ["announcements", "News from the Pinout crew. Read-only; stamps welcome."],
+  ["announcements", "News from the Gone Shipping crew. Read-only; stamps welcome."],
   ["lounge", "Plug in, say hi, drop what's on your bench. Off-topic welcome."],
   ["workbench", "Prompts, agents, broken builds. Talk shop until it clicks."],
   ["ship-it", "Drop your live links. Hype only, no unsolicited critiques."],

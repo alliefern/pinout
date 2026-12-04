@@ -10,6 +10,7 @@ import { PinoutLogo } from "../PinoutLogo";
 import { ThemeToggle } from "../HeaderToggles";
 import { ArrowRightIcon, CheckIcon } from "../Icons";
 import { FlipButton, useToast } from "../ui";
+import { SITE_HOST } from "@/lib/constants";
 
 const PACKAGES: {
   id: SponsorPackage;
@@ -45,7 +46,7 @@ const PACKAGES: {
     perks: [
       "The only card in the sidebar, no rotation",
       "Named on the homepage as a sponsor",
-      "A mention in the Pinout update email",
+      "A mention in the Gone Shipping update email",
       "Monthly impressions and clicks",
     ],
     note: "One slot",
@@ -56,7 +57,7 @@ const RULES = [
   { title: "It always says AD.", body: "People know what they're looking at. That's why they trust the card enough to click it." },
   {
     title: "Real numbers only.",
-    body: "Pinout is new, so we won't quote audience sizes we don't have. You get the impressions and clicks your card actually got.",
+    body: "Gone Shipping is new, so we won't quote audience sizes we don't have. You get the impressions and clicks your card actually got.",
   },
   { title: "Builders' tools only.", body: "We take products people here would use, and we'll say no to anything that isn't a fit." },
 ];
@@ -131,7 +132,7 @@ export function SponsorPage() {
   return (
     <div ref={root} className="home">
       <header className="flex items-center justify-between px-5 py-4 sm:px-8">
-        <Link href="/" aria-label="Pinout home">
+        <Link href="/" aria-label="Gone Shipping home">
           <PinoutLogo variant="navbar" size={24} />
         </Link>
         <div className="flex items-center gap-3">
@@ -146,7 +147,7 @@ export function SponsorPage() {
         <section className="sp-hero flex flex-col items-center pt-10 text-center sm:pt-16">
           <h1 className="closer-title max-w-[18ch]">Put your tool in front of people who build with AI.</h1>
           <p className="hero-sub">
-            Pinout is a chat room where builders hang out, ship, and swap what&apos;s working. Sponsors get one quiet, labeled card in the
+            Gone Shipping is a chat room where builders hang out, ship, and swap what&apos;s working. Sponsors get one quiet, labeled card in the
             sidebar. No banners, no popups, no DMs.
           </p>
         </section>
@@ -311,7 +312,7 @@ export function SponsorPage() {
       </main>
 
       <footer className="home-foot mx-auto max-w-[1120px] px-4">
-        <span className="mono">pinoutchat.com</span>
+        <span className="mono">{SITE_HOST}</span>
         <span className="flex gap-4">
           <Link href="/terms" className="text-link">
             Terms

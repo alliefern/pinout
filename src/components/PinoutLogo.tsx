@@ -1,13 +1,13 @@
 import type { CSSProperties } from "react";
 
 /*
-  Pinout mark, drawn on a 1460 x 1460 grid traced from the brand artwork.
+  Gone Shipping mark, drawn on a 1460 x 1460 grid traced from the brand artwork.
   Five pads, a GND via on the top trace, 45° jogs on the right rail and a
   TX/RX "V" into pad 3. Colours come from CSS variables so Paper/PCB both work.
 
   Tiers:
     hero    200px+     full detail: metallic pads, micro-traces, pin labels, wordmark + subhead
-    navbar  32-48px    bold pads + main traces + "Pinout"
+    navbar  32-48px    bold pads + main traces + "Gone Shipping"
     icon    48-180px   pads + thick traces on the chamfered board, on a #F7F6F2 square
     favicon 16-32px    five solid dots, 90° traces only
 */
@@ -199,7 +199,7 @@ function Wordmark({ size, sub }: { size: number; sub?: boolean }) {
           color: "var(--logo-ink)",
         }}
       >
-        Pinout
+        Gone Shipping
       </span>
       {sub && (
         <span
@@ -234,7 +234,7 @@ export function PinoutLogo({
   if (variant === "favicon") {
     const s = size ?? 32;
     return (
-      <svg viewBox="0 0 32 32" width={s} height={s} className={className} role="img" aria-label="Pinout">
+      <svg viewBox="0 0 32 32" width={s} height={s} className={className} role="img" aria-label="Gone Shipping">
         <g stroke="var(--logo-ink)" strokeWidth={2} fill="none" strokeLinecap="square">
           <path d="M7 7H25M7 7V25M25 7V25M16 16V25M7 25H25" />
         </g>
@@ -255,7 +255,7 @@ export function PinoutLogo({
 
   if (variant === "icon") {
     return (
-      <span className={className} role="img" aria-label="Pinout">
+      <span className={className} role="img" aria-label="Gone Shipping">
         <PinoutBoard size={size ?? 96} />
       </span>
     );
@@ -264,7 +264,7 @@ export function PinoutLogo({
   if (variant === "navbar") {
     const h = size ?? 30;
     return (
-      <span className={`inline-flex items-center gap-2 ${className ?? ""}`} role="img" aria-label="Pinout">
+      <span className={`inline-flex items-center gap-2 ${className ?? ""}`} role="img" aria-label="Gone Shipping">
         <svg viewBox="170 245 1120 995" height={h} width={(h * 1120) / 995} aria-hidden="true">
           <Traces width={58} />
           <Via />
@@ -282,7 +282,7 @@ export function PinoutLogo({
       className={`inline-flex ${layout === "stacked" ? "flex-col items-center text-center" : "items-center"} ${className ?? ""}`}
       style={{ gap: layout === "stacked" ? h * 0.12 : h * 0.12 }}
       role="img"
-      aria-label="Pinout, builders chat"
+      aria-label="Gone Shipping, builders chat"
     >
       <PinoutMark size={h} />
       <Wordmark size={h * 0.36} sub />

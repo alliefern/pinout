@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { LATEST_RELEASE, RELEASES } from "@/lib/releases";
 import { Modal } from "../ui";
 
-const SEEN_KEY = "pinout-release-seen";
+const SEEN_KEY = "goneshipping-release-seen";
 
 function fmt(date: string) {
   return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });

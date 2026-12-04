@@ -7,12 +7,12 @@ type Props = { params: Promise<{ username: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { username } = await params;
   const handle = decodeURIComponent(username);
-  let description = `${handle} on Pinout, the AI builders chat.`;
+  let description = `${handle} on Gone Shipping, the AI builders chat.`;
   if (supabaseConfigured) {
     const { data } = await getAnonSupabase().from("profiles").select("pin,status").ilike("handle", handle).maybeSingle();
-    if (data) description = `PIN #${String(data.pin).padStart(4, "0")} · ${data.status} · Pinout`;
+    if (data) description = `PIN #${String(data.pin).padStart(4, "0")} · ${data.status} · Gone Shipping`;
   }
-  return { title: handle, description, openGraph: { title: `${handle} · Pinout`, description } };
+  return { title: handle, description, openGraph: { title: `${handle} · Gone Shipping`, description } };
 }
 
 export default async function Page({ params }: Props) {

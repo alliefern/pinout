@@ -148,7 +148,7 @@ export function SponsorWidget() {
           <span
             className="mono rounded-[4px] border px-1 text-[9px] leading-[14px] text-ink-3"
             style={{ borderColor: "var(--line)" }}
-            title={current.house ? "Made by the Pinout team. Not a paid ad." : "Paid placement"}
+            title={current.house ? "Made by the Gone Shipping team. Not a paid ad." : "Paid placement"}
           >
             {current.house ? "OURS" : "AD"}
           </span>

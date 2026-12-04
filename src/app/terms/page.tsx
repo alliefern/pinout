@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/LegalPage";
+import { CONTACT_EMAIL } from "@/lib/constants";
 
 export const metadata: Metadata = { title: "Terms" };
 
-const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@pinoutchat.com";
+const CONTACT = CONTACT_EMAIL;
 
 export default function Terms() {
   return (
     <LegalPage title="Terms" updated="December 1, 2026">
-      <p>By signing in to Pinout you agree to these terms. They&apos;re short on purpose.</p>
+      <p>By signing in to Gone Shipping you agree to these terms. They&apos;re short on purpose.</p>
 
       <section>
         <h2>Keep the board clean</h2>
@@ -24,7 +25,7 @@ export default function Terms() {
       <section>
         <h2>Your stuff</h2>
         <p>
-          You own what you post. You give Pinout permission to store it and show it on the board, on your profile page and in cards you
+          You own what you post. You give Gone Shipping permission to store it and show it on the board, on your profile page and in cards you
           export. Rooms are public, so other people can read and quote what you post there.
         </p>
       </section>
@@ -41,14 +42,14 @@ export default function Terms() {
         <h2>Sponsors</h2>
         <p>
           The &quot;Recommended&quot; card in the sidebar is a paid placement and is marked AD. A sponsor slot isn&apos;t an endorsement
-          of the tool by Pinout or anyone in the chat.
+          of the tool by Gone Shipping or anyone in the chat.
         </p>
       </section>
 
       <section>
         <h2>No guarantees</h2>
         <p>
-          Pinout is provided as is. We&apos;ll try to keep it up and your data safe, but we can&apos;t promise it will never go down or
+          Gone Shipping is provided as is. We&apos;ll try to keep it up and your data safe, but we can&apos;t promise it will never go down or
           lose a message. Don&apos;t use it as the only copy of anything important.
         </p>
       </section>
@@ -56,7 +57,7 @@ export default function Terms() {
       <section>
         <h2>Leaving</h2>
         <p>
-          You can stop using Pinout any time. To delete your account, email <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
+          You can stop using Gone Shipping any time. To delete your account, email <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
         </p>
       </section>
 

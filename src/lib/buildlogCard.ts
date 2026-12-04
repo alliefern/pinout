@@ -53,7 +53,7 @@ export function buildLogCard(handle: string, pin: string, entries: BuildLogEntry
   const empty = entries.length
     ? ""
     : `<text x="44" y="${top + 10}" font-family="${mono}" font-size="11" fill="${c.dim}">Nothing logged yet.</text>`;
-  const label = `${handle}'s build log on Pinout`;
+  const label = `${handle}'s build log on Gone Shipping`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">
 <title>${esc(label)}</title>
 <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="12" fill="${c.bg}" stroke="${c.line}"/>

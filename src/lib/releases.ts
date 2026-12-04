@@ -31,10 +31,10 @@ export const RELEASES: Release[] = [
     date: "2026-12-03",
     title: "Burble in the sidebar",
     notes: [
-      "While we line up sponsors, the Recommended spot shows Burble, an app made by Pinout's founder.",
+      "While we line up sponsors, the Recommended spot shows Burble, an app made by Gone Shipping's founder.",
       "It's labeled OURS, not AD, because nobody paid for it.",
     ],
-    data: "Nothing is shared with Burble. If you click it, the link tells Burble you came from Pinout (a utm tag in the address). We count views and clicks of the spot, same as any sponsor.",
+    data: "Nothing is shared with Burble. If you click it, the link tells Burble you came from Gone Shipping (a utm tag in the address). We count views and clicks of the spot, same as any sponsor.",
   },
   {
     id: "2026-12-03-unstuck",

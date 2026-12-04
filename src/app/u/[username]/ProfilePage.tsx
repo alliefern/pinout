@@ -192,7 +192,7 @@ export function ProfilePage({ handle }: { handle: string }) {
     setBusy(true);
     try {
       const [w, h] = ratio === "4:5" ? [1080, 1350] : [1600, 900];
-      await exportElementToPng(<StatsReceiptCard profile={profile} stats={stats} range={range} ratio={ratio} />, `pinout-${profile.handle}-stats-${ratio.replace(":", "x")}.png`, {
+      await exportElementToPng(<StatsReceiptCard profile={profile} stats={stats} range={range} ratio={ratio} />, `goneshipping-${profile.handle}-stats-${ratio.replace(":", "x")}.png`, {
         width: w,
         height: h,
         pixelRatio: 1,
@@ -370,7 +370,7 @@ export function ProfilePage({ handle }: { handle: string }) {
       {!viewer && (
         <footer className="sticky bottom-0 border-t px-4 py-3" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
           <Link href="/" className="mx-auto flex max-w-[600px] items-center justify-between text-[13.5px] font-medium">
-            Want your own pin? Plug into Pinout
+            Want your own pin? Plug into Gone Shipping
             <ArrowRightIcon />
           </Link>
         </footer>

@@ -58,7 +58,7 @@ const EMPTY_R: Reaction[] = [];
 const EMPTY_V: PollVote[] = [];
 const EMPTY_FR: FeedbackRating[] = [];
 const EMPTY_FN: FeedbackNote[] = [];
-const CHECKIN_KEY = "pinout-checkin-dismissed";
+const CHECKIN_KEY = "goneshipping-checkin-dismissed";
 
 /** The orientation is for people who joined in the last week, not the regulars. */
 const isNewPin = (p: Profile) => Date.now() - new Date(p.created_at).getTime() < 7 * 86_400_000;
@@ -175,7 +175,7 @@ export function ChatApp() {
       setProfiles(map);
       let saved: string | null = null;
       try {
-        saved = localStorage.getItem("pinout-room");
+        saved = localStorage.getItem("goneshipping-room");
         setCheckinDismissedAt(Number(localStorage.getItem(CHECKIN_KEY) || 0));
       } catch {}
       setRoomId(rs.find((r) => r.id === saved)?.id ?? rs.find((r) => r.slug === DEFAULT_ROOM)?.id ?? rs[0]?.id ?? null);
@@ -377,7 +377,7 @@ export function ChatApp() {
   /* ---------- single-room lock across this user's tabs ---------- */
   useEffect(() => {
     if (!me?.id || typeof BroadcastChannel === "undefined") return;
-    const ch = new BroadcastChannel(`pinout-tabs-${me.id}`);
+    const ch = new BroadcastChannel(`goneshipping-tabs-${me.id}`);
     ch.onmessage = (e) => {
       const target = (e.data as { room?: string }).room;
       if (target && target !== roomRef.current) setRoomId(target);
@@ -391,7 +391,7 @@ export function ChatApp() {
     setRoomId(id);
     setDrawer(null);
     try {
-      localStorage.setItem("pinout-room", id);
+      localStorage.setItem("goneshipping-room", id);
     } catch {}
     tabs.current?.postMessage({ room: id });
   }, []);
@@ -727,7 +727,7 @@ export function ChatApp() {
         setStuck(list);
         // gentle nudge, once a day: your own flag has been open 3+ days
         const old = list.find((m) => m.user_id === me.id && Date.now() - new Date(m.stuck_at!).getTime() > 3 * 86_400_000);
-        const key = "pinout-stuck-nudge";
+        const key = "goneshipping-stuck-nudge";
         let last = 0;
         try {
           last = Number(localStorage.getItem(key) || 0);
@@ -930,7 +930,7 @@ export function ChatApp() {
           <button className="icon-btn lg:hidden" onClick={() => setDrawer("left")} aria-label="Rooms">
             <MenuIcon />
           </button>
-          <button type="button" onClick={onLogoClick} aria-label="Pinout" className="select-none">
+          <button type="button" onClick={onLogoClick} aria-label="Gone Shipping" className="select-none">
             <PinoutLogo variant="navbar" size={26} />
           </button>
           {backend.mode === "demo" && (
@@ -1133,7 +1133,7 @@ export function ChatApp() {
               mode={room.mode ?? "chat"}
               isAdmin={me.is_admin}
               prefill={prefill}
-              readOnlyNote={room.mode === "announce" && !me.is_admin ? "Only the Pinout crew posts here. Stamp away, and chat about it in #lounge." : null}
+              readOnlyNote={room.mode === "announce" && !me.is_admin ? "Only the Gone Shipping crew posts here. Stamp away, and chat about it in #lounge." : null}
             />
           </main>
 

@@ -25,7 +25,7 @@ export function useTheme() {
   }, []);
   const setTheme = useCallback((t: BoardTheme) => {
     setThemeState(t);
-    write("pinout-theme", t);
+    write("goneshipping-theme", t);
     document.documentElement.dataset.theme = t;
   }, []);
   return [theme, setTheme] as const;
@@ -34,13 +34,13 @@ export function useTheme() {
 export function useSound() {
   const [on, setOn] = useState(false); // muted by default
   useEffect(() => {
-    const v = read("pinout-sound", "off") === "on";
+    const v = read("goneshipping-sound", "off") === "on";
     setOn(v);
     setSoundEnabled(v);
   }, []);
   const set = useCallback((v: boolean) => {
     setOn(v);
-    write("pinout-sound", v ? "on" : "off");
+    write("goneshipping-sound", v ? "on" : "off");
     setSoundEnabled(v);
   }, []);
   return [on, set] as const;
@@ -48,4 +48,5 @@ export function useSound() {
 
 /** Inline script that applies the saved theme before first paint. */
 // Saved choice wins; with no saved choice, follow the device's dark mode.
-export const THEME_BOOT = `try{var t=localStorage.getItem('pinout-theme');if(t==='pcb'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='pcb'}catch(e){}`;
+export const THEME_BOOT = `try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf('pinout-')===0){var n='goneshipping-'+k.slice(7);if(localStorage.getItem(n)===null)localStorage.setItem(n,localStorage.getItem(k));localStorage.removeItem(k)}}}catch(e){}
+try{var t=localStorage.getItem('goneshipping-theme');if(t==='pcb'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='pcb'}catch(e){}`;

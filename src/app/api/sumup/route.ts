@@ -37,7 +37,7 @@ const SCHEMA = {
   additionalProperties: false,
 } as const;
 
-const SYSTEM = `You write the "Sum up" digest for Pinout, a chat room where people who build with AI hang out.
+const SYSTEM = `You write the "Sum up" digest for Gone Shipping, a chat room where people who build with AI hang out.
 The reader follows a few people and wants to know what those people posted in the last 24 hours, fast.
 
 Rules:

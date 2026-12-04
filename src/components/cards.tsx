@@ -76,7 +76,7 @@ export function LaunchPassCard({ profile }: { profile: Profile }) {
         }}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span style={{ fontFamily: DISPLAY, fontWeight: 800, fontSize: 26, letterSpacing: "-0.045em" }}>Pinout</span>
+          <span style={{ fontFamily: DISPLAY, fontWeight: 800, fontSize: 26, letterSpacing: "-0.045em" }}>Gone Shipping</span>
           <span style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.22em" }}>LAUNCH PASS</span>
         </div>
 
@@ -88,7 +88,7 @@ export function LaunchPassCard({ profile }: { profile: Profile }) {
           {formatPin(profile.pin)}
         </div>
         <div style={{ textAlign: "center", marginTop: 14, fontFamily: DISPLAY, fontWeight: 700, fontSize: 22 }}>
-          Plugged into Pinout
+          Plugged into Gone Shipping
         </div>
 
         <div
@@ -294,7 +294,7 @@ export function StatsReceiptCard({
         <div className="pcard-band" style={{ height: 22 }} />
         <div style={{ padding: wide ? "40px 56px 36px" : "44px 52px 40px", color: "var(--ink)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-            <span style={{ fontFamily: DISPLAY, fontWeight: 800, fontSize: 30, letterSpacing: "-0.04em" }}>Pinout</span>
+            <span style={{ fontFamily: DISPLAY, fontWeight: 800, fontSize: 30, letterSpacing: "-0.04em" }}>Gone Shipping</span>
             <span style={{ fontSize: 13, letterSpacing: "0.2em", color: "var(--ink-3)" }}>
               DIAGNOSTIC · {range === "month" ? "THIS MONTH" : "ALL TIME"}
             </span>
