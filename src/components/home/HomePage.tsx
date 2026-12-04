@@ -13,6 +13,7 @@ import { ThemeToggle } from "../HeaderToggles";
 import { ArrowRightIcon, GitHubIcon, GoogleIcon } from "../Icons";
 import { Crown, FlipButton } from "../ui";
 import { INTRO_BOOT, IntroLoader } from "./IntroLoader";
+import { VoidPet } from "./VoidPet";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -285,6 +286,7 @@ export function HomePage() {
     <div ref={page} className="home">
       <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT }} />
       <IntroLoader onDone={onIntroDone} />
+      {ready && <VoidPet />}
 
       <div className="home-wrap">
         <section className="hero-card">

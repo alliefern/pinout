@@ -3059,7 +3059,75 @@ html[data-intro="seen"] .intro {
   color: var(--ink-3);
   border-top: 1px solid var(--line);
 }
+
+/* Void, the homepage cat. Fixed to the bottom edge; only the cat itself takes clicks. */
+.home:has(.void-pet) {
+  padding-bottom: 72px; /* room for him, so the footer is never under his paws */
+}
+.void-pet {
+  --void-size: 88px;
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  will-change: transform;
+}
+.void-pet[data-ready="true"] {
+  opacity: 1;
+}
+.void-pet-body {
+  transform-origin: 50% 100%;
+}
+.void-pet-sprite {
+  width: var(--void-size);
+  height: var(--void-size);
+  background: url("/void/void-sprite.png") 0 0 / calc(var(--void-size) * 10) var(--void-size) no-repeat;
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+/* a pitch-black cat on a near-black page needs a faint rim to exist */
+[data-theme="pcb"] .void-pet-sprite {
+  filter: drop-shadow(0 0 1px rgba(242, 242, 243, 0.55)) drop-shadow(0 0 8px rgba(242, 242, 243, 0.1));
+}
+.void-pet[data-mode="startled"] .void-pet-body {
+  animation: void-hop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.void-pet[data-mode="sleep"] .void-pet-body {
+  animation: void-breathe 3.2s ease-in-out infinite;
+}
+@keyframes void-hop {
+  0% { transform: translateY(0) scale(1, 1); }
+  25% { transform: translateY(-22px) scale(0.94, 1.08); }
+  60% { transform: translateY(0) scale(1.06, 0.94); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes void-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.015, 1.035); }
+}
+@media (max-width: 640px) {
+  .void-pet {
+    --void-size: 64px;
+  }
+  .home:has(.void-pet) {
+    padding-bottom: 52px;
+  }
+}
+@media print {
+  .void-pet {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .void-pet-body {
+    animation: none !important;
+  }
   .hero-glow,
   .hero-line-2 .hero-word,
   .founder-note > span {
