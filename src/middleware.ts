@@ -17,7 +17,10 @@ export function middleware(req: NextRequest) {
   if (!LEGACY_HOSTS.has(host) || LEGACY_HOSTS.has(SITE_HOST)) return NextResponse.next();
   const { pathname, search } = req.nextUrl;
   if (SERVE_ON_LEGACY.some((p) => pathname.startsWith(p))) return NextResponse.next();
-  return NextResponse.redirect(`${SITE_URL}${pathname}${search}`, 308);
+  // Tag the visit so the new site can say "formerly Pinout" (see RebrandNotice).
+  const params = new URLSearchParams(search);
+  params.set("from", "pinout");
+  return NextResponse.redirect(`${SITE_URL}${pathname}?${params}`, 308);
 }
 
 export const config = {

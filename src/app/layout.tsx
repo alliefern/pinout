@@ -11,6 +11,7 @@ import "./globals.css";
 import { THEME_BOOT } from "@/lib/prefs";
 import { SITE_URL } from "@/lib/constants";
 import { ToastProvider } from "@/components/ui";
+import { RebrandNotice } from "@/components/RebrandNotice";
 
 
 export const metadata: Metadata = {
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <ToastProvider>{children}</ToastProvider>
+        <RebrandNotice />
       </body>
     </html>
   );

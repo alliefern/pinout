@@ -15,6 +15,20 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-04-gone-shipping",
+    date: "2026-12-04",
+    title: "Pinout is now Gone Shipping",
+    notes: [
+      "New name, same room. We live at goneshipping.io now.",
+      "Why? Gone Shipping was too good not to take. Also, we'd rather be shipping than explaining what a pinout is.",
+      "Your pin number, profile, messages and stamps all came with you. There's nothing to redo.",
+      "Old pinoutchat.com links and badges still work. They forward here.",
+      "You'll need to sign in once more on the new address, and your theme and sound settings will reset. Browsers won't carry those between websites, so it's not personal.",
+      "The logo's getting a glow-up soon. Until then it's wearing the old outfit.",
+    ],
+    data: "Nothing was moved, sold or handed to anyone. Same database, same people running it. Only the address changed.",
+  },
+  {
     id: "2026-12-03-prompt-library",
     date: "2026-12-03",
     title: "Prompt library",
