@@ -24,7 +24,7 @@ export const RELEASES: Release[] = [
       "Shared prompts before today? They stay out unless you add them yourself with Add my old prompts.",
       "Save prompts you like, and fix the category or pull your own out any time from Yours.",
     ],
-    data: "The safety check sends the prompt text (not your name or email) to Anthropic's Claude. Your saves are private. Copy counts are public.",
+    data: "The safety check sends the prompt text (not your name or email) to Anthropic's Claude. Your saves are private. Copy counts are public; who copied is not.",
   },
   {
     id: "2026-12-03-burble",
