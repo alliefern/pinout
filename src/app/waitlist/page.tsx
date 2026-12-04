@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Gone Shipping · Claim a pin",
     description: "Plug in. Build on the same board. The first 50 signups wear the founders crown.",
-    images: ["/og.png"],
+    images: ["/og.png?v=gs2"],
   },
 };
 
