@@ -43,7 +43,7 @@ import { headerArt } from "@/lib/image";
 import { isHex, readableOn } from "@/lib/color";
 import { GuideModal, readOrientation, saveOrientation, WelcomeModal } from "./Orientation";
 import { Roster } from "./Roster";
-import { RoomList, SponsorWidget, VoteBoxButton } from "./Sidebar";
+import { PromptLibraryLink, RoomList, SponsorWidget, VoteBoxButton } from "./Sidebar";
 import { isOpenStuck, NeedsHand, SolveModal } from "./Stuck";
 import { ReleaseNotesButton } from "./ReleaseNotes";
 import { VoteBoxModal } from "./VoteBox";
@@ -624,6 +624,13 @@ export function ChatApp() {
         setMessages((list) => (list ? upsertMessage(list, msg) : list));
         setReplyTo(null);
         playClick();
+        // /prompt cards go to the library after the server-side safety check
+        if (msg.kind === "prompt") {
+          backend
+            .submitToLibrary([msg.id])
+            .then((r) => toast(r[0]?.status === "live" ? "Added to the prompt library." : "Held for a quick review before it hits the library."))
+            .catch(() => {});
+        }
         // first message from a new pin: show the room guide + crew code
         const meNow = meRef.current;
         if (meNow && isNewPin(meNow) && !readOrientation(meNow.id).guided) window.setTimeout(() => setOrient("guide"), 1200);
@@ -898,6 +905,7 @@ export function ChatApp() {
           setVoteBox(true);
         }}
       />
+      <PromptLibraryLink />
       <div className="mt-auto space-y-4">
         <ReleaseNotesButton />
         <SponsorWidget />

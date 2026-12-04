@@ -205,6 +205,23 @@ export interface ProfileStats {
   home_room: string | null;
 }
 
+export type PromptCategory = "coding" | "writing" | "research" | "design" | "agents" | "marketing" | "data" | "productivity" | "other";
+
+/** A /prompt card that passed the safety check and lives in the library. */
+export interface LibraryPrompt {
+  id: string;
+  message_id: string;
+  user_id: string;
+  title: string;
+  body: string;
+  category: PromptCategory;
+  created_at: string;
+  copies: number;
+  copies_week: number;
+  status?: "live" | "review" | "removed";
+  review_note?: string | null;
+}
+
 /** One entry on a profile's build log. */
 export type BuildLogEntry =
   | { kind: "ship" | "feedback"; at: string; message: Message }

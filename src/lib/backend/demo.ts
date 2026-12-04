@@ -8,6 +8,7 @@ import { ALLOWED_FILES, FOUNDING_PINS, FRAME_IDS, MAX_FILE_BYTES } from "../cons
 import { normalizeAvatar, normalizeBackground, normalizeHeader } from "../image";
 import { describeForSummary } from "../summary";
 import { mergeBuildLog } from "../buildlog";
+import { fallbackTitle, guessCategory, ruleCheck } from "../promptLibrary";
 import { PinoutError } from "../errors";
 import type {
   AdminDigestInput,
@@ -19,6 +20,7 @@ import type {
   ChangeEvent,
   Idea,
   Message,
+  LibraryPrompt,
   PollVote,
   PresenceState,
   Profile,
@@ -54,6 +56,8 @@ interface DB {
   admin_notes: AdminNote[];
   moderation_log: BreakerEvent[];
   checkins: { id: string; user_id: string; note: string; created_at: string }[];
+  library: LibraryPrompt[];
+  prompt_saves: { user_id: string; prompt_id: string }[];
 }
 
 const id = () => crypto.randomUUID();
@@ -301,6 +305,8 @@ function seed(): DB {
     admin_notes: [],
     moderation_log: [],
     checkins: [],
+    library: [],
+    prompt_saves: [],
   };
 }
 
@@ -380,8 +386,10 @@ function upgrade(db: DB): DB {
     });
     save(db);
   }
-  if (!db.checkins) {
-    db.checkins = [];
+  if (!db.checkins || !db.library || !db.prompt_saves) {
+    db.checkins ??= [];
+    db.library ??= [];
+    db.prompt_saves ??= [];
     save(db);
   }
   if (!db.follows || !db.admin_notes || !db.moderation_log) {
@@ -673,6 +681,76 @@ export const demoBackend: Backend = {
     const db = load();
     const msgs = db.messages.filter((m) => m.user_id === userId && (m.kind === "ship" || m.kind === "feedback") && !m.deleted_at);
     return mergeBuildLog(msgs, db.checkins.filter((c) => c.user_id === userId), limit);
+  },
+  async listLibrary() {
+    const db = load();
+    const week = Date.now() - 7 * 86_400_000;
+    return db.library
+      .filter((p) => p.status === "live" && !db.profiles[p.user_id]?.banned_at)
+      .map((p) => {
+        const cs = db.prompt_copies.filter((c) => c.message_id === p.message_id);
+        return { ...p, copies: cs.length, copies_week: cs.filter((c) => new Date(c.created_at).getTime() > week).length };
+      })
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+  async listMyLibrary() {
+    const u = uid();
+    return u ? load().library.filter((p) => p.user_id === u) : [];
+  },
+  async listSavedPromptIds() {
+    const u = uid();
+    return u ? load().prompt_saves.filter((s) => s.user_id === u).map((s) => s.prompt_id) : [];
+  },
+  async setPromptSaved(promptId, on) {
+    const u = requireUid();
+    const db = load();
+    db.prompt_saves = db.prompt_saves.filter((s) => !(s.user_id === u && s.prompt_id === promptId));
+    if (on) db.prompt_saves.push({ user_id: u, prompt_id: promptId });
+    save(db);
+  },
+  async submitToLibrary(messageIds) {
+    // demo: same rule checks as the server, no AI review
+    const u = requireUid();
+    const db = load();
+    const out: { message_id: string; status: "live" | "review"; note?: string }[] = [];
+    for (const mid of messageIds.slice(0, 20)) {
+      const m = db.messages.find((x) => x.id === mid && x.user_id === u && x.kind === "prompt" && !x.deleted_at);
+      if (!m || db.library.some((p) => p.message_id === mid)) continue;
+      const note = ruleCheck(m.body);
+      const status = note ? "review" : "live";
+      db.library.push({
+        id: id(), message_id: m.id, user_id: u, title: fallbackTitle(m.body), body: m.body.slice(0, 4000),
+        category: guessCategory(m.body), created_at: new Date().toISOString(), copies: 0, copies_week: 0, status, review_note: note,
+      });
+      out.push({ message_id: m.id, status, ...(note ? { note } : {}) });
+    }
+    save(db);
+    return out;
+  },
+  async listMyUnlistedPrompts() {
+    const u = uid();
+    if (!u) return [];
+    const db = load();
+    const listed = new Set(db.library.map((p) => p.message_id));
+    return db.messages.filter((m) => m.user_id === u && m.kind === "prompt" && !m.deleted_at && !listed.has(m.id)).reverse();
+  },
+  async updateMyPrompt(promptId, patch) {
+    const u = requireUid();
+    const db = load();
+    const p = db.library.find((x) => x.id === promptId && x.user_id === u);
+    if (!p) throw new PinoutError("unknown");
+    if (patch.category) p.category = patch.category;
+    if (patch.remove) p.status = "removed";
+    save(db);
+  },
+  async adminListPromptReview() {
+    return load().library.filter((p) => p.status === "review");
+  },
+  async adminReviewPrompt(promptId, status) {
+    const db = load();
+    const p = db.library.find((x) => x.id === promptId);
+    if (p) p.status = status;
+    save(db);
   },
   async listStuck() {
     const since = Date.now() - 7 * 86_400_000;

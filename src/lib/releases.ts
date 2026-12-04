@@ -15,6 +15,18 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-03-prompt-library",
+    date: "2026-12-03",
+    title: "Prompt library",
+    notes: [
+      "Every /prompt card you share now lands in the Prompt library, filterable by what it's for and sorted by most copied.",
+      "Each one gets a safety check first: hidden characters, sketchy install commands and anything that looks like malware get held for a human to review. Nothing gets deleted without a look.",
+      "Shared prompts before today? They stay out unless you add them yourself with Add my old prompts.",
+      "Save prompts you like, and fix the category or pull your own out any time from Yours.",
+    ],
+    data: "The safety check sends the prompt text (not your name or email) to Anthropic's Claude. Your saves are private. Copy counts are public.",
+  },
+  {
     id: "2026-12-03-burble",
     date: "2026-12-03",
     title: "Burble in the sidebar",

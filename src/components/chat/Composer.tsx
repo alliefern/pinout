@@ -12,7 +12,7 @@ const FEEDBACK_HINTS = [{ cmd: "/feedback https://...", desc: "post a card for s
 const NOTE_HINT = { cmd: "/note", desc: "private note to your admin dashboard" };
 const HINTS = [
   { cmd: "/ship", desc: "post a shipped card" },
-  { cmd: "/prompt", desc: "copyable prompt card" },
+  { cmd: "/prompt", desc: "prompt card, joins the library after a safety check" },
   { cmd: '/poll "Q" "A" "B"', desc: "dip-switch poll" },
   { cmd: "/sprint 25", desc: "shared focus timer" },
   { cmd: "```", desc: "code block with syntax colors" },

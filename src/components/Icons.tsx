@@ -284,3 +284,8 @@ export const LifebuoyIcon = (p: P) => (
     <path d="m3.75 3.75 2.5 2.5M9.75 9.75l2.5 2.5M12.25 3.75l-2.5 2.5M6.25 9.75l-2.5 2.5" />
   </Base>
 );
+export const BookmarkIcon = ({ filled, ...p }: P & { filled?: boolean }) => (
+  <Base {...p}>
+    <path d="M4.25 2.25h7.5v11.5L8 11l-3.75 2.75z" fill={filled ? "currentColor" : "none"} />
+  </Base>
+);

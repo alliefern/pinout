@@ -13,6 +13,7 @@ import type {
   Idea,
   LinkPreview,
   Message,
+  LibraryPrompt,
   PresenceState,
   Profile,
   ProfileStats,
@@ -217,6 +218,57 @@ export const supabaseBackend: Backend = {
       sb.from("checkins").select("id,note,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(limit),
     ]);
     return mergeBuildLog(must(msgs) as Message[], must(checks) as { id: string; note: string; created_at: string }[], limit);
+  },
+  async listLibrary() {
+    return must(await getSupabase().rpc("list_library")) as LibraryPrompt[];
+  },
+  async listMyLibrary() {
+    const sb = getSupabase();
+    const { data: s } = await sb.auth.getSession();
+    const uid = s.session?.user.id;
+    if (!uid) return [];
+    const rows = must(await sb.from("library_prompts").select("*").eq("user_id", uid).order("created_at", { ascending: false })) as LibraryPrompt[];
+    return rows.map((r) => ({ ...r, copies: 0, copies_week: 0 }));
+  },
+  async listSavedPromptIds() {
+    const sb = getSupabase();
+    const { data: s } = await sb.auth.getSession();
+    if (!s.session) return [];
+    return (must(await sb.from("prompt_saves").select("prompt_id").eq("user_id", s.session.user.id)) as { prompt_id: string }[]).map((r) => r.prompt_id);
+  },
+  async setPromptSaved(promptId, on) {
+    const sb = getSupabase();
+    const { data: s } = await sb.auth.getSession();
+    const uid = s.session?.user.id;
+    if (!uid) throw new PinoutError("not_signed_in");
+    if (on) must(await sb.from("prompt_saves").upsert({ user_id: uid, prompt_id: promptId }, { ignoreDuplicates: true }));
+    else must(await sb.from("prompt_saves").delete().match({ user_id: uid, prompt_id: promptId }));
+  },
+  async submitToLibrary(messageIds) {
+    const r = await authedPost<{ results: { message_id: string; status: "live" | "review"; note?: string }[] }>("/api/library", { messageIds });
+    return r.results;
+  },
+  async listMyUnlistedPrompts() {
+    const sb = getSupabase();
+    const { data: s } = await sb.auth.getSession();
+    const uid = s.session?.user.id;
+    if (!uid) return [];
+    const [msgs, lib] = await Promise.all([
+      sb.from("messages").select("*").eq("user_id", uid).eq("kind", "prompt").is("deleted_at", null).order("created_at", { ascending: false }).limit(200),
+      sb.from("library_prompts").select("message_id").eq("user_id", uid),
+    ]);
+    const listed = new Set(((must(lib) as { message_id: string }[]) ?? []).map((r) => r.message_id));
+    return (must(msgs) as Message[]).filter((m) => !listed.has(m.id));
+  },
+  async updateMyPrompt(promptId, patch) {
+    must(await getSupabase().rpc("update_my_prompt", { p_id: promptId, p_category: patch.category ?? null, p_remove: Boolean(patch.remove) }));
+  },
+  async adminListPromptReview() {
+    const rows = must(await getSupabase().from("library_prompts").select("*").eq("status", "review").order("created_at", { ascending: true }).limit(100)) as LibraryPrompt[];
+    return rows.map((r) => ({ ...r, copies: 0, copies_week: 0 }));
+  },
+  async adminReviewPrompt(promptId, status) {
+    must(await getSupabase().rpc("admin_review_prompt", { p_id: promptId, p_status: status }));
   },
   async listStuck() {
     const since = new Date(Date.now() - 7 * 86_400_000).toISOString();

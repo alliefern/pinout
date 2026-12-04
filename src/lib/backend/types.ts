@@ -25,6 +25,8 @@ import type {
   BreakerEvent,
   SumUpResult,
   BuildLogEntry,
+  LibraryPrompt,
+  PromptCategory,
 } from "../types";
 
 export interface PostInput {
@@ -77,6 +79,21 @@ export interface Backend {
   listShips(userId: string, limit?: number): Promise<Message[]>;
   /** ships, feedback cards and check-ins, newest first */
   listBuildLog(userId: string, limit?: number): Promise<BuildLogEntry[]>;
+  // prompt library
+  /** live prompts with copy counts */
+  listLibrary(): Promise<LibraryPrompt[]>;
+  /** your own library entries, whatever their status */
+  listMyLibrary(): Promise<LibraryPrompt[]>;
+  listSavedPromptIds(): Promise<string[]>;
+  setPromptSaved(promptId: string, on: boolean): Promise<void>;
+  /** run your /prompt messages through the safety check into the library */
+  submitToLibrary(messageIds: string[]): Promise<{ message_id: string; status: "live" | "review"; note?: string }[]>;
+  /** your /prompt messages that never went into the library */
+  listMyUnlistedPrompts(): Promise<Message[]>;
+  updateMyPrompt(promptId: string, patch: { category?: PromptCategory; remove?: boolean }): Promise<void>;
+  adminListPromptReview(): Promise<LibraryPrompt[]>;
+  adminReviewPrompt(promptId: string, status: "live" | "removed"): Promise<void>;
+
   /** open "I'm stuck" posts from the last week, newest first */
   listStuck(): Promise<Message[]>;
   flagStuck(messageId: string): Promise<Message>;

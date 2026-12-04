@@ -194,3 +194,25 @@ export function SponsorWidget() {
   );
 }
 
+
+/** Sidebar link to the member-run prompt library. */
+export function PromptLibraryLink() {
+  return (
+    <Link
+      href="/prompts"
+      className="group flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-[border-color,box-shadow,transform] hover:-translate-y-px hover:border-[var(--ink-2)] active:translate-y-0"
+      style={{ borderColor: "var(--line-strong)", background: "var(--surface)", boxShadow: "var(--shadow)" }}
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13px] font-semibold">Prompt library</span>
+        <span className="block text-[11.5px] text-ink-3">Steal the crew&apos;s best prompts.</span>
+      </span>
+      <span
+        className="flex h-7 w-7 flex-none items-center justify-center rounded-md border transition-colors group-hover:border-[var(--ink)] group-hover:bg-[var(--ink)] group-hover:text-[var(--bg)]"
+        style={{ borderColor: "var(--line-strong)" }}
+      >
+        <ArrowRightIcon size={13} />
+      </span>
+    </Link>
+  );
+}

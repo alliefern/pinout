@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { backend } from "@/lib/backend";
 import { toPinoutError } from "@/lib/errors";
-import type { AdminDigest, AdminNote, BreakerEvent, Idea, Message, Profile, Room, Sponsor, SponsorInquiry } from "@/lib/types";
+import type { AdminDigest, AdminNote, BreakerEvent, Idea, LibraryPrompt, Message, Profile, Room, Sponsor, SponsorInquiry } from "@/lib/types";
 import { SiteNav } from "@/components/SiteNav";
 import { Avatar, Switch, useToast } from "@/components/ui";
 import { TrashIcon } from "@/components/Icons";
@@ -63,9 +63,11 @@ export default function AdminPage() {
   const [digest, setDigest] = useState<AdminDigest | null>(null);
   const [digesting, setDigesting] = useState(false);
   const [signupTimes, setSignupTimes] = useState<string[]>([]);
+  const [promptQueue, setPromptQueue] = useState<LibraryPrompt[]>([]);
 
   const load = async (handle = me?.handle) => {
     backend.adminSignupTimes().then(setSignupTimes).catch(() => {});
+    backend.adminListPromptReview().then(setPromptQueue).catch(() => {});
     const [q, s, i, ps, rs, ns, bs, ms] = await Promise.all([
       backend.adminListInquiries(),
       backend.adminListSponsors(),
@@ -411,6 +413,36 @@ export default function AdminPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </section>
+
+        <section>
+          <h2 className="text-[16px]">Prompt review</h2>
+          <p className="mt-1 text-[12.5px] text-ink-3">Prompts the safety check held back. Nothing here is public until you approve it.</p>
+          <div className="panel mt-3 divide-y" style={{ borderColor: "var(--line)" }}>
+            {promptQueue.length === 0 && <p className="mono px-3 py-2.5 text-[11.5px] text-ink-3">Queue&apos;s empty.</p>}
+            {promptQueue.map((p) => (
+              <div key={p.id} className="px-3 py-3" style={{ borderColor: "var(--line)" }}>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="text-[13.5px] font-semibold">{p.title}</span>
+                  <span className="mono text-[11px] text-ink-3">
+                    {people.get(p.user_id)?.handle ?? "someone"} · {p.category}
+                  </span>
+                </div>
+                {p.review_note && <p className="mt-1 text-[12.5px] text-ink-2">Why: {p.review_note}</p>}
+                <pre className="mono mt-2 max-h-[200px] overflow-auto whitespace-pre-wrap break-words rounded-md p-2.5 text-[11.5px]" style={{ background: "var(--surface-2)" }}>
+                  {p.body}
+                </pre>
+                <div className="mt-2 flex gap-4">
+                  <button className="text-link mono text-[11px]" onClick={() => run(() => backend.adminReviewPrompt(p.id, "live"), "Approved. It's in the library.")}>
+                    approve
+                  </button>
+                  <button className="text-link mono text-[11px]" onClick={() => run(() => backend.adminReviewPrompt(p.id, "removed"), "Removed. The chat message stays.")}>
+                    remove
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </section>
 
