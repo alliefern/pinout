@@ -4,6 +4,7 @@ import { createBrowserClient } from "@supabase/ssr";
 import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 import { toPinoutError, PinoutError } from "../errors";
 import { normalizeAvatar, normalizeBackground, normalizeHeader } from "../image";
+import { mentionsHandle } from "../mentions";
 import type {
   AdminNote,
   BreakerEvent,
@@ -510,10 +511,12 @@ export const supabaseBackend: Backend = {
     ) as (Omit<BreakerEvent, "id"> & { id: number })[];
     return rows.map((r) => ({ ...r, id: String(r.id) }));
   },
-  async adminListMentions(handle) {
+  adminListMentions: (handle) => supabaseBackend.listMentions(handle),
+  async listMentions(handle) {
     const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
     const safe = handle.replace(/[%_\\]/g, "");
-    return must(
+    // ilike is a rough cut ("@ren" also finds "@renata"); mentionsHandle makes it exact
+    const rows = must(
       await getSupabase()
         .from("messages")
         .select("*")
@@ -523,6 +526,7 @@ export const supabaseBackend: Backend = {
         .order("created_at", { ascending: false })
         .limit(100),
     ) as Message[];
+    return rows.filter((m) => mentionsHandle(m.body, handle));
   },
   adminDigest: () => authedPost("/api/admin/digest"),
   async adminSignupTimes() {

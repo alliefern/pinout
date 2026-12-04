@@ -4567,3 +4567,52 @@ html[data-home-theme="light"] .gs-btn-tomato {
     transition: none;
   }
 }
+
+/* ---------------- @mentions ---------------- */
+.mention {
+  padding: 0 3px;
+  border-radius: 4px;
+  font-weight: 600;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.mention[data-me="true"] {
+  background: color-mix(in srgb, var(--signal) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 45%, transparent);
+}
+.bubble-mine .mention {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: none;
+}
+/* a message that tags you: a signal-colored rail down the left so it holds its own in a busy room */
+.msg[data-tagged="true"] {
+  background: color-mix(in srgb, var(--signal) 7%, transparent);
+  box-shadow: inset 3px 0 0 var(--signal);
+}
+.msg[data-tagged="true"][data-flash="true"] {
+  background: color-mix(in srgb, var(--signal) 16%, transparent);
+}
+.tag-count {
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  line-height: 15px;
+  text-align: center;
+  color: var(--bg);
+  background: var(--signal);
+}
+.mention-pick {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  text-align: left;
+}
+.mention-pick[data-active="true"] {
+  background: var(--surface-2);
+}

@@ -55,7 +55,7 @@ export default function Privacy() {
       <section>
         <h2>Cookies and local storage</h2>
         <p>
-          We use a sign-in cookie, plus local storage for your theme, sound setting and last room. That&apos;s it.
+          We use a sign-in cookie, plus local storage for your theme, sound setting, last room and which tags you&apos;ve already opened. That&apos;s it.
         </p>
       </section>
 

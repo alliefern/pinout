@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { backend } from "@/lib/backend";
 import { extractUrls, linkify, parseBlocks, stripCode } from "@/lib/commands";
 import { CodeBlock, InlineCode } from "./CodeBlock";
 import { STAMPS } from "@/lib/constants";
+import { splitMentions } from "@/lib/mentions";
+import { BoardContext } from "./BoardContext";
 import { exportElementToPng } from "@/lib/exportPng";
 import { playClick } from "@/lib/sound";
 import type { Attachment, LinkPreview, Message, PollVote, Profile, Reaction, Stamp } from "@/lib/types";
@@ -22,10 +24,31 @@ function Links({ text }: { text: string }) {
             {seg.text}
           </a>
         ) : (
-          <span key={i}>{seg.text}</span>
+          <Mentions key={i} text={seg.text} />
         ),
       )}
     </>
+  );
+}
+
+/** @handles of real members get a highlight, and a stronger one when it's you. */
+function Mentions({ text }: { text: string }) {
+  const board = useContext(BoardContext);
+  if (!board || !text.includes("@")) return <span>{text}</span>;
+  const known = (h: string) => [...board.profiles.values()].find((p) => p.handle?.toLowerCase() === h.toLowerCase());
+  return (
+    <span>
+      {splitMentions(text).map((seg, i) => {
+        const who = seg.handle ? known(seg.handle) : undefined;
+        if (!who) return seg.text;
+        const isMe = who.id === board.me.id;
+        return (
+          <span key={i} className="mention" data-me={isMe ? "true" : undefined} title={isMe ? "That's you" : undefined}>
+            @{who.handle}
+          </span>
+        );
+      })}
+    </span>
   );
 }
 

@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type ClipboardEvent } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type ClipboardEvent } from "react";
 import { ALLOWED_FILES, COPY, MAX_FILE_BYTES } from "@/lib/constants";
 import { insideOpenFence } from "@/lib/commands";
+import { activeMention } from "@/lib/mentions";
 import type { Attachment, Message, Profile } from "@/lib/types";
 import { CloseIcon, FileIcon, PaperclipIcon } from "../Icons";
-import { FlipButton } from "../ui";
+import { Avatar, FlipButton } from "../ui";
+import { BoardContext } from "./BoardContext";
 
 const FEEDBACK_HINTS = [{ cmd: "/feedback https://...", desc: "post a card for stars + notes" }];
 
@@ -65,6 +67,50 @@ export function Composer({
   const ta = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  /* ---------- @mention picker ---------- */
+  const board = useContext(BoardContext);
+  const [caret, setCaret] = useState(0);
+  const [pickIdx, setPickIdx] = useState(0);
+  // Escape closes the picker for the tag being typed, until the caret moves to a different one
+  const [dismissedAt, setDismissedAt] = useState<number | null>(null);
+  const mention = mode === "feedback" ? null : activeMention(text, caret);
+  const people = useMemo(() => {
+    if (!mention || !board) return [];
+    const q = mention.query.toLowerCase();
+    const here = (id: string) => board.presence.get(id)?.room_id === board.roomId;
+    return [...board.profiles.values()]
+      .filter((p) => p.handle && p.id !== board.me.id && !p.banned_at)
+      .map((p) => {
+        const h = p.handle!.toLowerCase();
+        return { p, rank: h.startsWith(q) ? 0 : h.includes(q) ? 1 : 2 };
+      })
+      .filter((x) => x.rank < 2)
+      .sort(
+        (a, b) =>
+          a.rank - b.rank ||
+          Number(here(b.p.id)) - Number(here(a.p.id)) ||
+          Number(board.presence.has(b.p.id)) - Number(board.presence.has(a.p.id)) ||
+          a.p.handle!.localeCompare(b.p.handle!),
+      )
+      .slice(0, 6)
+      .map((x) => ({ ...x.p, here: here(x.p.id), online: board.presence.has(x.p.id) }));
+  }, [mention?.query, board]); // eslint-disable-line react-hooks/exhaustive-deps
+  const picking = Boolean(mention && people.length && dismissedAt !== mention.start);
+  useEffect(() => setPickIdx(0), [mention?.query]);
+
+  const pickMention = (handle: string) => {
+    if (!mention) return;
+    const insert = `@${handle} `;
+    const next = text.slice(0, mention.start) + insert + text.slice(caret).replace(/^\S*\s?/, "");
+    const at = mention.start + insert.length;
+    setText(next);
+    setCaret(at);
+    requestAnimationFrame(() => {
+      ta.current?.focus();
+      ta.current?.setSelectionRange(at, at);
+    });
+  };
+
   useEffect(() => {
     if (replyTo) ta.current?.focus();
   }, [replyTo]);
@@ -85,15 +131,17 @@ export function Composer({
   };
 
   /**
-   * Ctrl+V / Cmd+V with an image on the clipboard (a screenshot, "Copy image")
-   * attaches it like the Attach button would. If there's text on the clipboard
-   * too (copying cells from a spreadsheet hands over both), the text wins and
-   * pastes as normal.
+   * Ctrl+V / Cmd+V with an image on the clipboard (a screenshot, right-click >
+   * Copy image) attaches it like the Attach button would. If there's real text
+   * on the clipboard too (copying spreadsheet cells hands over both), the text
+   * wins and pastes as normal. A lone link doesn't count as text: some browsers
+   * put the image's address next to the picture when you copy it.
    */
   const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
     if (mode === "feedback" || disabled || uploading) return;
     const cb = e.clipboardData;
-    if (cb.getData("text/plain")) return;
+    const plain = cb.getData("text/plain").trim();
+    if (plain && !/^https?:\/\/\S+$/.test(plain)) return;
     const img = [...cb.files].find((f) => f.type.startsWith("image/"));
     if (!img) return;
     e.preventDefault();
@@ -109,11 +157,13 @@ export function Composer({
     const ok = await onSend(text, att);
     if (ok) {
       setText("");
+      setCaret(0);
+      setDismissedAt(null);
       setAtt(null);
     }
   };
 
-  const showHints = text.startsWith("/") && !text.includes(" ");
+  const showHints = !picking && text.startsWith("/") && !text.includes(" ");
   const prefix = text.split(" ")[0];
   const feedbackMode = mode === "feedback";
   const hints = feedbackMode
@@ -146,6 +196,28 @@ export function Composer({
         if (f) void pick(f);
       }}
     >
+      {picking && (
+        <div className="panel absolute bottom-full left-4 right-4 mb-1 overflow-hidden p-1 sm:right-auto sm:w-[300px]" role="listbox" id="mention-picker" aria-label="Tag someone">
+          {people.map((p, i) => (
+            <button
+              key={p.id}
+              id={`mention-opt-${i}`}
+              type="button"
+              role="option"
+              aria-selected={i === pickIdx}
+              data-active={i === pickIdx ? "true" : undefined}
+              className="mention-pick"
+              onMouseDown={(e) => e.preventDefault()}
+              onMouseEnter={() => setPickIdx(i)}
+              onClick={() => pickMention(p.handle!)}
+            >
+              <Avatar profile={p} size={20} />
+              <span className="flex-1 truncate text-[13px] font-medium">{p.handle}</span>
+              <span className="mono text-[10.5px] text-ink-3">{p.here ? "in here" : p.online ? "online" : ""}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {showHints && hints.length > 0 && (
         <div className="panel absolute bottom-full left-4 right-4 mb-1 overflow-hidden p-1 sm:right-auto sm:w-[320px]">
           {hints.map((h) => (
@@ -208,10 +280,33 @@ export function Composer({
             disabled={disabled}
             onChange={(e) => {
               setText(e.target.value);
+              setCaret(e.target.selectionStart ?? e.target.value.length);
               if (e.target.value) onTyping();
             }}
+            onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
+            aria-autocomplete="list"
+            aria-controls={picking ? "mention-picker" : undefined}
+            aria-activedescendant={picking ? `mention-opt-${pickIdx}` : undefined}
             onPaste={onPaste}
             onKeyDown={(e) => {
+              if (picking && mention) {
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  const d = e.key === "ArrowDown" ? 1 : -1;
+                  setPickIdx((i) => (i + d + people.length) % people.length);
+                  return;
+                }
+                if ((e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) || e.key === "Tab") {
+                  e.preventDefault();
+                  pickMention(people[pickIdx]?.handle ?? people[0].handle!);
+                  return;
+                }
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  setDismissedAt(mention.start);
+                  return;
+                }
+              }
               // inside an open ``` fence, Enter adds a line instead of sending
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !insideOpenFence(text)) {
                 e.preventDefault();
