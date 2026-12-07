@@ -7,7 +7,9 @@ import { ART_THEMES, DARK_ART_THEMES, FOUNDING_PINS, formatPin, SOCIALS } from "
 import { BuildLog } from "@/components/BuildLog";
 import { exportElementToPng } from "@/lib/exportPng";
 import { formatMinutes, getCountry, localTime, withinHours } from "@/lib/time";
-import type { BuildLogEntry, Profile, ProfileStats, Reaction } from "@/lib/types";
+import type { BuildLogEntry, Profile, ProfileFeed, ProfileLink, ProfileStats, Reaction } from "@/lib/types";
+import { AboutContent, aboutIsEmpty } from "@/components/profile/AboutBox";
+import { FeaturedBox, LinkRows } from "@/components/profile/ProfileBlocks";
 import { StatsReceiptCard } from "@/components/cards";
 import { socialHref } from "@/components/ProfileCard";
 import { headerArt } from "@/lib/image";
@@ -109,6 +111,9 @@ export function ProfilePage({ handle }: { handle: string }) {
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [ratio, setRatio] = useState<"4:5" | "16:9">("4:5");
   const [busy, setBusy] = useState(false);
+  const [about, setAbout] = useState("");
+  const [links, setLinks] = useState<ProfileLink[]>([]);
+  const [feeds, setFeeds] = useState<ProfileFeed[]>([]);
 
   useEffect(() => {
     (async () => {
@@ -116,6 +121,15 @@ export function ProfilePage({ handle }: { handle: string }) {
       setProfile(p);
       setViewer(uid);
       if (!p) return;
+      backend.getAboutHtml(p.id).then(setAbout, () => {});
+      backend.listProfileLinks(p.id).then(setLinks, () => {});
+      backend.listProfileFeeds(p.id).then((f) => {
+        setFeeds(f);
+        // anything past its refresh time gets re-read in the background; the old item shows meanwhile
+        if (f.some((x) => Date.parse(x.refresh_after) < Date.now())) {
+          backend.refreshProfileFeeds(p.id).then((fresh) => fresh.length && setFeeds(fresh), () => {});
+        }
+      }, () => {});
       backend.unstuckCount(p.id).then(setUnstuck).catch(() => {});
       const entries = await backend.listBuildLog(p.id, 60);
       setLog(entries);
@@ -314,6 +328,19 @@ export function ProfilePage({ handle }: { handle: string }) {
             )}
           </div>
         </section>
+
+        {(feeds.some((f) => f.item) || links.length > 0) && (
+          <section className="mt-6 space-y-3" aria-label="Featured and links">
+            <FeaturedBox feeds={feeds} />
+            <LinkRows links={links} />
+          </section>
+        )}
+
+        {!aboutIsEmpty(about) && (
+          <section className="mt-6 rounded-[14px] border p-5 sm:p-6" style={{ borderColor: "var(--line)", background: "var(--surface)" }} aria-label="About">
+            <AboutContent html={about} />
+          </section>
+        )}
 
         {/* stats */}
         <section className="mt-6">

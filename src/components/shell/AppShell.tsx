@@ -8,6 +8,7 @@ import { backend } from "@/lib/backend";
 import { bus } from "@/lib/bus";
 import { COPY, formatPin } from "@/lib/constants";
 import { isHex, readableOn } from "@/lib/color";
+import { applyCursor } from "@/lib/cursors";
 import type { Profile } from "@/lib/types";
 import { ChatApp } from "../chat/ChatApp";
 import { ReleaseNotesButton } from "../chat/ReleaseNotes";
@@ -53,6 +54,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       const uid = await backend.getUserId();
       const me = uid ? await backend.getMyProfile() : null;
       if (!alive) return;
+      // your cursor follows you to this device (it's saved on your profile)
+      if (me) applyCursor(me.cursor);
       setAuth(me ? { state: "in", me } : { state: "out" });
     })();
     return () => {

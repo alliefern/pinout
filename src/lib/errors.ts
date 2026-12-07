@@ -51,6 +51,8 @@ export type PinoutErrorCode =
   | "bad_plan"
   | "bad_mode"
   | "unknown_subscription"
+  | "bad_source"
+  | "no_feed"
   | "unknown";
 
 export class PinoutError extends Error {
@@ -159,6 +161,10 @@ export function messageFor(code: PinoutErrorCode): string {
     case "bad_plan":
     case "bad_mode":
     case "unknown_subscription":
+    case "bad_source":
+      return "That doesn't look like a YouTube channel, a video or a blog link.";
+    case "no_feed":
+      return "Couldn't find anything to show there. Try the channel's page, or your blog's RSS feed.";
     default:
       return "Something shorted out. Try again.";
   }

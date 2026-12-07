@@ -28,7 +28,18 @@ import type {
   BuildLogEntry,
   LibraryPrompt,
   PromptCategory,
+  FeedKind,
+  ProfileFeed,
+  ProfileLink,
 } from "../types";
+
+export interface LinkInput {
+  id?: string;
+  title: string;
+  note?: string | null;
+  url: string;
+  image_url?: string | null;
+}
 
 export interface PostInput {
   roomId: string;
@@ -71,6 +82,26 @@ export interface Backend {
   uploadHeader(file: File): Promise<string>;
   /** full-page background for the profile page; returns its URL */
   uploadBackground(file: File): Promise<string>;
+
+  // profile page: About box, link rows, featured video/blog
+  /** the About box's light HTML ("" when there isn't one) */
+  getAboutHtml(userId: string): Promise<string>;
+  saveAboutHtml(html: string): Promise<void>;
+  /** a picture for the About box (scanned, stored with your profile pictures); returns its URL */
+  uploadPageImage(file: File): Promise<string>;
+  listProfileLinks(userId: string): Promise<ProfileLink[]>;
+  saveProfileLink(input: LinkInput): Promise<ProfileLink>;
+  deleteProfileLink(id: string): Promise<void>;
+  /** your link ids, top to bottom */
+  reorderProfileLinks(ids: string[]): Promise<void>;
+  /** the square picture on a link row; returns its URL */
+  uploadLinkImage(file: File): Promise<string>;
+  listProfileFeeds(userId: string): Promise<ProfileFeed[]>;
+  /** point your featured box at a channel, video, blog or feed; the server reads it right away */
+  setProfileFeed(kind: FeedKind, source: string): Promise<ProfileFeed>;
+  clearProfileFeed(kind: FeedKind): Promise<void>;
+  /** visitors ask for a re-read; only stale entries are fetched again */
+  refreshProfileFeeds(userId: string): Promise<ProfileFeed[]>;
 
   // rooms + messages
   listRooms(): Promise<Room[]>;

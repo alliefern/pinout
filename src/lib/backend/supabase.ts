@@ -4,6 +4,7 @@ import { createBrowserClient } from "@supabase/ssr";
 import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 import { toPinoutError, PinoutError } from "../errors";
 import { normalizeAvatar, normalizeBackground, normalizeHeader } from "../image";
+import { normalizeBlogInput } from "../feeds";
 import { mentionsHandle } from "../mentions";
 import type {
   AdminNote,
@@ -17,6 +18,8 @@ import type {
   LibraryPrompt,
   PresenceState,
   Profile,
+  ProfileFeed,
+  ProfileLink,
   ProfileStats,
   Sprint,
 } from "../types";
@@ -41,7 +44,7 @@ function must<T>(res: { data: T; error: unknown }): NonNullable<T> {
   return (res.data ?? []) as NonNullable<T>;
 }
 
-async function moderatedUpload(file: File, target: "attachment" | "avatar" | "header" | "background") {
+async function moderatedUpload(file: File, target: "attachment" | "avatar" | "header" | "background" | "tile" | "page") {
   if (file.size > MAX_FILE_BYTES) throw new PinoutError("too_large");
   const ext = ALLOWED_FILES[file.type] || (file.name.toLowerCase().endsWith(".md") ? "md" : null);
   if (!ext) throw new PinoutError("bad_type");
@@ -174,6 +177,66 @@ export const supabaseBackend: Backend = {
   async uploadAvatar(file) {
     const a = await moderatedUpload(await normalizeAvatar(file), "avatar");
     return a.url;
+  },
+
+  async getAboutHtml(userId) {
+    const { data } = await getSupabase().from("profile_pages").select("about_html").eq("user_id", userId).maybeSingle();
+    return (data?.about_html as string) ?? "";
+  },
+  async saveAboutHtml(html) {
+    const sb = getSupabase();
+    const { data: s } = await sb.auth.getSession();
+    if (!s.session) throw new PinoutError("not_signed_in");
+    must(await sb.from("profile_pages").upsert({ user_id: s.session.user.id, about_html: html.slice(0, 5000), updated_at: new Date().toISOString() }));
+  },
+  async uploadPageImage(file) {
+    const a = await moderatedUpload(await normalizeBackground(file, 1400), "page");
+    return a.url;
+  },
+  async listProfileLinks(userId) {
+    const { data } = await getSupabase().from("profile_links").select("*").eq("user_id", userId).order("position").order("created_at");
+    return (data as ProfileLink[]) ?? [];
+  },
+  async saveProfileLink(input) {
+    const sb = getSupabase();
+    const { data: s } = await sb.auth.getSession();
+    if (!s.session) throw new PinoutError("not_signed_in");
+    const url = normalizeBlogInput(input.url);
+    if (!url) throw new PinoutError("bad_url", "That link doesn't look right. Try https://your-thing.com");
+    const row = {
+      title: input.title.trim().slice(0, 60),
+      note: input.note?.trim() ? input.note.trim().slice(0, 100) : null,
+      url,
+      image_url: input.image_url ?? null,
+    };
+    if (!row.title) throw new PinoutError("empty", "Give the link a title.");
+    if (input.id) return must(await sb.from("profile_links").update(row).eq("id", input.id).select("*").single()) as ProfileLink;
+    const { count } = await sb.from("profile_links").select("id", { count: "exact", head: true }).eq("user_id", s.session.user.id);
+    if ((count ?? 0) >= 12) throw new PinoutError("rate_limit", "12 links is the max. Make the best ones count.");
+    return must(await sb.from("profile_links").insert({ ...row, user_id: s.session.user.id, position: (count ?? 0) + 1 }).select("*").single()) as ProfileLink;
+  },
+  async deleteProfileLink(id) {
+    must(await getSupabase().from("profile_links").delete().eq("id", id));
+  },
+  async reorderProfileLinks(ids) {
+    must(await getSupabase().rpc("reorder_profile_links", { p_ids: ids }));
+  },
+  async uploadLinkImage(file) {
+    const a = await moderatedUpload(await normalizeAvatar(file, 256), "tile");
+    return a.url;
+  },
+  async listProfileFeeds(userId) {
+    const { data } = await getSupabase().from("profile_feeds").select("user_id, kind, source, item, fetched_at, refresh_after, updated_at").eq("user_id", userId);
+    return (data as ProfileFeed[]) ?? [];
+  },
+  setProfileFeed: (kind, source) => authedPost<ProfileFeed>("/api/profile-feed", { action: "set", kind, source }),
+  async clearProfileFeed(kind) {
+    await authedPost("/api/profile-feed", { action: "clear", kind });
+  },
+  async refreshProfileFeeds(userId) {
+    const res = await fetch("/api/profile-feed", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "refresh", user: userId }) });
+    if (!res.ok) return [];
+    return ((await res.json().catch(() => [])) as ProfileFeed[]) ?? [];
   },
 
   async listRooms() {
