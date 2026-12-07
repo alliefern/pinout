@@ -73,4 +73,6 @@ Works on Kit's free plan. Bots that fill the hidden honeypot field get a fake su
 | Settings, Badges & Embeds | `src/app/settings/page.tsx` |
 | Admin | `src/app/admin/page.tsx` |
 | Backend interface | `src/lib/backend/` (Supabase and demo implementations) |
+| Signed-in shell (header, Switchboard rail, bottom bar) | `src/components/shell/`, mounted by `src/app/(shell)/layout.tsx` |
+| Mini apps: registry, manifests, arcade | `src/apps/`, `src/components/apps/`, how-to in `docs/adding-an-app.md` |
 | Schema | `supabase/migrations/0001_pinout_init.sql` |
