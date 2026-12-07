@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test 'test/*.test.mjs'",
+    "test": "node --import ./test/register.mjs --test 'test/*.test.mjs'",
     "test:db": "bash supabase/tests/run.sh"
   },
   "dependencies": {

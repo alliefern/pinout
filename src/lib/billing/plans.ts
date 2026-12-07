@@ -14,6 +14,8 @@ export type Entitlements = {
   maxTimelinesPerCharacter: number | null;
   maxNodes: number;
   maxReferencePhotos: number;
+  /** references sent with every generation; the rest are just stored */
+  maxLockedRefs: number;
   concurrentJobs: number;
   /** generations per person per day, a safety cap rather than a selling point */
   dailyGenerations: number;
@@ -42,7 +44,7 @@ export const PLANS: Record<PlanId, Plan> = {
     priceCents: 0,
     monthlyCredits: 0,
     blurb: "Chat, the Prompt Library, one character and 5 starter credits.",
-    entitlements: { maxCharacters: 1, maxTimelinesPerCharacter: 1, maxNodes: 6, maxReferencePhotos: 4, concurrentJobs: 1, dailyGenerations: 20, priority: false },
+    entitlements: { maxCharacters: 1, maxTimelinesPerCharacter: 1, maxNodes: 6, maxReferencePhotos: 4, maxLockedRefs: 2, concurrentJobs: 1, dailyGenerations: 20, priority: false },
   },
   studio: {
     id: "studio",
@@ -50,7 +52,7 @@ export const PLANS: Record<PlanId, Plan> = {
     priceCents: 1500,
     monthlyCredits: 150,
     blurb: "Unlimited characters, full story timelines, 150 credits a month.",
-    entitlements: { maxCharacters: null, maxTimelinesPerCharacter: null, maxNodes: 24, maxReferencePhotos: 8, concurrentJobs: 2, dailyGenerations: 150, priority: false },
+    entitlements: { maxCharacters: null, maxTimelinesPerCharacter: null, maxNodes: 24, maxReferencePhotos: 8, maxLockedRefs: 3, concurrentJobs: 2, dailyGenerations: 150, priority: false },
   },
   power: {
     id: "power",
@@ -58,7 +60,7 @@ export const PLANS: Record<PlanId, Plan> = {
     priceCents: 3500,
     monthlyCredits: 450,
     blurb: "Everything in Studio Pass, 450 credits a month, more jobs at once, early access to new apps.",
-    entitlements: { maxCharacters: null, maxTimelinesPerCharacter: null, maxNodes: 24, maxReferencePhotos: 12, concurrentJobs: 4, dailyGenerations: 400, priority: true },
+    entitlements: { maxCharacters: null, maxTimelinesPerCharacter: null, maxNodes: 24, maxReferencePhotos: 12, maxLockedRefs: 4, concurrentJobs: 4, dailyGenerations: 400, priority: true },
   },
 };
 
