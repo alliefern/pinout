@@ -44,7 +44,16 @@ export default function Privacy() {
           When you post a link, our server fetches that page once to build the preview (title, description, share image) and keeps it
           for 7 days so it isn&apos;t fetched again for everyone. Your browser never contacts the linked site. When you{" "}
           <code>/ship</code> a link and keep its share image, our server copies that image, runs the same nudity check, and stores it
-          with your post like any other upload, so it goes when your account does.
+          with your post like any other upload.
+        </p>
+      </section>
+
+      <section>
+        <h2>Deleting files and messages</h2>
+        <p>
+          Delete a message and its attached file is deleted from our storage too, usually within seconds. Files you attach but never
+          send are deleted after a day. If an upload breaks partway, before its nudity check finishes, the unchecked copy is deleted
+          within an hour, or at the latest by our daily cleanup.
         </p>
       </section>
 
