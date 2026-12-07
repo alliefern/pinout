@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { backend } from "@/lib/backend";
 import type { RealtimeConnection } from "@/lib/backend/types";
 import { bus } from "@/lib/bus";
 import { parseInput, preflight } from "@/lib/commands";
-import { COPY, DEFAULT_ROOM, formatPin, TYPING_LINES } from "@/lib/constants";
+import { COPY, DEFAULT_ROOM, TYPING_LINES } from "@/lib/constants";
 import { messageFor, toPinoutError } from "@/lib/errors";
 import { playChime, playClick, playCreak } from "@/lib/sound";
 import { withinHours } from "@/lib/time";
@@ -29,9 +28,9 @@ import type {
 } from "@/lib/types";
 import { GoneShippingLogo } from "../GoneShippingLogo";
 import { RoomIcon } from "../RoomIcons";
-import { SoundToggle, ThemeToggle } from "../HeaderToggles";
-import { CloseIcon, GearIcon, LogoutIcon, MenuIcon, UsersIcon } from "../Icons";
-import { Avatar, useToast } from "../ui";
+import { CloseIcon, MenuIcon, UsersIcon } from "../Icons";
+import { useToast } from "../ui";
+import { useShell } from "../shell/ShellContext";
 import { BoardContext, type BoardCtx } from "./BoardContext";
 import { CheckInBar, SprintBar } from "./Bars";
 import { Composer } from "./Composer";
@@ -77,11 +76,17 @@ function upsertMessage(list: Message[], m: Message) {
   return next;
 }
 
-export function ChatApp() {
-  const router = useRouter();
+/**
+ * The board. Mounted once by the shell and kept alive while another tool is open
+ * (`active` is false then), so realtime and presence never drop. `presenceApp` is
+ * the tool you're in when you're not in chat; it rides along on your presence so
+ * the roster can say "in Character Builder" while you keep your room's LED.
+ */
+export function ChatApp({ active, presenceApp }: { active: boolean; presenceApp: string | null }) {
   const toast = useToast();
-
-  const [me, setMe] = useState<Profile | null>(null);
+  const shell = useShell();
+  const me: Profile = shell.me;
+  const setMe = shell.setMe;
   const [rooms, setRooms] = useState<Room[]>([]);
   const [profiles, setProfiles] = useState<Map<string, Profile>>(new Map());
   const [roomId, setRoomId] = useState<string | null>(null);
@@ -134,9 +139,12 @@ export function ChatApp() {
   const lastActive = useRef(Date.now());
   const feedRef = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
-  const fuseClicks = useRef<number[]>([]);
   const refreshTimer = useRef<number | null>(null);
   const tabs = useRef<BroadcastChannel | null>(null);
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const appRef = useRef(presenceApp);
+  appRef.current = presenceApp;
 
   roomRef.current = roomId;
   meRef.current = me;
@@ -145,6 +153,8 @@ export function ChatApp() {
   fbRatingsRef.current = fbRatings;
 
   const addNote = useCallback((text: string) => {
+    // enter/leave notes are for whoever is looking at the room; skip them while chat is hidden
+    if (!activeRef.current) return;
     const id = crypto.randomUUID();
     setNotes((n) => [...n.slice(-2), { id, text, at: new Date().toISOString() }]);
     window.setTimeout(() => setNotes((n) => n.filter((x) => x.id !== id)), 5200);
@@ -168,15 +178,13 @@ export function ChatApp() {
   }, []);
 
   /* ---------- boot ---------- */
+  // the shell already signed us in and loaded `me`; this loads the board itself
   useEffect(() => {
     (async () => {
-      const uid = await backend.getUserId();
-      if (!uid) return router.replace("/");
-      const [p, rs, ps] = await Promise.all([backend.getMyProfile(), backend.listRooms(), backend.listProfiles()]);
-      if (!p) return router.replace("/");
+      const [rs, ps] = await Promise.all([backend.listRooms(), backend.listProfiles()]);
+      const p = meRef.current!;
       const map = new Map(ps.map((x) => [x.id, x]));
       map.set(p.id, p);
-      setMe(p);
       setRooms(rs);
       setProfiles(map);
       let saved: string | null = null;
@@ -187,7 +195,7 @@ export function ChatApp() {
       setRoomId(rs.find((r) => r.id === saved)?.id ?? rs.find((r) => r.slug === DEFAULT_ROOM)?.id ?? rs[0]?.id ?? null);
       backend.listFollowing().then((ids) => setFollowing(new Set(ids))).catch(() => {});
     })();
-  }, [router]);
+  }, []);
 
   /* ---------- follows + Sum up ---------- */
   const activityTimer = useRef<number | null>(null);
@@ -259,10 +267,10 @@ export function ChatApp() {
             continue;
           }
           addNote(`* ${name(uid)} has entered the room.`);
-          playCreak();
+          if (activeRef.current) playCreak();
         } else if (before !== undefined && before === mine) {
           addNote(`* ${name(uid)} has left the room.`);
-          playCreak();
+          if (activeRef.current) playCreak();
         }
       }
       for (const [uid, room] of prev) {
@@ -274,7 +282,7 @@ export function ChatApp() {
             pendingLeave.current.delete(uid);
             if (roomRef.current === room) {
               addNote(`* ${name(uid)} has left the room.`);
-              playCreak();
+              if (activeRef.current) playCreak();
             }
           }, 5000),
         );
@@ -375,7 +383,7 @@ export function ChatApp() {
           break;
       }
     },
-    [refreshProfiles, refreshActivity, toast],
+    [refreshProfiles, refreshActivity, toast, setMe],
   );
 
   const onboarded = Boolean(me?.handle);
@@ -385,17 +393,36 @@ export function ChatApp() {
     if (!me || !onboarded || launchPass) return;
     if (isNewPin(me) && !readOrientation(me.id).welcomed) setOrient((o) => (o === "none" ? "welcome" : o));
   }, [me, onboarded, launchPass]);
+  /** Publish our presence. Never with a null room: in an app we keep the last chat room and set `app`. */
+  const trackMe = useCallback(() => {
+    const uid = meRef.current?.id;
+    const room = roomRef.current;
+    if (!uid || !room) return;
+    conn.current?.track({ user_id: uid, room_id: room, idle: idle.current, app: appRef.current });
+  }, []);
+
   useEffect(() => {
     if (!onboarded || !meRef.current) return;
     const c = backend.connect(meRef.current.id, { onPresence, onBroadcast, onChange });
     conn.current = c;
-    if (roomRef.current) c.track({ user_id: meRef.current.id, room_id: roomRef.current, idle: false });
+    trackMe();
     return () => {
       c.close();
       conn.current = null;
       prevRooms.current = null;
     };
-  }, [onboarded, onPresence, onBroadcast, onChange]);
+  }, [onboarded, onPresence, onBroadcast, onChange, trackMe]);
+
+  // opening or leaving an app only changes `app`; room_id stays, so nobody sees enter/leave notes
+  useEffect(() => {
+    trackMe();
+  }, [presenceApp, trackMe]);
+
+  // coming back to chat: the feed was display:none, so re-pin it to the bottom
+  useLayoutEffect(() => {
+    const el = feedRef.current;
+    if (active && el && stick.current) el.scrollTop = el.scrollHeight;
+  }, [active]);
 
   /* ---------- "Tagged you": load the last 7 days, then realtime keeps it fresh ---------- */
   useEffect(() => {
@@ -421,6 +448,8 @@ export function ChatApp() {
   }, [me?.id, me?.handle]);
 
   const unreadTags = useMemo(() => tags.filter((m) => !seenTags.has(m.id)).length, [tags, seenTags]);
+  const publishUnread = shell.setUnreadTags;
+  useEffect(() => publishUnread(unreadTags), [unreadTags, publishUnread]);
   useEffect(() => {
     const base = document.title.replace(/^\(\d+\) /, "");
     document.title = unreadTags ? `(${unreadTags}) ${base}` : base;
@@ -472,7 +501,7 @@ export function ChatApp() {
       setLogs([]);
       setNotes([]);
       addNote(`* ${me.handle} has entered the room.`);
-      conn.current?.track({ user_id: me.id, room_id: roomId, idle: idle.current });
+      trackMe();
     }
     (async () => {
       const [msgs, sp] = await Promise.all([backend.listMessages(roomId), backend.getActiveSprint(roomId)]);
@@ -520,7 +549,7 @@ export function ChatApp() {
       lastActive.current = Date.now();
       if (idle.current) {
         idle.current = false;
-        if (meRef.current && roomRef.current) conn.current?.track({ user_id: meRef.current.id, room_id: roomRef.current, idle: false });
+        trackMe();
       }
     };
     const evs = ["pointermove", "keydown", "pointerdown", "focus"] as const;
@@ -529,14 +558,14 @@ export function ChatApp() {
       const isIdle = Date.now() - lastActive.current > 15 * 60_000;
       if (isIdle !== idle.current) {
         idle.current = isIdle;
-        if (meRef.current && roomRef.current) conn.current?.track({ user_id: meRef.current.id, room_id: roomRef.current, idle: isIdle });
+        trackMe();
       }
     }, 30_000);
     return () => {
       evs.forEach((e) => window.removeEventListener(e, bump));
       window.clearInterval(t);
     };
-  }, []);
+  }, [trackMe]);
 
   /* ---------- typing expiry tick ---------- */
   useEffect(() => {
@@ -581,14 +610,8 @@ export function ChatApp() {
     addLog(COPY.fuse);
   }, [addLog]);
 
-  const onLogoClick = () => {
-    const t = Date.now();
-    fuseClicks.current = [...fuseClicks.current.filter((x) => t - x < 2500), t];
-    if (fuseClicks.current.length >= 5) {
-      fuseClicks.current = [];
-      blowFuse();
-    }
-  };
+  // five quick clicks on the shell's logo
+  useEffect(() => bus.on("fuse", blowFuse), [blowFuse]);
 
   const sendTyping = useCallback(() => {
     const t = Date.now();
@@ -936,19 +959,11 @@ export function ChatApp() {
   );
 
   /* ---------- render ---------- */
-  if (!me || !ctx || !room) {
+  // (signed-out and banned screens live in the shell now)
+  if (!ctx || !room) {
     return (
-      <div className="flex h-dvh items-center justify-center">
+      <div className="flex flex-1 items-center justify-center">
         <span className="mono text-[11px] text-ink-3">powering up the board...</span>
-      </div>
-    );
-  }
-
-  if (me.banned_at) {
-    return (
-      <div className="flex h-dvh flex-col items-center justify-center gap-3 px-6 text-center">
-        <GoneShippingLogo variant="navbar" size={28} />
-        <p className="mono text-[12px] text-ink-2">{COPY.banned}</p>
       </div>
     );
   }
@@ -991,7 +1006,7 @@ export function ChatApp() {
     <BoardContext.Provider value={ctx}>
      <FollowContext.Provider value={followCtx}>
       <div
-        className={`flex h-dvh flex-col ${chatAccent ? "has-chat-accent" : ""}`}
+        className={`flex min-h-0 min-w-0 flex-1 flex-col ${chatAccent ? "has-chat-accent" : ""}`}
         style={{
           background: "var(--shell)",
           ...(chatAccent
@@ -999,54 +1014,24 @@ export function ChatApp() {
             : {}),
         }}
       >
-        {/* header */}
-        <header className="flex h-[52px] flex-none items-center gap-2 px-3 sm:px-4">
-          <button className="icon-btn relative lg:hidden" onClick={() => setDrawer("left")} aria-label={unreadTags ? `Rooms, ${unreadTags} unread tags` : "Rooms"}>
-            <MenuIcon />
-            {unreadTags > 0 && <span className="release-dot absolute right-1 top-1" aria-hidden="true" />}
-          </button>
-          <button type="button" onClick={onLogoClick} aria-label="Gone Shipping" className="select-none">
-            <GoneShippingLogo variant="navbar" size={26} />
-          </button>
-          {backend.mode === "demo" && (
-            <span className="mono ml-1 hidden rounded border px-1.5 text-[9.5px] leading-[16px] text-ink-3 sm:inline" style={{ borderColor: "var(--line)" }} title="Running on a local demo board until the database is connected">
-              DEMO
-            </span>
+        {/* the drawer toggles live in the shell's header; portal them there while chat is showing */}
+        {active &&
+          shell.headerStart &&
+          createPortal(
+            <button className="icon-btn relative lg:hidden" onClick={() => setDrawer("left")} aria-label={unreadTags ? `Rooms, ${unreadTags} unread tags` : "Rooms"}>
+              <MenuIcon />
+              {unreadTags > 0 && <span className="release-dot absolute right-1 top-1" aria-hidden="true" />}
+            </button>,
+            shell.headerStart,
           )}
-          <div className="ml-auto flex items-center gap-1.5">
-            <SoundToggle />
-            <span className="mx-1">
-              <ThemeToggle />
-            </span>
+        {active &&
+          shell.headerEnd &&
+          createPortal(
             <button className="icon-btn lg:hidden" onClick={() => setDrawer("right")} aria-label="Who's here">
               <UsersIcon />
-            </button>
-            {me.is_admin && (
-              <Link href="/admin" className="text-link mono hidden px-1.5 text-[10.5px] sm:inline">
-                admin
-              </Link>
-            )}
-            <Link href="/settings" className="icon-btn" aria-label="Profile settings" data-tip="Settings">
-              <GearIcon />
-            </Link>
-            <button
-              type="button"
-              className="logout-btn"
-              aria-label="Log out"
-              onClick={async () => {
-                await backend.signOut();
-                router.replace("/");
-              }}
-            >
-              <LogoutIcon size={15} />
-              <span className="hidden sm:inline">Log out</span>
-            </button>
-            <Link href={`/u/${me.handle ?? ""}`} className="ml-1 flex items-center gap-2 rounded-full" aria-label="Your profile">
-              <Avatar profile={me} size={26} />
-              <span className="mono hidden text-[10.5px] text-ink-3 md:inline">{formatPin(me.pin)}</span>
-            </Link>
-          </div>
-        </header>
+            </button>,
+            shell.headerEnd,
+          )}
 
         <div className="flex min-h-0 flex-1">
           <aside className="scroll-quiet hidden w-[248px] flex-none overflow-y-auto lg:block">

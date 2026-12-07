@@ -7,6 +7,7 @@ import { toPinoutError } from "@/lib/errors";
 import { categoryLabel, PROMPT_CATEGORIES } from "@/lib/promptLibrary";
 import type { LibraryPrompt, Profile, PromptCategory } from "@/lib/types";
 import { SiteNav } from "../SiteNav";
+import { useInShell } from "../shell/ShellContext";
 import { BookmarkIcon } from "../Icons";
 import { Avatar, FlipButton, Segmented, useToast } from "../ui";
 
@@ -28,6 +29,7 @@ async function copyText(text: string) {
 
 export function PromptLibraryPage() {
   const toast = useToast();
+  const inShell = useInShell();
   const [uid, setUid] = useState<string | null>(null);
   const [prompts, setPrompts] = useState<LibraryPrompt[] | null>(null);
   const [mine, setMine] = useState<LibraryPrompt[]>([]);
@@ -136,8 +138,9 @@ export function PromptLibraryPage() {
   };
 
   return (
-    <div className="min-h-dvh">
-      <SiteNav back={uid ? "/chat" : "/"} closable={Boolean(uid)} closeLabel="Back to chat" closeText="Back to chat" />
+    <div className={inShell ? undefined : "min-h-dvh"}>
+      {/* signed in, the shell's header and rail replace the standalone top bar */}
+      {!inShell && <SiteNav back={uid ? "/chat" : "/"} closable={Boolean(uid)} closeLabel="Back to chat" closeText="Back to chat" />}
       <main className="mx-auto w-full max-w-[1040px] px-4 py-8 sm:py-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

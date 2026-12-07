@@ -1,5 +1,6 @@
 "use client";
 
+import { toolLabel } from "@/apps/registry";
 import type { Profile } from "@/lib/types";
 import { Avatar, Flag } from "../ui";
 import { HoverName } from "./HoverName";
@@ -8,6 +9,8 @@ import { useBoard } from "./BoardContext";
 function Row({ p, dim, elsewhere }: { p: Profile; dim?: boolean; elsewhere?: boolean }) {
   const board = useBoard();
   const idle = board.presence.get(p.id)?.idle;
+  // in an app but still counted in their room: say where they are
+  const away = dim ? null : toolLabel(board.presence.get(p.id)?.app);
   return (
     <HoverName userId={p.id} className="block w-full">
       <span
@@ -31,7 +34,14 @@ function Row({ p, dim, elsewhere }: { p: Profile; dim?: boolean; elsewhere?: boo
             <span className="name-text truncate text-[13px] font-medium">{p.handle}</span>
             <Flag code={p.country} size={9} />
           </span>
-          <span className="mono block truncate text-[10px] text-ink-3">{p.status}</span>
+          {away ? (
+            <span className="mono block truncate text-[10px] text-ink-3" title={p.status ?? undefined}>
+              <span className="roster-away">in {away}</span>
+              {p.status ? ` · ${p.status}` : ""}
+            </span>
+          ) : (
+            <span className="mono block truncate text-[10px] text-ink-3">{p.status}</span>
+          )}
         </span>
         {elsewhere && <span className="led" data-on="true" title="Online in another room" />}
       </span>

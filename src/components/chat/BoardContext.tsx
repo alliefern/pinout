@@ -25,5 +25,7 @@ export function presenceInfo(ctx: BoardCtx, userId: string) {
     online: Boolean(p),
     idle: Boolean(p?.idle),
     roomSlug: p?.room_id ? ctx.rooms.find((r) => r.id === p.room_id)?.slug ?? null : null,
+    /** shell tool they're in instead of chat ("characters", "prompts"...), or null */
+    app: p?.app ?? null,
   };
 }

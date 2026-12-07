@@ -240,6 +240,12 @@ export interface PresenceState {
   user_id: string;
   room_id: string | null;
   idle: boolean;
+  /**
+   * The shell tool you're in when you're not looking at chat ("characters",
+   * "prompts", ...). room_id keeps your last chat room so you stay on its roster
+   * and LED. Missing or null means you're in chat (older tabs never send it).
+   */
+  app?: string | null;
 }
 
 /** Ephemeral events broadcast over realtime. Never written to the database. */

@@ -210,7 +210,8 @@ const BOTS = [
 const BOT_PRESENCE: PresenceState[] = [
   { user_id: "bot-mara", room_id: "room-lounge", idle: false },
   { user_id: "bot-devon", room_id: "room-workbench", idle: false },
-  { user_id: "bot-kofi", room_id: "room-artwork", idle: false },
+  // in the prompt library but still counted in #artwork, so the roster's "in ..." label shows in demo mode
+  { user_id: "bot-kofi", room_id: "room-artwork", idle: false, app: "prompts" },
   { user_id: "bot-lin", room_id: "room-lounge", idle: true },
 ];
 

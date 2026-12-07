@@ -4731,3 +4731,331 @@ button.ship-step-empty:hover {
   color: #ffffff;
   background: rgba(0, 0, 0, 0.6);
 }
+
+/* =====================================================================
+   Shell: the Switchboard rail, bottom bar, workspace, arcade (AppShell, Rail, Arcade)
+   In a layer so Tailwind's display utilities (hidden, lg:flex) still win.
+   ===================================================================== */
+@layer components {
+  .switchboard {
+    flex: none;
+    width: 60px;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-left: 10px;
+    margin-right: 2px;
+    padding: 10px 0 12px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-bottom: 0;
+    border-radius: 14px 14px 0 0;
+    box-shadow: var(--shadow);
+  }
+  .switch-key {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    color: var(--ink-2);
+    border: 1px solid transparent;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+  }
+  .switch-key:hover {
+    color: var(--ink);
+    background: var(--surface-2);
+    border-color: var(--line);
+  }
+  .switch-key:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+  /* active: pressed in, not glowing */
+  .switch-key[aria-current="page"] {
+    color: var(--ink);
+    background: var(--bg);
+    border-color: var(--line-strong);
+    transform: translateY(1px);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
+  }
+  .switch-led {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 5px;
+    height: 5px;
+  }
+  .switch-dot {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+  }
+  .switch-tag {
+    position: absolute;
+    bottom: -3px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0 3px;
+    border-radius: 3px;
+    background: var(--surface);
+    font-size: 7px;
+    letter-spacing: 0.08em;
+    line-height: 10px;
+    color: var(--ink-3);
+  }
+  /* rail tooltips open to the right */
+  .switchboard [data-tip]::after {
+    bottom: auto;
+    top: 50%;
+    left: calc(100% + 10px);
+    transform: translate(-2px, -50%);
+  }
+  .switchboard [data-tip]:hover::after,
+  .switchboard [data-tip]:focus-visible::after {
+    transform: translate(0, -50%);
+  }
+
+  /* below lg the rail becomes a bottom tab bar */
+  .switchbar {
+    display: flex;
+    flex: none;
+    gap: 2px;
+    overflow-x: auto;
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--line-strong);
+    scrollbar-width: none;
+  }
+  .switchbar::-webkit-scrollbar {
+    display: none;
+  }
+  .switch-key-bar {
+    flex: 1 0 64px;
+    width: auto;
+    height: 50px;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .switch-key-bar .switch-led {
+    top: 5px;
+    right: calc(50% - 16px);
+  }
+  .switch-key-bar .switch-dot {
+    top: 6px;
+    bottom: auto;
+    right: calc(50% - 18px);
+  }
+  .switch-key-label {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+    max-width: 76px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .workspace {
+    background: var(--bg);
+  }
+
+  .roster-away {
+    color: var(--signal);
+  }
+
+  /* arcade */
+  .arcade-tile {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 12px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    transition: transform 0.12s ease, border-color 0.15s ease;
+  }
+  .arcade-tile:hover {
+    transform: translateY(-1px);
+    border-color: var(--ink-2);
+  }
+  .arcade-tile:active {
+    transform: translateY(0);
+  }
+  .arcade-tile:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+  .arcade-preview {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 10;
+    background: #1c1c1f;
+    border-bottom: 1px solid var(--line);
+  }
+  .arcade-preview img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .arcade-tile[data-locked="true"] .arcade-preview img {
+    filter: grayscale(1);
+    opacity: 0.55;
+  }
+  .arcade-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    line-height: 16px;
+  }
+  .arcade-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    border: 1px solid var(--line-strong);
+    color: var(--ink-2);
+  }
+  .arcade-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    line-height: 17px;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .arcade-state .led {
+    width: 5px;
+    height: 5px;
+  }
+  .arcade-state[data-state="soon"] {
+    color: var(--ink-3);
+  }
+
+  .soon-plate {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    color: var(--ink-2);
+  }
+  .soon-lock {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    display: flex;
+    padding: 3px;
+    border-radius: 6px;
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .new-char-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .new-char-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  /* generate: a physical key with the price printed on it */
+  .gen-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 168px;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 10px;
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 55%, transparent);
+    transition: transform 0.06s ease, box-shadow 0.06s ease, opacity 0.15s ease;
+  }
+  .gen-btn:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+  .gen-btn:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+  .gen-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .gen-btn[aria-busy="true"] {
+    opacity: 1;
+    cursor: progress;
+  }
+  .run-leds {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .run-leds .led {
+    animation: run-step 0.7s steps(1, end) infinite;
+  }
+  @keyframes run-step {
+    0%,
+    100% {
+      background: var(--led-off);
+    }
+    40% {
+      background: var(--led-on);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .run-leds .led {
+      animation: none;
+      background: var(--led-on);
+    }
+  }
+
+  .result-card {
+    overflow: hidden;
+    border-radius: 10px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+}
