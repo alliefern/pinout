@@ -15,6 +15,18 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-07-formatting",
+    date: "2026-12-07",
+    title: "Bold moves (and italics, and lists)",
+    notes: [
+      "Hit Aa next to Attach for a formatting bar: bold, italics, strikethrough, links, bullet and numbered lists, quotes and inline code.",
+      "Shortcuts work even with the bar closed: Ctrl/⌘+B, I and K. Shift+Enter keeps a list going.",
+      "If you already type **this** or - lists by hand, they show up formatted now too.",
+      "Links show where they really go. If someone writes [free money](...), you'll see the actual site right next to it.",
+    ],
+    data: "Nothing changes. Formatting is just the characters in your message, stored the same way as before.",
+  },
+  {
     id: "2026-12-07-music",
     date: "2026-12-07",
     title: "#music is open",

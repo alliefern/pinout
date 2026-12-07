@@ -4731,3 +4731,91 @@ button.ship-step-empty:hover {
   color: #ffffff;
   background: rgba(0, 0, 0, 0.6);
 }
+
+/* ---------------- message formatting ---------------- */
+.msg-list {
+  margin: 2px 0;
+  padding-left: 1.35em;
+  white-space: normal;
+}
+ul.msg-list { list-style: disc; }
+ol.msg-list { list-style: decimal; }
+.msg-list > li { padding-left: 2px; white-space: pre-wrap; }
+.msg-list > li::marker { color: color-mix(in srgb, currentColor 60%, transparent); }
+.msg-quote {
+  margin: 3px 0;
+  padding: 1px 0 1px 10px;
+  border-left: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  color: color-mix(in srgb, currentColor 82%, transparent);
+}
+/* the real destination of a [text](link), always visible */
+.link-host {
+  margin-left: 4px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.78em;
+  /* a tint of the bubble's own text, so it stays readable on your blue bubbles too */
+  color: color-mix(in srgb, currentColor 72%, transparent);
+}
+
+/* ---------------- composer formatting bar ---------------- */
+.format-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2, var(--surface));
+  animation: format-in 0.14s ease-out;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+@keyframes format-in {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .format-bar { animation: none; }
+}
+.format-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--ink-2);
+  border: 1px solid transparent;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.format-btn:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+.format-btn:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 1px; }
+.format-btn:disabled { opacity: 0.4; }
+.format-sep {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--line);
+}
+.format-tip {
+  margin-left: auto;
+  padding-left: 10px;
+  font-size: 10px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .format-tip { display: none; }
+}
+.format-toggle { color: var(--ink-3); }
+.format-toggle[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+.msg-strike { text-decoration-thickness: 1.5px; color: color-mix(in srgb, currentColor 60%, transparent); }

@@ -9,6 +9,8 @@ import type { Attachment, Message, Profile } from "@/lib/types";
 import { CloseIcon, FileIcon, PaperclipIcon } from "../Icons";
 import { Avatar, FlipButton } from "../ui";
 import { BoardContext } from "./BoardContext";
+import { FormatBar, FormatToggle, type FormatAction } from "./FormatBar";
+import { applyEdit, continueListEdit, lineEdit, linkEdit, wrapEdit, type Edit } from "@/lib/format";
 
 const FEEDBACK_HINTS = [{ cmd: "/feedback https://...", desc: "post a card for stars + notes" }];
 
@@ -67,6 +69,35 @@ export function Composer({
   const [drag, setDrag] = useState(false);
   const ta = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  /* ---------- formatting ---------- */
+  const [fmtOpen, setFmtOpen] = useState(false);
+  /** Applies an edit through the browser's own insert so Ctrl+Z still undoes it, falling back to setting the text. */
+  const runEdit = (make: (value: string, start: number, end: number) => Edit | null) => {
+    const el = ta.current;
+    if (!el || disabled) return false;
+    const before = el.value;
+    const ed = make(before, el.selectionStart ?? before.length, el.selectionEnd ?? before.length);
+    if (!ed) return false;
+    const want = applyEdit(before, ed);
+    el.focus();
+    el.setSelectionRange(ed.from, ed.to);
+    let ok = false;
+    try {
+      ok = ed.insert ? document.execCommand("insertText", false, ed.insert) : document.execCommand("delete");
+    } catch {}
+    if (!ok || el.value !== want) {
+      el.value = want;
+      setText(want);
+    }
+    el.setSelectionRange(ed.selStart, ed.selEnd);
+    setCaret(ed.selEnd);
+    return true;
+  };
+  const format = (a: FormatAction) =>
+    runEdit((v, st, en) =>
+      a === "link" ? linkEdit(v, st, en) : a === "bullet" || a === "number" || a === "quote" ? lineEdit(v, st, en, a) : wrapEdit(v, st, en, a),
+    );
 
   /* ---------- @mention picker ---------- */
   const board = useContext(BoardContext);
@@ -364,6 +395,7 @@ export function Composer({
             ) : null}
           </div>
         )}
+        {fmtOpen && !feedbackMode && <FormatBar onAction={format} disabled={disabled} />}
         <div className="flex items-end gap-2 p-2">
           <textarea
             ref={ta}
@@ -399,6 +431,18 @@ export function Composer({
                   return;
                 }
               }
+              const mod = (e.metaKey || e.ctrlKey) && !e.altKey;
+              if (mod && !e.shiftKey && !feedbackMode && ["b", "i", "k"].includes(e.key.toLowerCase())) {
+                e.preventDefault();
+                format(({ b: "bold", i: "italic", k: "link" } as const)[e.key.toLowerCase() as "b" | "i" | "k"]);
+                return;
+              }
+              if (e.key === "Enter" && e.shiftKey && !e.nativeEvent.isComposing && !insideOpenFence(text)) {
+                if (runEdit((v, st, en) => (st === en ? continueListEdit(v, st) : null))) {
+                  e.preventDefault();
+                  return;
+                }
+              }
               // inside an open ``` fence, Enter adds a line instead of sending
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !insideOpenFence(text)) {
                 e.preventDefault();
@@ -427,6 +471,7 @@ export function Composer({
               if (f) void pick(f);
             }}
           />
+          {!feedbackMode && <FormatToggle open={fmtOpen} onToggle={() => setFmtOpen((o) => !o)} disabled={disabled} />}
           {!feedbackMode && (
           <FlipButton
             variant="ghost"
