@@ -34,7 +34,7 @@ const KEY = /^[A-Za-z0-9_-]{8,100}$/;
  */
 export async function withCredits<T>(p: Spend, fn: (charge: Charge) => Promise<T>): Promise<T> {
   if (p.user.demo) return fn({ ledgerId: null, credits: null, balance: null });
-  if (typeof p.idem !== "string" || !KEY.test(p.idem)) throw new PinoutError("unknown", "bad_idempotency_key");
+  if (typeof p.idem !== "string" || !KEY.test(p.idem)) throw new PinoutError("bad_idempotency_key");
   const admin = getAdminSupabase();
   if (!admin) throw new PinoutError("ai_unavailable");
 

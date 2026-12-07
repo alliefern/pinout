@@ -10,6 +10,7 @@ import type {
   MessageKind,
   PollData,
   FeedbackData,
+  StudioData,
   PollVote,
   PresenceState,
   Profile,
@@ -33,7 +34,7 @@ export interface PostInput {
   roomId: string;
   kind: MessageKind;
   body: string;
-  data?: PollData | FeedbackData;
+  data?: PollData | FeedbackData | StudioData;
   replyTo?: string | null;
   attachmentId?: string | null;
 }

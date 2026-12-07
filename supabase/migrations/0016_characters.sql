@@ -105,6 +105,8 @@ create table if not exists public.timelines (
   title text not null,
   pitch text not null,
   model text not null,
+  -- estimated story-model cost, summed into the daily budget kill switch
+  est_cost_usd numeric(10, 4) not null default 0,
   created_at timestamptz not null default now(),
   constraint timelines_title_len check (char_length(title) between 1 and 80),
   constraint timelines_pitch_len check (char_length(pitch) between 1 and 600)
@@ -329,7 +331,7 @@ end $$;
 -- ---------------------------------------------------------------------------
 -- Timelines: written whole by the server after the story model replies
 -- ---------------------------------------------------------------------------
-create or replace function public.create_timeline(p_user uuid, p_character uuid, p_title text, p_pitch text, p_model text, p_nodes jsonb)
+create or replace function public.create_timeline(p_user uuid, p_character uuid, p_title text, p_pitch text, p_model text, p_nodes jsonb, p_est_cost numeric default 0)
 returns public.timelines language plpgsql security definer set search_path = public as $$
 declare
   v_ent public.plan_entitlements := public.entitlements_for(p_user);
@@ -344,8 +346,8 @@ begin
     raise exception 'timeline_limit';
   end if;
   if jsonb_typeof(p_nodes) <> 'array' or jsonb_array_length(p_nodes) < 1 then raise exception 'bad_timeline'; end if;
-  insert into public.timelines (character_id, user_id, title, pitch, model)
-  values (p_character, p_user, left(btrim(p_title), 80), left(btrim(p_pitch), 600), p_model)
+  insert into public.timelines (character_id, user_id, title, pitch, model, est_cost_usd)
+  values (p_character, p_user, left(btrim(p_title), 80), left(btrim(p_pitch), 600), p_model, greatest(coalesce(p_est_cost, 0), 0))
   returning * into v_row;
   for v_node in select * from jsonb_array_elements(p_nodes) limit v_ent.max_nodes loop
     insert into public.timeline_nodes (timeline_id, position, title, beat, wardrobe, prompts)
@@ -431,7 +433,8 @@ language sql stable security definer set search_path = public as $$
   select
     (select count(*)::int from public.generations where user_id = p_user and status in ('queued', 'running') and created_at > now() - interval '30 minutes'),
     (select count(*)::int from public.generations where user_id = p_user and created_at > now() - interval '24 hours' and status <> 'refunded'),
-    (select coalesce(sum(est_cost_usd), 0) from public.generations where created_at >= date_trunc('day', now()) and status <> 'refunded');
+    (select coalesce(sum(est_cost_usd), 0) from public.generations where created_at >= date_trunc('day', now()) and status <> 'refunded')
+      + (select coalesce(sum(est_cost_usd), 0) from public.timelines where created_at >= date_trunc('day', now()));
 $$;
 
 -- Finish a job exactly once. The `where status in (...)` guard means two
@@ -466,14 +469,14 @@ revoke execute on function public.entitlements_for(uuid) from public, anon, auth
 revoke execute on function public.character_access(uuid, uuid) from public, anon, authenticated;
 revoke execute on function public.create_character(uuid, text, jsonb) from public, anon, authenticated;
 revoke execute on function public.add_character_ref(uuid, uuid, uuid) from public, anon, authenticated;
-revoke execute on function public.create_timeline(uuid, uuid, text, text, text, jsonb) from public, anon, authenticated;
+revoke execute on function public.create_timeline(uuid, uuid, text, text, text, jsonb, numeric) from public, anon, authenticated;
 revoke execute on function public.generation_load(uuid) from public, anon, authenticated;
 revoke execute on function public.finish_generation(uuid, boolean, uuid, text) from public, anon, authenticated;
 grant execute on function public.entitlements_for(uuid) to service_role;
 grant execute on function public.character_access(uuid, uuid) to service_role;
 grant execute on function public.create_character(uuid, text, jsonb) to service_role;
 grant execute on function public.add_character_ref(uuid, uuid, uuid) to service_role;
-grant execute on function public.create_timeline(uuid, uuid, text, text, text, jsonb) to service_role;
+grant execute on function public.create_timeline(uuid, uuid, text, text, text, jsonb, numeric) to service_role;
 grant execute on function public.generation_load(uuid) to service_role;
 grant execute on function public.finish_generation(uuid, boolean, uuid, text) to service_role;
 

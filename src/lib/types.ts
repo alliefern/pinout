@@ -1,5 +1,5 @@
 export type Stamp = "hype" | "relatable" | "smart" | "cooking" | "shipped";
-export type MessageKind = "text" | "ship" | "prompt" | "poll" | "feedback";
+export type MessageKind = "text" | "ship" | "prompt" | "poll" | "feedback" | "studio";
 export type CardTheme =
   | "plain"
   | "cherry"
@@ -113,6 +113,13 @@ export interface FeedbackNote {
   created_at: string;
 }
 
+/** A Character Builder image dropped into chat: the milestone or prompt title, and the prompt if shared. */
+export interface StudioData {
+  label: string;
+  prompt?: string;
+  app?: "characters";
+}
+
 export interface PollData {
   question: string;
   options: string[];
@@ -124,7 +131,7 @@ export interface Message {
   user_id: string;
   kind: MessageKind;
   body: string;
-  data: Partial<PollData> & Partial<FeedbackData> & Record<string, unknown>;
+  data: Partial<PollData> & Partial<FeedbackData> & Partial<StudioData> & Record<string, unknown>;
   reply_to: string | null;
   attachment: Attachment | null;
   deleted_at: string | null;

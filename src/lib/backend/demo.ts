@@ -649,6 +649,15 @@ export const demoBackend: Backend = {
       };
     }
     const att = input.attachmentId ? pendingAttachments.get(input.attachmentId) ?? null : null;
+    if (input.kind === "studio") {
+      // same rules as post_message in 0017
+      const d = input.data as { label?: string; prompt?: string };
+      const label = String(d?.label ?? "").trim();
+      if (!att || !att.mime.startsWith("image/")) throw new PinoutError("bad_type");
+      if (!label || label.length > 80) throw new PinoutError("empty");
+      const prompt = String(d?.prompt ?? "").trim().slice(0, 600);
+      data = { label, ...(prompt ? { prompt } : {}), app: "characters" };
+    }
     const msg: Message = {
       id: id(),
       room_id: input.roomId,
@@ -1281,6 +1290,17 @@ export const demoBackend: Backend = {
 };
 
 const pendingAttachments = new Map<string, Message["attachment"] & object>();
+
+/**
+ * Demo Drop to Chat: hand the chat an image the studio already has (a mock SVG
+ * as a data URL). Mirrors the server's re-scan with the demo's filename rule.
+ */
+export function addDemoAttachment(a: { url: string; name: string; mime: string; size: number }) {
+  if (/nsfw/i.test(a.name)) throw new PinoutError("nsfw");
+  const att = { id: id(), ...a };
+  pendingAttachments.set(att.id, att);
+  return att;
+}
 
 /** Reset the local demo board (used by the tiny reset link in demo mode). */
 export function resetDemo() {

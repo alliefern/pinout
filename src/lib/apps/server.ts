@@ -1,6 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { toPinoutError, type PinoutErrorCode } from "../errors";
+import { messageFor, toPinoutError, type PinoutErrorCode } from "../errors";
 import { getAdminSupabase, supabaseConfigured } from "../supabase/server";
 
 export type RequestUser = { id: string; demo: boolean };
@@ -29,11 +29,21 @@ const STATUS: Partial<Record<PinoutErrorCode, number>> = {
   daily_cap: 429,
   ai_unavailable: 503,
   generation_failed: 502,
+  not_found: 404,
+  slot_limit: 403,
+  timeline_limit: 403,
+  needs_consent: 403,
+  too_many_refs: 409,
+  bad_prompt: 422,
 };
+
+/** Codes whose message is written for people (a rules-check reason), so it's safe to pass along. */
+const SAFE_DETAIL: PinoutErrorCode[] = ["bad_prompt"];
 
 /** Turn anything an app route throws into `{ code }` JSON the client maps back to copy. Never leaks the raw message. */
 export function errorResponse(e: unknown): NextResponse {
   const err = toPinoutError(e);
   if (err.code === "unknown") console.error("[apps]", e instanceof Error ? e.message : e);
-  return NextResponse.json({ code: err.code }, { status: STATUS[err.code] ?? (err.code === "unknown" ? 500 : 400) });
+  const detail = SAFE_DETAIL.includes(err.code) && err.message !== messageFor(err.code) ? err.message : undefined;
+  return NextResponse.json(detail ? { code: err.code, message: detail } : { code: err.code }, { status: STATUS[err.code] ?? (err.code === "unknown" ? 500 : 400) });
 }
