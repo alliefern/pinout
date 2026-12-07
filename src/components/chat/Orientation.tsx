@@ -73,6 +73,10 @@ const ROOM_GUIDE: Record<string, { what: string; how: string }> = {
     how: "Type /feedback, your link and what you want looked at. People leave stars and notes.",
   },
   artwork: { what: "AI art, design, visuals.", how: "Attach images and talk process. Tap any picture to see it full size." },
+  music: {
+    what: "AI-assisted and AI-generated music.",
+    how: "Drop a link to your track (Suno, Udio, SoundCloud, YouTube, wherever it lives) and say how you made it. Prompts welcome.",
+  },
 };
 
 const CODE = [
