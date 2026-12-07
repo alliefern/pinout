@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { Message, Profile, Room } from "@/lib/types";
-import { stripCode } from "@/lib/commands";
+import { plainText } from "@/lib/format";
 import { ago } from "@/lib/time";
 import { Avatar, FlipButton, Modal } from "../ui";
 import { CheckIcon, LifebuoyIcon } from "../Icons";
@@ -49,7 +49,7 @@ export function NeedsHand({
               <button type="button" className="needs-row" onClick={() => onOpen(m)}>
                 <Avatar profile={who} size={22} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[12.5px] leading-snug">{stripCode(m.body) || "code snippet"}</span>
+                  <span className="block truncate text-[12.5px] leading-snug">{plainText(m.body) || "code snippet"}</span>
                   <span className="mono block truncate text-[10px] text-ink-3">
                     {m.user_id === meId ? "you" : who?.handle ?? "someone"} · #{room?.slug ?? "room"} · {ago(m.stuck_at!)}
                   </span>
@@ -118,7 +118,7 @@ export function SolveModal({
     <Modal open onClose={onClose} width={440} label="Who got you unstuck?">
       <div className="p-6">
         <h2 className="orient-title">Who got you unstuck?</h2>
-        <p className="mt-1 line-clamp-2 text-[13px] text-ink-3">&ldquo;{stripCode(message.body) || "your post"}&rdquo;</p>
+        <p className="mt-1 line-clamp-2 text-[13px] text-ink-3">&ldquo;{plainText(message.body) || "your post"}&rdquo;</p>
 
         <ul className="mt-4 space-y-1">
           {candidates.map((id) => {
