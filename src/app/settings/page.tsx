@@ -12,6 +12,7 @@ import type { AvatarFrame, CardTheme, Profile, ProfileAccent, Socials } from "@/
 import { ProfileCard } from "@/components/ProfileCard";
 import { BadgeIcon, BrushIcon, CameraIcon, LinkIcon, SOCIAL_ICONS, UserIcon } from "@/components/Icons";
 import { AboutEditor, FeaturedEditor, LinksEditor } from "@/components/profile/PageEditor";
+import { TopFriendsEditor } from "@/components/profile/TopFriends";
 import { applyCursor, CURSORS, cursorCss } from "@/lib/cursors";
 import { SiteNav } from "@/components/SiteNav";
 import { Avatar, Flag, FlipButton, useToast } from "@/components/ui";
@@ -42,7 +43,7 @@ function ColorPill({ value, onChange, label }: { value: string | null | undefine
 
 const TABS: { id: Tab; label: string; hint: string; title: string; Icon: (p: { size?: number }) => React.ReactElement }[] = [
   { id: "profile", label: "Profile", hint: "Photo, name, bio, links", title: "Your profile", Icon: UserIcon },
-  { id: "page", label: "Page", hint: "About box, featured, links", title: "Your page", Icon: LinkIcon },
+  { id: "page", label: "Page", hint: "Featured, links, friends, About", title: "Your page", Icon: LinkIcon },
   { id: "style", label: "Style", hint: "Frames, themes, cursor", title: "Your style", Icon: BrushIcon },
   { id: "embeds", label: "Badges & Embeds", hint: "Share your pin anywhere", title: "Badges & embeds", Icon: BadgeIcon },
 ];
@@ -80,6 +81,11 @@ export default function SettingsPage() {
   const [me, setMe] = useState<Profile | null>(null);
   const [draft, setDraft] = useState<Profile | null>(null);
   const [tab, setTab] = useState<Tab>("profile");
+  // /settings#page (from the profile's "pick your top 8" nudges) opens that tab
+  useEffect(() => {
+    const h = window.location.hash.slice(1);
+    if (TABS.some((t) => t.id === h)) setTab(h as Tab);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [tagInput, setTagInput] = useState("");
   const [origin, setOrigin] = useState(SITE_URL);
@@ -412,7 +418,7 @@ export default function SettingsPage() {
           {tab === "page" && (
             <div className="mt-6 space-y-7">
               <p className="text-[13px] text-ink-2">
-                Your corner of the internet, in the order it shows on your profile. Featured and links save as you go. The About box saves with the Save button.{" "}
+                Your corner of the internet, in the order it shows on your profile. Featured, links and top friends save as you go. The About box saves with the Save button.{" "}
                 <a className="text-link" href={`/u/${me.handle}`} target="_blank" rel="noopener noreferrer">
                   See your page
                 </a>
@@ -426,6 +432,13 @@ export default function SettingsPage() {
                 <h3 className="text-[14px]">Links</h3>
                 <p className="mt-0.5 mb-3 text-[12.5px] text-ink-3">A square picture on the left, words on the right. Drag the dots to reorder. Up to 12.</p>
                 <LinksEditor userId={me.id} />
+              </section>
+              <section>
+                <h3 className="text-[14px]">Top Friends</h3>
+                <p className="mt-0.5 mb-3 text-[12.5px] text-ink-3">
+                  Up to 8 people for your Friend Space. Drag to rank them, if you dare. Who you follow stays private; only the people you pick here show up.
+                </p>
+                <TopFriendsEditor userId={me.id} />
               </section>
               <section>
                 <h3 className="text-[14px]">About box</h3>

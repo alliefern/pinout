@@ -66,6 +66,18 @@ interface DB {
   profile_pages?: Record<string, string>;
   profile_links?: ProfileLink[];
   profile_feeds?: ProfileFeed[];
+  top_friends?: { user_id: string; friend_id: string; position: number }[];
+}
+
+/** Top friends, with mara.builds' example four on first use. */
+function topFriends(db: DB) {
+  db.top_friends ??= [
+    { user_id: "bot-mara", friend_id: "bot-kofi", position: 1 },
+    { user_id: "bot-mara", friend_id: "bot-lin", position: 2 },
+    { user_id: "bot-mara", friend_id: "bot-devon", position: 3 },
+    { user_id: "bot-mara", friend_id: "bot-ren", position: 4 },
+  ];
+  return db.top_friends;
 }
 
 /** Profile-page tables, with mara.builds' example page on first use. */
@@ -695,6 +707,24 @@ export const demoBackend: Backend = {
   },
   async uploadLinkImage(file) {
     return fileToDataUrl(await normalizeAvatar(file, 160));
+  },
+  async listTopFriends(userId) {
+    const db = load();
+    return topFriends(db)
+      .filter((t) => t.user_id === userId)
+      .sort((a, b) => a.position - b.position)
+      .flatMap((t) => {
+        const p = db.profiles[t.friend_id];
+        return p && p.handle && !p.banned_at ? [p] : [];
+      });
+  },
+  async setTopFriends(ids) {
+    const u = requireUid();
+    const want = [...new Set(ids)].filter((x) => x !== u);
+    if (want.length > 8) throw new PinoutError("rate_limit", "8 top friends at most. Choose wisely.");
+    const db = load();
+    db.top_friends = [...topFriends(db).filter((t) => t.user_id !== u), ...want.map((friend_id, i) => ({ user_id: u, friend_id, position: i + 1 }))];
+    save(db);
   },
   async listProfileFeeds(userId) {
     return pageData(load()).feeds.filter((f) => f.user_id === userId);
