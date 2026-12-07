@@ -11,6 +11,7 @@ import type { Tier } from "../models";
 import { checkScenePrompt, SCENE_MAX } from "../prompt";
 import type { Character } from "../data";
 import { studioHref, useGenerations } from "./hooks";
+import { MockTag } from "./MockTag";
 import { Shots } from "./Shots";
 
 /**
@@ -48,7 +49,10 @@ export function RunPrompt({ characters, initialPrompt, libraryPromptId }: { char
 
   return (
     <div className="mx-auto w-full max-w-[720px]">
-      <h1 className="text-[26px] leading-tight">Run it with your character</h1>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <h1 className="text-[26px] leading-tight">Run it with your character</h1>
+        <MockTag />
+      </div>
       <p className="mt-1 text-[13.5px] text-ink-2">Same prompt, your character&apos;s face and look. Edit the scene if you like.</p>
 
       <div className="panel mt-5 p-4 sm:p-5">

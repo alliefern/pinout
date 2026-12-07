@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --import ./test/register.mjs --test 'test/*.test.mjs'",
-    "test:db": "bash supabase/tests/run.sh"
+    "test:db": "bash supabase/tests/run.sh",
+    "test:e2e": "node e2e/studio-mock.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

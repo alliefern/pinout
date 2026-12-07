@@ -79,5 +79,5 @@ Works on Kit's free plan. Bots that fill the hidden honeypot field get a fake su
 | Billing (Stripe, off and Test Mode by default) | `src/lib/billing/`, `src/app/api/billing/`, migration `0015_billing.sql`, `docs/billing-test-mode.md` |
 | Character Builder (studio) | `src/apps/characters/`, `src/app/api/apps/characters/`, migrations `0016`–`0018`, storage bucket `studio` |
 | AI providers (mock, fal, Gemini) and `AI_MODE` | `src/lib/ai/providers/`, model choices in `src/apps/characters/models.ts` |
-| Tests | `npm test` (no network), `npm run test:db` (throwaway local Postgres) |
+| Tests | `npm test` (no network), `npm run test:db` (throwaway local Postgres), `npm run test:e2e` (the studio in a browser, mock AI). How to run them, staging, and the go-live order: `docs/staging.md` |
 | Schema | `supabase/migrations/0001_pinout_init.sql` |

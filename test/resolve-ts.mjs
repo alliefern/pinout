@@ -6,6 +6,8 @@ const SRC = path.resolve(fileURLToPath(new URL("../src/", import.meta.url)));
 const file = (p) => existsSync(p) && statSync(p).isFile();
 
 export async function resolve(spec, ctx, next) {
+  // server-only throws outside React's server build; in tests it guards nothing, so stub it
+  if (spec === "server-only") return { url: "data:text/javascript,", shortCircuit: true };
   let base = null;
   if (spec.startsWith("@/")) base = path.join(SRC, spec.slice(2));
   else if ((spec.startsWith("./") || spec.startsWith("../")) && ctx.parentURL?.startsWith("file:") && !path.extname(spec)) {
