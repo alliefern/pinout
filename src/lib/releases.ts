@@ -15,6 +15,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-07-friend-space",
+    date: "2026-12-07",
+    title: "Thanks for the add",
+    notes: [
+      "Profiles got the full MySpace treatment: your photo and details on the left, your latest post, About box, friends, stats and build log on the right, each in its own box tinted with your accent color.",
+      "Top Friends: pick up to 8 people for your Friend Space and drag them into order. Settings → Page. Choose wisely; we all remember who was #1.",
+      "Follow and copy your profile link straight from the Contacting box on anyone's page.",
+    ],
+    data: "One new thing we keep: the people you pick as Top Friends, which are public on your profile. Who you follow is still private and isn't shown anywhere. Remove a Top Friend and they're gone from your page; delete your account and you're removed from everyone's Top Friends.",
+  },
+  {
     id: "2026-12-07-profile-glowup",
     date: "2026-12-07",
     title: "Your profile, but make it yours",

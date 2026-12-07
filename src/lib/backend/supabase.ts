@@ -193,6 +193,22 @@ export const supabaseBackend: Backend = {
     const a = await moderatedUpload(await normalizeBackground(file, 1400), "page");
     return a.url;
   },
+  async listTopFriends(userId) {
+    const sb = getSupabase();
+    const { data } = await sb.from("profile_top_friends").select("friend_id").eq("user_id", userId).order("position");
+    const ids = ((data as { friend_id: string }[]) ?? []).map((r) => r.friend_id);
+    if (!ids.length) return [];
+    const { data: people } = await sb.from("profiles").select("*").in("id", ids);
+    const byId = new Map(((people as Profile[]) ?? []).map((p) => [p.id, p]));
+    // banned or handle-less accounts quietly drop out of the grid
+    return ids.flatMap((id) => {
+      const p = byId.get(id);
+      return p && p.handle && !p.banned_at ? [p] : [];
+    });
+  },
+  async setTopFriends(ids) {
+    must(await getSupabase().rpc("set_top_friends", { p_ids: ids.slice(0, 8) }));
+  },
   async listProfileLinks(userId) {
     const { data } = await getSupabase().from("profile_links").select("*").eq("user_id", userId).order("position").order("created_at");
     return (data as ProfileLink[]) ?? [];

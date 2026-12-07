@@ -102,6 +102,10 @@ export interface Backend {
   clearProfileFeed(kind: FeedKind): Promise<void>;
   /** visitors ask for a re-read; only stale entries are fetched again */
   refreshProfileFeeds(userId: string): Promise<ProfileFeed[]>;
+  /** the up-to-8 people someone picked to show on their profile, in their order */
+  listTopFriends(userId: string): Promise<Profile[]>;
+  /** replace your top friends with these ids, in this order (max 8) */
+  setTopFriends(ids: string[]): Promise<void>;
 
   // rooms + messages
   listRooms(): Promise<Room[]>;

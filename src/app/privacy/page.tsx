@@ -20,8 +20,9 @@ export default function Privacy() {
           <li>From Google or GitHub when you sign in: your email address, name and profile picture. We use the email to identify your account. It never shows up on the board.</li>
           <li>What you give us: your public name, country, status, avatar, stack tags, social links and daily note.</li>
           <li>
-            Your profile page, if you fill it in: your About box, your link rows and their pictures, and the YouTube channel or blog you
-            feature. All of it is public on your profile, because that&apos;s the point. Your cursor choice is saved with your account so
+            Your profile page, if you fill it in: your About box, your link rows and their pictures, the YouTube channel or blog you
+            feature, and the up-to-8 Top Friends you pick. Who you follow stays private; only the people you pick as Top Friends show
+            on your profile, and you can remove them anytime. If someone deletes their account, they drop off everyone&apos;s Top Friends. All of it is public on your profile, because that&apos;s the point. Your cursor choice is saved with your account so
             it follows you between devices. Only you see it. One gap we haven&apos;t closed yet: when you replace a link picture or take a
             picture out of your About box, the old copy stays in our storage until your account is deleted, same as old avatars.
           </li>
