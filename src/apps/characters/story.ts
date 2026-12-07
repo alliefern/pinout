@@ -7,6 +7,7 @@
 import type { StructuredRequest } from "@/lib/ai/providers/types";
 import { PinoutError } from "@/lib/errors";
 import { cleanText } from "./dna";
+import { POSE_RULES } from "./poses";
 import { checkScenePrompt, SCENE_MAX } from "./prompt";
 import { mockStoryReply } from "./storyMock";
 
@@ -35,7 +36,7 @@ export const STORY_SCHEMA = {
             type: "array",
             minItems: 3,
             maxItems: 4,
-            items: { type: "string", description: "A ready-to-shoot photo prompt for this exact scene: setting, action, framing, light. One sentence." },
+            items: { type: "string", description: "A ready-to-shoot photo prompt for this exact scene: setting, a specific unusual pose, a camera angle that isn't head-on, light. One sentence." },
           },
         },
         required: ["title", "beat", "wardrobe", "prompts"],
@@ -95,7 +96,8 @@ export function storySystemPrompt(maxNodes: number) {
 Rules:
 - The character is an adult. Never include children or teenagers in any scene.
 - Nothing sexual, revealing, violent or hateful. Keep every scene something you'd happily post in a public art channel.
-- Photo prompts describe the setting, action, framing and light. Don't describe the character's face or body; the studio adds that.
+- Photo prompts describe the setting, the pose, the camera angle and the light. Don't describe the character's face or body; the studio adds that.
+${POSE_RULES}
 - Plain, specific, everyday language. No hype words.
 
 If there's a <brief>, follow it: match the vibe and setting, cover the time span, give every must-have moment its own milestone, leave out anything under "Keep out", and use the number of milestones it asks for (within ${MIN_NODES} to ${maxNodes}).

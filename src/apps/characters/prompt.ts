@@ -8,6 +8,7 @@
  */
 import { ruleCheck } from "@/lib/promptLibrary";
 import { cleanText, describeDna, type Dna } from "./dna";
+import { POSE_DIRECTION } from "./poses";
 
 export const SCENE_MAX = 600;
 
@@ -45,6 +46,8 @@ export type ImagePromptInput = {
   wardrobe?: string | null;
   /** how many locked reference photos travel with the request */
   refCount: number;
+  /** the reference portrait: straight-on on purpose, so no pose direction */
+  portrait?: boolean;
 };
 
 /** The full prompt sent to the image model. Server only in practice. */
@@ -64,8 +67,15 @@ export function buildImagePrompt(input: ImagePromptInput): string {
     `Scene: ${cleanText(input.scene).slice(0, SCENE_MAX)}`,
   ];
   if (input.wardrobe) parts.push(`Wardrobe: ${cleanText(input.wardrobe).slice(0, 200)}`);
-  if (input.refCount > 0)
-    parts.push(`Keep ${name}'s face, skin and hair exactly as in the ${input.refCount === 1 ? "reference photo" : `${input.refCount} reference photos`}.`);
+  if (!input.portrait) parts.push(POSE_DIRECTION);
+  if (input.refCount > 0) {
+    const refs = input.refCount === 1 ? "reference photo" : `${input.refCount} reference photos`;
+    parts.push(
+      input.portrait
+        ? `Keep ${name}'s face, skin and hair exactly as in the ${refs}.`
+        : `Keep ${name}'s face, skin, hair and build exactly as in the ${refs}. Use them for likeness only: don't copy their pose, framing, outfit or background.`,
+    );
+  }
   parts.push("Shot on a real camera, natural light, true-to-life skin texture. Adult subject, fully clothed. No text, logos or watermarks.");
   return parts.join("\n");
 }

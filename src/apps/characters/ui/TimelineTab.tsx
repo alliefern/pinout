@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui";
 import { useWallet } from "@/components/wallet/WalletProvider";
 import { toPinoutError } from "@/lib/errors";
 import { charactersApp } from "../manifest";
+import { POSES } from "../poses";
 import { checkScenePrompt } from "../prompt";
 import { BRIEF_MAX, MIN_NODES, PITCH_MAX, SPANS, VIBES, briefProblem, cleanBrief, emptyBrief, type StoryBrief } from "../story";
 import { studio, type Character, type Generation, type Pin, type Timeline } from "../data";
@@ -153,9 +154,9 @@ function AddMilestone({ character, timelineId, onDone }: { character: Character;
   const [prompts, setPrompts] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const template = (t: string) => [
-    `${character.name} during ${t || "this moment"}, candid full-body shot, natural light`,
-    `Close-up of ${character.name} during ${t || "this moment"}, expressive face, shallow depth of field`,
-    `Wide shot of ${character.name} in the middle of ${t || "this moment"}, the setting in view, cinematic`,
+    `${character.name} during ${t || "this moment"}, ${POSES[1]}, natural light`,
+    `${character.name} during ${t || "this moment"}, ${POSES[2]}, shallow depth of field`,
+    `${character.name} in the middle of ${t || "this moment"}, ${POSES[6]}, the setting in view`,
   ];
   const touched = prompts.length > 0;
   const shown = touched ? prompts : template(title.trim());
