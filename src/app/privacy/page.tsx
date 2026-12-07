@@ -49,12 +49,27 @@ export default function Privacy() {
       </section>
 
       <section>
+        <h2>Credits and payments</h2>
+        <p>
+          If you use the mini apps, we keep your credit balance and a history of every credit in and out: what it was for, which app,
+          and when. You can see all of it on your wallet page. If you buy a plan or a top-up, Stripe takes the payment on its own
+          page. We never see your card. We keep the Stripe customer and subscription IDs, your plan and whether it&apos;s paid up, so we
+          know what you&apos;re entitled to.
+        </p>
+        <p>
+          Deleting your account deletes your wallet, credit history and those billing records here. Stripe keeps its own record of
+          past payments, because tax law says someone has to.
+        </p>
+      </section>
+
+      <section>
         <h2>Who else touches your data</h2>
         <ul>
           <li>Supabase hosts the database, file storage and sign-in.</li>
           <li>Vercel hosts the website.</li>
           <li>Google and GitHub handle sign-in.</li>
           <li>Our moderation provider scans uploaded images.</li>
+          <li>Stripe takes payments, only if you buy something.</li>
         </ul>
       </section>
 

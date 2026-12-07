@@ -15,6 +15,8 @@ import { SoundToggle, ThemeToggle } from "../HeaderToggles";
 import { CloseIcon, GearIcon, LogoutIcon, MenuIcon } from "../Icons";
 import { Avatar } from "../ui";
 import { lazyFor } from "../apps/lazy";
+import { WalletChip } from "../wallet/WalletChip";
+import { WalletProvider } from "../wallet/WalletProvider";
 import { BottomBar, Rail } from "./Rail";
 import { InShellContext, ShellContext, toolFor, type ShellCtx } from "./ShellContext";
 
@@ -111,6 +113,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <ShellContext.Provider value={ctx}>
       <InShellContext.Provider value={chrome}>
+        <MaybeWallet userId={me?.id ?? null}>
         {blocker}
         <div
           className={chrome ? `app-shell flex h-dvh flex-col ${chatAccent ? "has-chat-accent" : ""}` : undefined}
@@ -134,7 +137,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </button>
               )}
               <button type="button" onClick={onLogoClick} aria-label="Gone Shipping" className="select-none">
-                <GoneShippingLogo variant="navbar" size={26} />
+                {/* the full wordmark doesn't fit next to the header's buttons on narrow phones */}
+                <GoneShippingLogo variant="navbar" size={26} className="max-[399px]:hidden" />
+                <GoneShippingLogo variant="favicon" size={30} className="min-[400px]:hidden" />
               </button>
               {backend.mode === "demo" && (
                 <span
@@ -145,9 +150,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   DEMO
                 </span>
               )}
-              <div className="ml-auto flex items-center gap-1.5">
+              <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
+                <WalletChip active={tool === "wallet"} />
                 <SoundToggle />
-                <span className="mx-1">
+                <span className="sm:mx-1">
                   <ThemeToggle />
                 </span>
                 <span ref={setHeaderEnd} className="contents" />
@@ -228,7 +234,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             </>
           )}
         </div>
+        </MaybeWallet>
       </InShellContext.Provider>
     </ShellContext.Provider>
   );
+}
+
+/** The wallet only exists for signed-in people; signed-out visitors (the public prompt library) skip it. */
+function MaybeWallet({ userId, children }: { userId: string | null; children: ReactNode }) {
+  return userId ? <WalletProvider userId={userId}>{children}</WalletProvider> : <>{children}</>;
 }

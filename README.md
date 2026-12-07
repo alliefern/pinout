@@ -75,4 +75,7 @@ Works on Kit's free plan. Bots that fill the hidden honeypot field get a fake su
 | Backend interface | `src/lib/backend/` (Supabase and demo implementations) |
 | Signed-in shell (header, Switchboard rail, bottom bar) | `src/components/shell/`, mounted by `src/app/(shell)/layout.tsx` |
 | Mini apps: registry, manifests, arcade | `src/apps/`, `src/components/apps/`, how-to in `docs/adding-an-app.md` |
+| Credits wallet (`/wallet`), `withCredits()` | `src/lib/wallet/`, `src/components/wallet/`, migration `0014_wallet.sql` |
+| Billing (Stripe, off and Test Mode by default) | `src/lib/billing/`, `src/app/api/billing/`, migration `0015_billing.sql`, `docs/billing-test-mode.md` |
+| Tests | `npm test` (no network), `npm run test:db` (throwaway local Postgres) |
 | Schema | `supabase/migrations/0001_pinout_init.sql` |

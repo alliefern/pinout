@@ -25,6 +25,14 @@ export type PinoutErrorCode =
   | "stuck_limit"
   | "need_helper"
   | "already_solved"
+  | "insufficient_credits"
+  | "slot_limit"
+  | "too_many_jobs"
+  | "daily_cap"
+  | "ai_unavailable"
+  | "generation_failed"
+  | "billing_off"
+  | "bad_amount"
   | "unknown";
 
 export class PinoutError extends Error {
@@ -85,6 +93,22 @@ export function messageFor(code: PinoutErrorCode): string {
       return "Sign in first.";
     case "not_onboarded":
       return "Finish setting up your pin first.";
+    case "insufficient_credits":
+      return "Not enough credits for that one. Top up in your wallet.";
+    case "slot_limit":
+      return "Your plan's character slots are full. Retire one or upgrade.";
+    case "too_many_jobs":
+      return "Already cooking. Let that one finish first.";
+    case "daily_cap":
+      return "That's the daily limit. Fresh batch tomorrow.";
+    case "ai_unavailable":
+      return "The studio's resting. Back tomorrow.";
+    case "generation_failed":
+      return "That one didn't come out. Your credits are back in your wallet.";
+    case "billing_off":
+      return "Plans are coming soon. Nothing to buy yet.";
+    case "bad_amount":
+      return "Whole credits only, up to 10,000 either way.";
     default:
       return "Something shorted out. Try again.";
   }
@@ -111,6 +135,14 @@ const KNOWN: PinoutErrorCode[] = [
   "stuck_limit",
   "need_helper",
   "already_solved",
+  "insufficient_credits",
+  "slot_limit",
+  "too_many_jobs",
+  "daily_cap",
+  "ai_unavailable",
+  "generation_failed",
+  "billing_off",
+  "bad_amount",
 ];
 
 /** Map a raw Supabase/Postgres error into a PinoutError. */

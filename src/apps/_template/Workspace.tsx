@@ -7,6 +7,7 @@ import { ResultCard } from "@/components/apps/ResultCard";
 import { useCurrentApp } from "@/components/apps/AppContext";
 import { appPost } from "@/lib/apps/client";
 import { toPinoutError } from "@/lib/errors";
+import { wallet } from "@/lib/wallet";
 import { useToast } from "@/components/ui";
 
 interface Result {
@@ -26,7 +27,8 @@ export default function HelloWorkspace() {
   const generate = async () => {
     setRunning(true);
     try {
-      const r = await appPost<{ id: string; image: string }>("/api/apps/hello", { name });
+      // wallet.run hands us a fresh idempotency key; the route charges through withCredits()
+      const r = await wallet.run(app.id, "card", (idem) => appPost<{ id: string; image: string }>("/api/apps/hello", { name, idem }));
       setResults((list) => [{ id: r.id, image: r.image, label: name || "Hello" }, ...list]);
     } catch (e) {
       toast(toPinoutError(e).message);

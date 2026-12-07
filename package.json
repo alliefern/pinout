@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test 'test/*.test.mjs'",
+    "test:db": "bash supabase/tests/run.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
@@ -23,7 +25,8 @@
     "next": "15.5.29",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "stripe": "^23.2.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

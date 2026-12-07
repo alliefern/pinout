@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useWallet } from "../wallet/WalletProvider";
 
 /** A row of LEDs that steps along while a job runs. Never a shimmer. */
 export function RunLeds({ label = "Running" }: { label?: string }) {
@@ -27,21 +28,23 @@ export function GenerateButton({
   label = "Generate",
 }: {
   cost: number;
-  /** null/undefined while the wallet hasn't loaded (or doesn't exist yet) */
+  /** defaults to the signed-in wallet; null while it hasn't loaded */
   balance?: number | null;
   running?: boolean;
   disabled?: boolean;
   onClick: () => void;
   label?: string;
 }) {
-  const known = typeof balance === "number";
-  const short = known && balance < cost;
+  const fromWallet = useWallet().balance;
+  const have = balance === undefined ? fromWallet : balance;
+  const known = typeof have === "number";
+  const short = known && have < cost;
   const unit = `credit${cost === 1 ? "" : "s"}`;
   return (
     <span className="flex flex-wrap items-center justify-end gap-3">
       {known && (
         <span className="mono text-[10.5px] text-ink-3">
-          Balance {balance} {`credit${balance === 1 ? "" : "s"}`}
+          Balance {have} {`credit${have === 1 ? "" : "s"}`}
         </span>
       )}
       {short && !running ? (
