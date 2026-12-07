@@ -112,7 +112,7 @@ export async function startGeneration(s: Studio, input: GenerateInput): Promise<
     refUrls = signed.data.map((x) => x.signedUrl).filter(Boolean) as string[];
   }
 
-  const prompt = buildImagePrompt({ name: ch.name, dna: dna.dna, scene, wardrobe, refCount: paths.length });
+  const prompt = buildImagePrompt({ name: ch.name, dna: dna.dna, scene, wardrobe, refCount: paths.length, portrait });
 
   return withCredits({ user: s.user, appId: "characters", action: model.action, idem: input.idem, refType: "character", refId: ch.id }, async (charge) => {
     const { data: row, error: ie } = await s.admin

@@ -1,8 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { defaultDna, describeDna, parseDna, SIGNATURE_MAX } from "../src/apps/characters/dna.ts";
-import { buildImagePrompt, checkScenePrompt } from "../src/apps/characters/prompt.ts";
-import { parseStoryPlan } from "../src/apps/characters/story.ts";
+import { buildImagePrompt, checkScenePrompt, PORTRAIT_SCENE } from "../src/apps/characters/prompt.ts";
+import { pickPose, POSES } from "../src/apps/characters/poses.ts";
+import { mockStoryReply } from "../src/apps/characters/storyMock.ts";
+import { chatSystemPrompt } from "../src/apps/characters/chat.ts";
+import { parseStoryPlan, storySystemPrompt } from "../src/apps/characters/story.ts";
 import { falAppPath, IMAGE_MODELS } from "../src/apps/characters/models.ts";
 import { hash, mockImageProvider, mockImageSvg, mockStructuredProvider } from "../src/lib/ai/providers/mock.ts";
 import { pitchWords } from "../src/apps/characters/storyMock.ts";
@@ -70,6 +73,42 @@ test("the server builds the prompt, with house rules the client can't drop", () 
   assert.match(p, /2 reference photos/);
   assert.match(p, /Adult subject, fully clothed/);
   assert.doesNotMatch(buildImagePrompt({ name: "B", dna: defaultDna(), scene: "x", refCount: 0 }), /reference/);
+});
+
+test("scene shots get the pose direction and use references for likeness only; the portrait stays straight-on", () => {
+  const scene = buildImagePrompt({ name: "Betty", dna: defaultDna(), scene: "At a night market", refCount: 2 });
+  assert.match(scene, /Pose: candid and mid-action/);
+  assert.match(scene, /not walking straight toward the camera/);
+  assert.match(scene, /likeness only: don't copy their pose/);
+  const portrait = buildImagePrompt({ name: "Betty", dna: defaultDna(), scene: PORTRAIT_SCENE, refCount: 2, portrait: true });
+  assert.doesNotMatch(portrait, /Pose:/);
+  assert.doesNotMatch(portrait, /likeness only/);
+  assert.match(portrait, /2 reference photos/);
+});
+
+// the stock poses we never hand out ourselves
+const STOCK = /\b(facing the camera|toward(s)? the camera|at the camera|into the (lens|camera)|arms (relaxed )?at (the|their) sides|hands on hips|posing for)\b/i;
+
+test("every canned prompt and pose passes the rules and avoids stock poses", () => {
+  for (const pose of POSES) {
+    assert.equal(checkScenePrompt(pose), null, pose);
+    assert.doesNotMatch(pose, STOCK, pose);
+  }
+  assert.equal(new Set(POSES).size, POSES.length);
+  const plan = mockStoryReply({ name: "Betty", pitch: "Starting university for strings performance", maxNodes: 24 });
+  for (const n of plan.nodes) for (const p of n.prompts) {
+    assert.equal(checkScenePrompt(p), null, p);
+    assert.doesNotMatch(p, STOCK, p);
+  }
+  assert.equal(pickPose(3), POSES[3]);
+  assert.equal(pickPose(-3), POSES[3]);
+  assert.equal(pickPose(POSES.length + 1), POSES[1]);
+});
+
+test("the prompt writers are told the pose rules", () => {
+  assert.match(storySystemPrompt(8), /specific, unusual pose/);
+  assert.match(storySystemPrompt(8), /walking straight toward the camera/);
+  assert.match(chatSystemPrompt("Betty"), /specific, unusual pose/);
 });
 
 test("story plans validate, truncate to the cap, and fail closed", () => {

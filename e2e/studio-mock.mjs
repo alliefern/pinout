@@ -99,7 +99,7 @@ try {
     await page.goto(BASE + "/apps/characters");
     await page.getByRole("heading", { name: "No app on that pin." }).waitFor();
     await page.goto(BASE + "/apps");
-    await page.locator("main").waitFor();
+    await page.getByRole("main").waitFor(); // the hidden chat keeps its own <main> mounted
     await settle();
     assert.equal(await page.getByText("Character Builder").count(), 0, "not in the arcade");
     // (the wallet chip would hide too in production; on a dev server the template app costs credits, so it shows)

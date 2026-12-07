@@ -165,7 +165,7 @@ export function ChatTab({ character }: { character: Character }) {
               void send();
             }
           }}
-          placeholder={`${character.name} at a night market, neon signs, eating dumplings, film camera vibe`}
+          placeholder={`${character.name} perched on a stool at a night market, slurping noodles, shot through the steam, neon light`}
           aria-label="Message the prompt helper"
         />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">

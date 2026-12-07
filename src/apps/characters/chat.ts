@@ -6,6 +6,7 @@
 import type { StructuredRequest } from "@/lib/ai/providers/types";
 import { PinoutError } from "@/lib/errors";
 import { cleanText } from "./dna";
+import { pickPose, POSE_RULES } from "./poses";
 import { checkScenePrompt, SCENE_MAX } from "./prompt";
 
 export const CHAT_MESSAGE_MAX = 600;
@@ -56,7 +57,8 @@ export function chatSystemPrompt(name: string) {
 Rules:
 - The character is an adult. Never include children or teenagers in any scene.
 - Nothing sexual, revealing, violent or hateful. Keep every scene something you'd happily post in a public art channel. If they ask for something like that, say so plainly and offer a version that fits, with no prompts if nothing fits.
-- Prompts describe the setting, action, outfit, framing, camera and light in plain, specific words. Don't describe the character's face or body; the studio adds that from the character's DNA.
+- Prompts describe the setting, pose, outfit, camera angle and light in plain, specific words. Don't describe the character's face or body; the studio adds that from the character's DNA.
+${POSE_RULES}
 - Each prompt stands alone, under 600 characters. Start each with "${name}".
 - If they're still vague, write your best guess and ask one short question in the reply.
 
@@ -79,7 +81,7 @@ export function chatRequest({ name, messages }: { name: string; messages: ChatMe
       const idea = strip(last).replace(/[.!?]+$/, "").slice(0, 300);
       return {
         reply: "Mock helper here (no AI is switched on). Here's a first pass built from what you said.",
-        prompts: [`${n}, ${idea}, candid full-body shot, soft natural light`, `${n}, ${idea}, close-up portrait, shallow depth of field, golden hour`],
+        prompts: [`${n}, ${idea}, ${pickPose(idea.length)}, soft natural light`, `${n}, ${idea}, ${pickPose(idea.length + 5)}, golden hour`],
       };
     },
   };
