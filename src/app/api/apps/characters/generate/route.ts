@@ -7,7 +7,7 @@ import { startGeneration } from "@/apps/characters/server/generate";
 
 export const runtime = "nodejs";
 
-const SOURCES = new Set(["node", "library", "custom", "chat"]);
+const SOURCES = new Set(["node", "library", "custom", "chat", "portrait"]);
 
 /**
  * Queue one image. The client sends ids, the scene text and a tier; the server
@@ -22,12 +22,13 @@ export async function POST(req: NextRequest) {
     const b = await readJson(req);
     const source = String(b.source ?? "custom");
     if (!SOURCES.has(source)) throw new PinoutError("bad_type");
-    if (!isTier(b.tier)) throw new PinoutError("bad_type");
+    // the portrait is always the standard tier; its scene is fixed on the server
+    if (source !== "portrait" && !isTier(b.tier)) throw new PinoutError("bad_type");
     const generation = await startGeneration(s, {
       characterId: uuid(b.characterId),
       scene: String(b.scene ?? ""),
-      tier: b.tier,
-      source: source as "node" | "library" | "custom" | "chat",
+      tier: isTier(b.tier) ? b.tier : "standard",
+      source: source as "node" | "library" | "custom" | "chat" | "portrait",
       nodeId: b.nodeId ? uuid(b.nodeId) : null,
       libraryPromptId: source === "library" && b.libraryPromptId ? uuid(b.libraryPromptId) : null,
       idem: b.idem,

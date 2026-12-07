@@ -1,41 +1,46 @@
 import "server-only";
 /**
  * Which provider the studio uses for a request. Mock unless aiMode() is live
- * (see src/lib/ai/providers/index.ts). In live mode it also needs the provider
- * key and, for images, a verified endpoint for the tier (models.ts or its env
- * override). Anything missing is a refusal with ai_unavailable, never a guess.
+ * (see src/lib/ai/providers/index.ts). Live images need FAL_KEY; live stories
+ * need ANTHROPIC_API_KEY. Anything missing is a refusal with ai_unavailable,
+ * never a quiet fallback to mock (members would pay for placeholder pictures).
  */
 import { PinoutError } from "@/lib/errors";
 import { aiMode, mockImageOptions } from "@/lib/ai/providers";
+import { anthropicStructuredProvider } from "@/lib/ai/providers/anthropic";
 import { falImageProvider } from "@/lib/ai/providers/fal";
-import { geminiStructuredProvider } from "@/lib/ai/providers/gemini";
 import { mockImageProvider, mockStructuredProvider } from "@/lib/ai/providers/mock";
 import type { ImageProvider, StructuredProvider } from "@/lib/ai/providers/types";
-import { endpointFor, type Tier } from "../models";
+import { IMAGE_MODELS, type Tier } from "../models";
 
 type Env = Record<string, string | undefined>;
 
 export function imageProviderFor(tier: Tier, env: Env = process.env): ImageProvider {
   if (aiMode(env) === "mock") return mockImageProvider(mockImageOptions(env));
-  const endpoint = endpointFor(tier, env);
-  if (!env.FAL_KEY || !endpoint) {
-    console.error(`[studio] AI_MODE=live but the ${tier} tier has no key or verified endpoint; refusing`);
+  if (!env.FAL_KEY?.trim()) {
+    console.error(`[studio] AI_MODE=live but FAL_KEY is missing; refusing the ${tier} tier`);
     throw new PinoutError("ai_unavailable");
   }
-  return falImageProvider({ key: env.FAL_KEY, endpoint });
+  const m = IMAGE_MODELS[tier];
+  return falImageProvider({ key: env.FAL_KEY.trim(), modelKey: m.key, editEndpoint: m.editEndpoint, textEndpoint: m.textEndpoint, maxRefs: m.maxRefs, input: m.input });
 }
 
 /** The provider a finalize call should poll: whichever the job was submitted with. */
 export function imageProviderByName(provider: string, tier: Tier, env: Env = process.env): ImageProvider {
   if (provider === "mock") return mockImageProvider(mockImageOptions(env));
+  // a fal job keeps being polled by fal even if AI_MODE flips to mock: it was paid for
+  if (provider === "fal" && env.FAL_KEY?.trim()) {
+    const m = IMAGE_MODELS[tier];
+    return falImageProvider({ key: env.FAL_KEY.trim(), modelKey: m.key, editEndpoint: m.editEndpoint, textEndpoint: m.textEndpoint, maxRefs: m.maxRefs, input: m.input });
+  }
   return imageProviderFor(tier, env);
 }
 
 export function storyProvider(env: Env = process.env): StructuredProvider {
   if (aiMode(env) === "mock") return mockStructuredProvider();
-  if (!env.GEMINI_API_KEY || !env.GEMINI_STORY_MODEL) {
-    console.error("[studio] AI_MODE=live but GEMINI_API_KEY or GEMINI_STORY_MODEL is missing; refusing");
+  if (!env.ANTHROPIC_API_KEY?.trim()) {
+    console.error("[studio] AI_MODE=live but ANTHROPIC_API_KEY is missing; refusing");
     throw new PinoutError("ai_unavailable");
   }
-  return geminiStructuredProvider({ key: env.GEMINI_API_KEY, model: env.GEMINI_STORY_MODEL });
+  return anthropicStructuredProvider();
 }

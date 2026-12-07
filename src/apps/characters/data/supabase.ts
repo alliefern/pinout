@@ -5,6 +5,7 @@ import { PinoutError, toPinoutError } from "@/lib/errors";
 import { wallet } from "@/lib/wallet";
 import { parseDna, defaultDna } from "../dna";
 import { IMAGE_MODELS } from "../models";
+import type { ChatReply } from "../chat";
 import { announceStudio, withAccess, type Character, type Generation, type StudioClient, type StudioEntitlements, type Timeline, type TimelineNode } from "./types";
 
 const SIGNED_SECONDS = 600;
@@ -104,11 +105,11 @@ export const supabaseStudio: StudioClient = {
     await api("POST", "/api/apps/characters/consent");
   },
   async listRefs(characterId) {
-    const rows = check(await sb().from("character_refs").select("id, character_id, locked, position, assets(storage_path)").eq("character_id", characterId).order("position")) as unknown as {
-      id: string; character_id: string; locked: boolean; position: number; assets: { storage_path: string } | null;
+    const rows = check(await sb().from("character_refs").select("id, character_id, locked, position, portrait, assets(storage_path)").eq("character_id", characterId).order("position")) as unknown as {
+      id: string; character_id: string; locked: boolean; position: number; portrait: boolean; assets: { storage_path: string } | null;
     }[];
     const urls = await sign(rows.map((r) => r.assets?.storage_path ?? ""));
-    return rows.map((r) => ({ id: r.id, character_id: r.character_id, locked: r.locked, position: r.position, name: `Reference ${r.position + 1}`, url: urls.get(r.assets?.storage_path ?? "") ?? "" }));
+    return rows.map((r, i) => ({ id: r.id, character_id: r.character_id, locked: r.locked, position: r.position, portrait: r.portrait, name: r.portrait ? "Reference portrait" : `Reference ${i + 1}`, url: urls.get(r.assets?.storage_path ?? "") ?? "" }));
   },
   async addRef(characterId, file) {
     const { data: auth } = await sb().auth.getSession();
@@ -136,9 +137,16 @@ export const supabaseStudio: StudioClient = {
     ) as unknown as (Omit<Timeline, "nodes"> & { timeline_nodes: TimelineNode[] })[];
     return rows.map(({ timeline_nodes, ...t }) => ({ ...t, nodes: [...timeline_nodes].sort((a, b) => a.position - b.position) }));
   },
-  async createTimeline(characterId, pitch) {
-    await wallet.run("characters", "timeline", (idem) => api("POST", "/api/apps/characters/timelines", { characterId, pitch, idem }));
+  async createTimeline(characterId, pitch, brief) {
+    await wallet.run("characters", "timeline", (idem) => api("POST", "/api/apps/characters/timelines", { characterId, pitch, brief, idem }));
     announceStudio();
+  },
+  async addNode(timelineId, node) {
+    check(await sb().rpc("add_node", { p_timeline: timelineId, p_title: node.title, p_beat: node.beat, p_prompts: node.prompts }));
+    announceStudio();
+  },
+  async chat(characterId, messages) {
+    return api<ChatReply & { left: number | null }>("POST", "/api/apps/characters/chat", { characterId, messages });
   },
   async editNode(nodeId, patch) {
     check(await sb().rpc("edit_node", { p_node: nodeId, p_title: patch.title ?? null, p_prompt_id: patch.promptId ?? null, p_prompt_text: patch.promptText ?? null }));

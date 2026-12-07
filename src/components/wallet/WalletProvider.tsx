@@ -8,7 +8,7 @@ type WalletCtx = {
   /** null until the first read finishes (or if it failed) */
   wallet: Wallet | null;
   balance: number | null;
-  /** the database doesn't have the wallet yet (migration not run): hide it */
+  /** hide it: the database doesn't have the wallet yet, or there's nothing this person could spend credits on */
   off: boolean;
   refresh: () => Promise<void>;
 };
@@ -19,13 +19,15 @@ export const useWallet = () => useContext(Ctx);
 /**
  * Loads the signed-in user's wallet once (creating it, and the starter credits,
  * on first visit) and re-reads it whenever a paid call finishes, another tab
- * spends, or the tab comes back into focus.
+ * spends, or the tab comes back into focus. When `enabled` is false (no app this
+ * person can open costs credits) it reads nothing, creates nothing and stays off.
  */
-export function WalletProvider({ userId, children }: { userId: string; children: ReactNode }) {
+export function WalletProvider({ userId, enabled = true, children }: { userId: string; enabled?: boolean; children: ReactNode }) {
   const [w, setW] = useState<Wallet | null>(null);
   const [off, setOff] = useState(false);
 
   const refresh = useCallback(async () => {
+    if (!enabled) return;
     try {
       setW(await wallet.ensure());
       setOff(false);
@@ -33,10 +35,11 @@ export function WalletProvider({ userId, children }: { userId: string; children:
       if (toPinoutError(e).code === "wallet_off") setOff(true);
       // otherwise keep the last good read; the chip just shows a dash before the first one
     }
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
     setW(null);
+    if (!enabled) return;
     void refresh();
     const onStorage = (e: StorageEvent) => {
       if (e.key?.startsWith("goneshipping-demo-wallet")) void refresh();
@@ -50,8 +53,9 @@ export function WalletProvider({ userId, children }: { userId: string; children:
       window.removeEventListener("storage", onStorage);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [userId, refresh]);
+  }, [userId, enabled, refresh]);
 
-  const value = useMemo(() => ({ wallet: w, balance: w ? balanceOf(w) : null, off, refresh }), [w, off, refresh]);
+  const hidden = off || !enabled;
+  const value = useMemo(() => ({ wallet: hidden ? null : w, balance: !hidden && w ? balanceOf(w) : null, off: hidden, refresh }), [w, hidden, refresh]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

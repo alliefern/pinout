@@ -8,24 +8,57 @@ import { useWallet } from "@/components/wallet/WalletProvider";
 import { toPinoutError } from "@/lib/errors";
 import { charactersApp } from "../manifest";
 import { checkScenePrompt } from "../prompt";
-import { PITCH_MAX } from "../story";
+import { BRIEF_MAX, MIN_NODES, PITCH_MAX, SPANS, VIBES, briefProblem, cleanBrief, emptyBrief, type StoryBrief } from "../story";
 import { studio, type Character, type Generation, type Pin, type Timeline } from "../data";
 import { useEntitlements, useGenerations, useStudioData } from "./hooks";
 import { NodeDrawer } from "./NodeDrawer";
 
-function PitchForm({ character, onDone, existing }: { character: Character; onDone: () => void; existing: number }) {
+const PROMPT_MAX = 600;
+
+/** Chips with an "other" escape hatch: pick one of the presets or type your own. */
+function Chips({ label, options, value, max, onChange }: { label: string; options: readonly string[]; value: string; max: number; onChange: (v: string) => void }) {
+  const custom = value !== "" && !options.includes(value);
+  return (
+    <div>
+      <span className="micro mb-1.5 block">{label}</span>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((o) => (
+          <button key={o} type="button" className="chip" aria-pressed={value === o} data-on={value === o || undefined} onClick={() => onChange(value === o ? "" : o)}>
+            {o}
+          </button>
+        ))}
+        <input
+          className="field w-[150px] text-[16px] sm:text-[12.5px]"
+          maxLength={max}
+          value={custom ? value : ""}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="Or your own"
+          aria-label={`${label}, in your own words`}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** The questions before "Generate storyline & prompts". Only the pitch is required. */
+function StoryForm({ character, onDone, existing }: { character: Character; onDone: () => void; existing: number }) {
   const toast = useToast();
   const { refresh } = useWallet();
   const ent = useEntitlements().data;
+  const maxNodes = ent?.max_nodes ?? 6;
   const [pitch, setPitch] = useState("");
+  const [brief, setBrief] = useState<StoryBrief>(emptyBrief);
   const [running, setRunning] = useState(false);
-  const problem = pitch.trim() ? checkScenePrompt(pitch, PITCH_MAX) : null;
+  const set = <K extends keyof StoryBrief>(k: K, v: StoryBrief[K]) => setBrief((b) => ({ ...b, [k]: v }));
+  const problem = (pitch.trim() ? checkScenePrompt(pitch, PITCH_MAX) : null) ?? briefProblem(cleanBrief(brief));
   const capped = ent?.max_timelines_per_character != null && existing >= ent.max_timelines_per_character;
+  const counts = Array.from({ length: Math.max(0, maxNodes - MIN_NODES + 1) }, (_, i) => MIN_NODES + i);
   const go = async () => {
     setRunning(true);
     try {
-      await studio.createTimeline(character.id, pitch);
+      await studio.createTimeline(character.id, pitch, cleanBrief(brief));
       setPitch("");
+      setBrief(emptyBrief());
       onDone();
     } catch (e) {
       toast(toPinoutError(e).message);
@@ -36,9 +69,9 @@ function PitchForm({ character, onDone, existing }: { character: Character; onDo
   };
   if (capped) return <p className="text-[12.5px] text-ink-3">Your plan gets one timeline per character. Studio Pass unlocks more.</p>;
   return (
-    <div className="panel p-4 sm:p-5">
+    <div className="panel space-y-4 p-4 sm:p-5">
       <label className="block">
-        <span className="micro mb-1.5 block">The story, roughly</span>
+        <span className="micro mb-1.5 block">What&apos;s the story? (the only must)</span>
         <textarea
           className="field w-full text-[16px] sm:text-[14px]"
           rows={3}
@@ -46,14 +79,153 @@ function PitchForm({ character, onDone, existing }: { character: Character; onDo
           value={pitch}
           onChange={(e) => setPitch(e.target.value)}
           placeholder={`${character.name} is starting university for strings performance. Map out the first semester.`}
-          aria-invalid={Boolean(problem) || undefined}
         />
       </label>
-      <p className="mt-1 text-[11.5px] text-ink-3">
-        {problem ?? `One line is plenty. You'll get ${ent?.max_nodes ?? 6} or fewer milestones, each with shots ready to take.`}
+      <Chips label="The vibe" options={VIBES} value={brief.vibe} max={BRIEF_MAX.vibe} onChange={(v) => set("vibe", v)} />
+      <label className="block">
+        <span className="micro mb-1.5 block">Where does it happen?</span>
+        <input
+          className="field w-full text-[16px] sm:text-[13.5px]"
+          maxLength={BRIEF_MAX.setting}
+          value={brief.setting}
+          onChange={(e) => set("setting", e.target.value)}
+          placeholder="A rainy college town, her tiny dorm, the practice rooms"
+        />
+      </label>
+      <Chips label="How much time does it cover?" options={SPANS} value={brief.span} max={BRIEF_MAX.span} onChange={(v) => set("span", v)} />
+      <label className="block">
+        <span className="micro mb-1.5 block">Moments you definitely want</span>
+        <textarea
+          className="field w-full text-[16px] sm:text-[13.5px]"
+          rows={2}
+          maxLength={BRIEF_MAX.moments}
+          value={brief.moments}
+          onChange={(e) => set("moments", e.target.value)}
+          placeholder="Move-in day, first recital, a late-night diner run with her roommate"
+        />
+        <span className="mt-1 block text-[11.5px] text-ink-3">Separate them with commas. Each one becomes a milestone.</span>
+      </label>
+      <label className="block">
+        <span className="micro mb-1.5 block">Anything to keep out?</span>
+        <input
+          className="field w-full text-[16px] sm:text-[13.5px]"
+          maxLength={BRIEF_MAX.avoid}
+          value={brief.avoid}
+          onChange={(e) => set("avoid", e.target.value)}
+          placeholder="No boyfriend plotline, no beach shots"
+        />
+      </label>
+      <div>
+        <span className="micro mb-1.5 block">How many milestones?</span>
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" className="chip" aria-pressed={brief.milestones === null} data-on={brief.milestones === null || undefined} onClick={() => set("milestones", null)}>
+            You pick
+          </button>
+          {counts.map((n) => (
+            <button key={n} type="button" className="chip" aria-pressed={brief.milestones === n} data-on={brief.milestones === n || undefined} onClick={() => set("milestones", n)}>
+              {n}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="text-[11.5px] text-ink-3" role={problem ? "alert" : undefined}>
+        {problem ?? `Skip any question you like. You can edit every milestone and prompt afterward, or add your own.`}
       </p>
-      <div className="mt-3 flex justify-end">
-        <GenerateButton label="Map the story" cost={charactersApp.costs.timeline} running={running} disabled={!pitch.trim() || Boolean(problem)} onClick={go} />
+      <div className="flex justify-end">
+        <GenerateButton
+          label="Generate storyline & prompts"
+          cost={charactersApp.costs.timeline}
+          running={running}
+          disabled={!pitch.trim() || Boolean(problem)}
+          onClick={go}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** Add your own milestone at the end of the timeline. Free: nothing is generated until a shot is taken. */
+function AddMilestone({ character, timelineId, onDone }: { character: Character; timelineId: string; onDone: () => void }) {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [beat, setBeat] = useState("");
+  const [prompts, setPrompts] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const template = (t: string) => [
+    `${character.name} during ${t || "this moment"}, candid full-body shot, natural light`,
+    `Close-up of ${character.name} during ${t || "this moment"}, expressive face, shallow depth of field`,
+    `Wide shot of ${character.name} in the middle of ${t || "this moment"}, the setting in view, cinematic`,
+  ];
+  const touched = prompts.length > 0;
+  const shown = touched ? prompts : template(title.trim());
+  const problem =
+    (title.trim() ? checkScenePrompt(title, 80) : null) ??
+    (beat.trim() ? checkScenePrompt(beat, PROMPT_MAX) : null) ??
+    shown.map((p) => (p.trim() ? checkScenePrompt(p, PROMPT_MAX) : "Every prompt needs some words.")).find(Boolean) ??
+    null;
+  const reset = () => (setOpen(false), setTitle(""), setBeat(""), setPrompts([]));
+  const save = async () => {
+    setSaving(true);
+    try {
+      await studio.addNode(timelineId, { title: title.trim(), beat: beat.trim(), prompts: shown.map((p) => p.trim()) });
+      reset();
+      onDone();
+    } catch (e) {
+      toast(toPinoutError(e).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+  if (!open)
+    return (
+      <button type="button" className="key-btn mt-3" data-variant="ghost" onClick={() => setOpen(true)}>
+        Add a milestone
+      </button>
+    );
+  return (
+    <div className="panel mt-3 space-y-3 p-4">
+      <label className="block">
+        <span className="micro mb-1.5 block">Milestone</span>
+        <input className="field w-full text-[16px] sm:text-[13.5px]" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="First recital" />
+      </label>
+      <label className="block">
+        <span className="micro mb-1.5 block">What happens</span>
+        <textarea
+          className="field w-full text-[16px] sm:text-[13.5px]"
+          rows={2}
+          maxLength={PROMPT_MAX}
+          value={beat}
+          onChange={(e) => setBeat(e.target.value)}
+          placeholder="Nerves backstage, then she nails the solo."
+        />
+      </label>
+      <div className="space-y-2">
+        <span className="micro block">Shot prompts (edit them however you like)</span>
+        {shown.map((p, i) => (
+          <textarea
+            key={i}
+            className="field w-full text-[16px] sm:text-[13px]"
+            rows={2}
+            maxLength={PROMPT_MAX}
+            value={p}
+            onChange={(e) => setPrompts(shown.map((q, j) => (j === i ? e.target.value : q)))}
+            aria-label={`Prompt ${i + 1}`}
+          />
+        ))}
+      </div>
+      {problem && (
+        <p className="text-[11.5px] text-ink-3" role="alert">
+          {problem}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <button type="button" className="key-btn" data-variant="ghost" onClick={reset}>
+          Cancel
+        </button>
+        <button type="button" className="key-btn" disabled={saving || !title.trim() || Boolean(problem)} onClick={save}>
+          {saving ? "Adding..." : "Add milestone"}
+        </button>
       </div>
     </div>
   );
@@ -108,13 +280,13 @@ export function TimelineTab({ character }: { character: Character }) {
         {!tl && (
           <>
             <h2 className="text-[20px]">Give {character.name} a story</h2>
-            <p className="mb-4 mt-1 text-[13.5px] text-ink-2">Write the arc in a sentence. The studio breaks it into milestones and writes the shots for each one.</p>
+            <p className="mb-4 mt-1 text-[13.5px] text-ink-2">Answer a few questions and the studio maps the arc into milestones, each with shot prompts ready to run. Everything stays editable.</p>
           </>
         )}
         {readOnly ? (
           <p className="text-[13px] text-ink-3">This character is view-only on your current plan.</p>
         ) : (
-          <PitchForm character={character} existing={timelines.length} onDone={() => (setAdding(false), reload())} />
+          <StoryForm character={character} existing={timelines.length} onDone={() => (setAdding(false), reload())} />
         )}
         {adding && (
           <button type="button" className="mono mt-3 text-[11px] underline" onClick={() => setAdding(false)}>
@@ -194,6 +366,8 @@ export function TimelineTab({ character }: { character: Character }) {
           );
         })}
       </ol>
+
+      {!readOnly && <AddMilestone character={character} timelineId={tl.id} onDone={reload} />}
 
       {node && (
         <NodeDrawer

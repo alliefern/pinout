@@ -6,9 +6,10 @@ import { PinoutError } from "@/lib/errors";
 import { wallet } from "@/lib/wallet";
 import { cleanText, DNA_VERSION, parseDna, type Dna } from "../dna";
 import { IMAGE_MODELS, MOCK_MODEL_KEY } from "../models";
-import { checkScenePrompt, SCENE_MAX } from "../prompt";
+import { checkScenePrompt, PORTRAIT_SCENE, SCENE_MAX } from "../prompt";
 import { mockImageProvider, mockImageSvg, mockStructuredProvider, svgDataUrl } from "@/lib/ai/providers/mock";
-import { PITCH_MAX, storyRequest } from "../story";
+import { briefProblem, cleanBrief, PITCH_MAX, storyRequest } from "../story";
+import { chatProblem, chatRequest, cleanMessages } from "../chat";
 import { announceStudio, withAccess, type Generation, type Pin, type StudioClient, type StudioEntitlements, type TimelineNode } from "./types";
 
 /**
@@ -24,7 +25,7 @@ type Store = {
   v: 1;
   consent: boolean;
   characters: { id: string; name: string; dna: Dna; dna_version: number; created_at: string }[];
-  refs: { id: string; character_id: string; locked: boolean; position: number; url: string; name: string }[];
+  refs: { id: string; character_id: string; locked: boolean; position: number; url: string; name: string; portrait?: boolean }[];
   timelines: { id: string; character_id: string; title: string; pitch: string; model: string; created_at: string }[];
   nodes: TimelineNode[];
   generations: Generation[];
@@ -182,7 +183,10 @@ export const demoStudio: StudioClient = {
     });
   },
   async listRefs(characterId) {
-    return read(await me()).refs.filter((r) => r.character_id === characterId).sort((a, b) => a.position - b.position);
+    return read(await me())
+      .refs.filter((r) => r.character_id === characterId)
+      .sort((a, b) => a.position - b.position)
+      .map((r) => ({ ...r, portrait: Boolean(r.portrait), name: r.portrait ? "Reference portrait" : r.name }));
   },
   async addRef(characterId, file) {
     const e = await ent();
@@ -219,15 +223,18 @@ export const demoStudio: StudioClient = {
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
       .map((t) => ({ ...t, nodes: s.nodes.filter((n) => n.timeline_id === t.id).sort((a, b) => a.position - b.position) }));
   },
-  async createTimeline(characterId, rawPitch) {
+  async createTimeline(characterId, rawPitch, rawBrief) {
     const pitch = cleanText(rawPitch).slice(0, PITCH_MAX);
     rules(pitch, PITCH_MAX);
+    const brief = cleanBrief(rawBrief);
+    const why = briefProblem(brief);
+    if (why) throw new PinoutError("bad_prompt", why);
     const e = await ent();
     const s0 = read(await me());
     const ch = requireEdit(s0, e, characterId);
     if (e.max_timelines_per_character !== null && s0.timelines.filter((t) => t.character_id === characterId).length >= e.max_timelines_per_character) throw new PinoutError("timeline_limit");
     await wallet.run("characters", "timeline", async () => {
-      const plan = await mockStructuredProvider().generateStructured(storyRequest({ name: ch.name, pitch, maxNodes: e.max_nodes }));
+      const plan = await mockStructuredProvider().generateStructured(storyRequest({ name: ch.name, pitch, maxNodes: e.max_nodes, brief }));
       await change((s) => {
         const t = { id: id(), character_id: characterId, title: plan.title, pitch, model: `mock:${MOCK_MODEL_KEY}`, created_at: now() };
         s.timelines.push(t);
@@ -235,6 +242,25 @@ export const demoStudio: StudioClient = {
           s.nodes.push({ id: id(), timeline_id: t.id, position: i, title: n.title, beat: n.beat, wardrobe: n.wardrobe, prompts: n.prompts.map((text) => ({ id: id().slice(0, 8), text, edited: false })) }),
         );
       });
+    });
+  },
+  async addNode(timelineId, node) {
+    const title = cleanText(node.title).slice(0, 80);
+    if (!title) throw new PinoutError("empty");
+    rules(title, 80);
+    const beat = cleanText(node.beat).slice(0, 600);
+    if (beat) rules(beat, 600);
+    const prompts = node.prompts.map((p) => cleanText(p)).filter(Boolean);
+    if (prompts.length < 3 || prompts.length > 4) throw new PinoutError("bad_timeline");
+    prompts.forEach((p) => rules(p));
+    const e = await ent();
+    await change((s) => {
+      const t = s.timelines.find((x) => x.id === timelineId);
+      if (!t) throw new PinoutError("not_found");
+      requireEdit(s, e, t.character_id);
+      const mine = s.nodes.filter((n) => n.timeline_id === timelineId);
+      if (mine.length >= e.max_nodes) throw new PinoutError("node_limit");
+      s.nodes.push({ id: id(), timeline_id: timelineId, position: mine.length, title, beat, wardrobe: "", prompts: prompts.map((text) => ({ id: id().slice(0, 8), text, edited: true })) });
     });
   },
   async editNode(nodeId, patch) {
@@ -263,6 +289,16 @@ export const demoStudio: StudioClient = {
         if (n) n.position = i;
       });
     });
+  },
+  async chat(characterId, raw) {
+    const s = read(await me());
+    const c = s.characters.find((x) => x.id === characterId);
+    if (!c) throw new PinoutError("not_found");
+    const messages = cleanMessages(raw);
+    const why = chatProblem(messages);
+    if (why) throw new PinoutError("bad_prompt", why);
+    const reply = await mockStructuredProvider().generateStructured(chatRequest({ name: c.name, messages }));
+    return { ...reply, left: null };
   },
   async deleteNode(nodeId) {
     await change((s) => {
@@ -296,8 +332,10 @@ export const demoStudio: StudioClient = {
   },
 
   async generate(req) {
-    const scene = cleanText(req.scene).slice(0, SCENE_MAX);
-    rules(scene);
+    const portrait = req.source === "portrait";
+    if (portrait) req = { ...req, tier: "standard", nodeId: null, libraryPromptId: null };
+    const scene = portrait ? PORTRAIT_SCENE : cleanText(req.scene).slice(0, SCENE_MAX);
+    if (!portrait) rules(scene);
     const e = await ent();
     const s0 = read(await me());
     const ch = requireEdit(s0, e, req.characterId);
@@ -331,6 +369,15 @@ export const demoStudio: StudioClient = {
       await change((s) => {
         s.generations.unshift(g);
         s.generations = s.generations.slice(0, 120);
+        if (portrait) {
+          // same rule as set_portrait_ref: replace the old portrait, lock it if there's room
+          s.refs = s.refs.filter((r) => !(r.character_id === ch.id && r.portrait));
+          const mine = s.refs.filter((r) => r.character_id === ch.id);
+          if (mine.length < e.max_reference_photos) {
+            const first = Math.min(0, ...mine.map((r) => r.position));
+            s.refs.push({ id: id(), character_id: ch.id, locked: mine.filter((r) => r.locked).length < e.max_locked_refs, position: first - 1, url: g.url!, name: "Reference portrait", portrait: true });
+          }
+        }
       });
       return g;
     });

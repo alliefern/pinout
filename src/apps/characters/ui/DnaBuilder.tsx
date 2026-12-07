@@ -103,7 +103,10 @@ export function DnaBuilder({
   busy,
   onSubmit,
   onCancel,
+  note,
 }: {
+  /** one line next to the buttons, e.g. what saving costs */
+  note?: string;
   initialName?: string;
   initial: Dna;
   nameEditable?: boolean;
@@ -232,6 +235,7 @@ export function DnaBuilder({
         </Row>
 
         <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t pt-4" style={{ borderColor: "var(--line)" }}>
+          {note && <p className="mr-auto max-w-[360px] text-[12px] text-ink-3">{note}</p>}
           {onCancel && (
             <button type="button" className="key-btn" data-variant="ghost" onClick={onCancel}>
               Cancel

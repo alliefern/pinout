@@ -36,6 +36,8 @@ export type PinoutErrorCode =
   | "bad_amount"
   | "too_many_refs"
   | "timeline_limit"
+  | "node_limit"
+  | "chat_limit"
   | "bad_asset"
   | "not_found"
   | "bad_timeline"
@@ -131,6 +133,10 @@ export function messageFor(code: PinoutErrorCode): string {
       return "Whole credits only, up to 10,000 either way.";
     case "too_many_refs":
       return "That's the reference cap for your plan. Remove one first.";
+    case "node_limit":
+      return "That timeline has as many milestones as your plan allows. Delete one to add another.";
+    case "chat_limit":
+      return "That's today's prompt-chat messages used up. The helper clocks back in tomorrow.";
     case "timeline_limit":
       return "Your plan gets one timeline per character. Upgrade for more.";
     case "bad_asset":
@@ -196,6 +202,8 @@ const KNOWN: PinoutErrorCode[] = [
   "bad_amount",
   "too_many_refs",
   "timeline_limit",
+  "node_limit",
+  "chat_limit",
   "bad_asset",
   "not_found",
   "bad_timeline",

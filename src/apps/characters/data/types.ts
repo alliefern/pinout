@@ -1,5 +1,7 @@
 import type { Dna } from "../dna";
 import type { Tier } from "../models";
+import type { StoryBrief } from "../story";
+import type { ChatMessage, ChatReply } from "../chat";
 
 export type StudioEntitlements = {
   plan: string;
@@ -23,7 +25,8 @@ export type Character = {
   cover: string | null;
 };
 
-export type Ref = { id: string; character_id: string; locked: boolean; position: number; url: string; name: string };
+/** portrait: the auto reference portrait, reshot when the DNA is saved. Removing it leaves the image in the Gallery. */
+export type Ref = { id: string; character_id: string; locked: boolean; position: number; url: string; name: string; portrait: boolean };
 
 export type NodePrompt = { id: string; text: string; edited: boolean };
 export type TimelineNode = { id: string; timeline_id: string; position: number; title: string; beat: string; wardrobe: string; prompts: NodePrompt[] };
@@ -35,7 +38,7 @@ export type Generation = {
   character_id: string;
   node_id: string | null;
   prompt: string;
-  prompt_source: "node" | "library" | "custom" | "chat";
+  prompt_source: "node" | "library" | "custom" | "chat" | "portrait";
   tier: Tier;
   model_key: string;
   status: GenStatus;
@@ -79,11 +82,17 @@ export interface StudioClient {
 
   /** the character's timelines, newest first, with their nodes in order */
   listTimelines(characterId: string): Promise<Timeline[]>;
-  createTimeline(characterId: string, pitch: string): Promise<void>;
+  /** the brief is the answers to the questions asked first; all optional */
+  createTimeline(characterId: string, pitch: string, brief?: StoryBrief): Promise<void>;
+  /** a milestone written by hand: free, no AI */
+  addNode(timelineId: string, node: { title: string; beat: string; prompts: string[] }): Promise<void>;
   editNode(nodeId: string, patch: { title?: string; promptId?: string; promptText?: string }): Promise<void>;
   reorderNodes(timelineId: string, order: string[]): Promise<void>;
   deleteNode(nodeId: string): Promise<void>;
   regenerateNode(nodeId: string): Promise<void>;
+
+  /** the prompt chat: free, capped per day, nothing stored. left is today's messages remaining (null in demo) */
+  chat(characterId: string, messages: ChatMessage[]): Promise<ChatReply & { left: number | null }>;
 
   /** queue an image; poll() until it isn't queued or running */
   generate(req: GenerateRequest): Promise<Generation>;

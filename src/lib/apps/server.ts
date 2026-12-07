@@ -32,6 +32,8 @@ const STATUS: Partial<Record<PinoutErrorCode, number>> = {
   not_found: 404,
   slot_limit: 403,
   timeline_limit: 403,
+  node_limit: 403,
+  chat_limit: 429,
   needs_consent: 403,
   too_many_refs: 409,
   bad_prompt: 422,

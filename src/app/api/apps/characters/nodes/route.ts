@@ -10,7 +10,7 @@ import { planStory, toNodeRows } from "@/apps/characters/server/story";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-type NodeRow = { id: string; position: number; title: string; timelines: { id: string; pitch: string; character_id: string; user_id: string } };
+type NodeRow = { id: string; position: number; title: string; timelines: { id: string; pitch: string; brief: Record<string, unknown> | null; character_id: string; user_id: string } };
 
 /**
  * Regenerate one Node: a fresh beat, wardrobe and prompts for the same spot in
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
     const nodeId = uuid(body.nodeId);
     const { data: node } = await s.admin
       .from("timeline_nodes")
-      .select("id, position, title, timelines!inner(id, pitch, character_id, user_id)")
+      .select("id, position, title, timelines!inner(id, pitch, brief, character_id, user_id)")
       .eq("id", nodeId)
       .eq("timelines.user_id", s.user.id)
       .maybeSingle<NodeRow>();
@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
 
     return await withCredits({ user: s.user, appId: "characters", action: "timeline", idem: body.idem, refType: "node", refId: nodeId }, async () => {
       const focus = `${tl.pitch.slice(0, 450)}\n\nOnly the milestone called "${node.title.slice(0, 80)}" (step ${node.position + 1}) needs new scenes.`;
-      const { plan } = await planStory(s, ch?.name ?? "", focus, 6);
+      const { plan } = await planStory(s, ch?.name ?? "", focus, 6, { ...(tl.brief ?? {}), milestones: null });
       const fresh = toNodeRows([plan.nodes[Math.min(node.position, plan.nodes.length - 1)]])[0];
       const { data, error } = await s.admin
         .from("timeline_nodes")

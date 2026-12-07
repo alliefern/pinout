@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { aiMode, mockImageOptions } from "../src/lib/ai/providers/index.ts";
 import { imageProviderFor, imageProviderByName, storyProvider } from "../src/apps/characters/server/providers.ts";
+import { IMAGE_MODELS } from "../src/apps/characters/models.ts";
 
 const quiet = (fn) => {
   const err = console.error;
@@ -25,24 +26,31 @@ test("AI_MODE is mock unless it's exactly 'live' outside a preview", () => {
 });
 
 test("keys alone don't switch anything on", () => {
-  const env = { FAL_KEY: "fal_test", GEMINI_API_KEY: "g_test", GEMINI_STORY_MODEL: "some-model", FAL_STANDARD_ENDPOINT: "vendor/model" };
+  const env = { FAL_KEY: "fal_test", ANTHROPIC_API_KEY: "sk-test" };
   assert.equal(imageProviderFor("standard", env).provider, "mock");
+  assert.equal(imageProviderFor("premium", env).provider, "mock");
   assert.equal(storyProvider(env).provider, "mock");
 });
 
-test("live mode with anything missing refuses instead of guessing", () => {
+test("live mode with a key missing refuses instead of guessing", () => {
   const live = { AI_MODE: "live", VERCEL_ENV: "production" };
   refuses(() => imageProviderFor("standard", live));
-  refuses(() => imageProviderFor("standard", { ...live, FAL_KEY: "fal_test" })); // no verified endpoint
-  refuses(() => imageProviderFor("premium", { ...live, FAL_STANDARD_ENDPOINT: "vendor/model" })); // no key
-  refuses(() => storyProvider({ ...live, GEMINI_API_KEY: "g_test" })); // no model name
-  refuses(() => storyProvider({ ...live, GEMINI_STORY_MODEL: "some-model" })); // no key
+  refuses(() => imageProviderFor("premium", { ...live, FAL_KEY: "   " }));
+  refuses(() => storyProvider(live));
 });
 
-test("fully configured live mode still refuses until the vendor providers are written", () => {
-  const all = { AI_MODE: "live", VERCEL_ENV: "production", FAL_KEY: "fal_test", FAL_STANDARD_ENDPOINT: "vendor/model", GEMINI_API_KEY: "g_test", GEMINI_STORY_MODEL: "some-model" };
-  refuses(() => imageProviderFor("standard", all));
-  refuses(() => storyProvider(all));
+test("live mode with FAL_KEY uses fal, on the verified endpoints", () => {
+  const live = { AI_MODE: "live", VERCEL_ENV: "production", FAL_KEY: "fal_test" };
+  const std = imageProviderFor("standard", live);
+  assert.equal(std.provider, "fal");
+  assert.equal(std.modelKey, IMAGE_MODELS.standard.key);
+  assert.equal(imageProviderFor("premium", live).modelKey, IMAGE_MODELS.premium.key);
+});
+
+test("a fal job keeps polling on fal after AI_MODE flips back to mock: it was paid for", () => {
+  assert.equal(imageProviderByName("fal", "standard", { FAL_KEY: "fal_test" }).provider, "fal");
+  // without the key there's nothing to poll with; the mock never pretends to finish a real job
+  assert.equal(imageProviderByName("fal", "standard", {}).provider, "mock");
 });
 
 test("a job queued in mock mode is still polled by the mock after a switch to live", () => {

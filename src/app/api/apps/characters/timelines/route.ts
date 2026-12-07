@@ -31,11 +31,13 @@ export async function POST(req: NextRequest) {
     await checkBudget(s, STORY_MODEL.estCostUsd);
 
     return await withCredits({ user: s.user, appId: "characters", action: "timeline", idem: body.idem, refType: "character", refId: characterId }, async () => {
-      const { pitch, plan, model, estCost } = await planStory(s, ch.name, String(body.pitch ?? ""), ent.max_nodes);
+      const { pitch, brief, plan, model, estCost } = await planStory(s, ch.name, String(body.pitch ?? ""), ent.max_nodes, body.brief);
       const { data: tl, error } = await s.admin
         .rpc("create_timeline", { p_user: s.user.id, p_character: characterId, p_title: plan.title, p_pitch: pitch, p_model: model, p_nodes: toNodeRows(plan.nodes), p_est_cost: estCost })
-        .single();
-      if (error) throw error;
+        .single<{ id: string }>();
+      if (error || !tl) throw error ?? new PinoutError("unknown");
+      // keep the answers, so regenerating one milestone later still follows them
+      await s.admin.from("timelines").update({ brief }).eq("id", tl.id);
       return NextResponse.json({ timeline: tl });
     });
   } catch (e) {

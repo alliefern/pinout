@@ -7,8 +7,9 @@ import { FigureIcon, TrashIcon } from "@/components/Icons";
 import { useToast } from "@/components/ui";
 import { toPinoutError } from "@/lib/errors";
 import { defaultDna } from "./dna";
-import { studio, type Character } from "./data";
+import { announceStudio, studio, type Character } from "./data";
 import { DnaBuilder } from "./ui/DnaBuilder";
+import { ChatTab } from "./ui/ChatTab";
 import { GalleryTab } from "./ui/GalleryTab";
 import { studioHref, useCharacters, useEntitlements, useStudioParams } from "./ui/hooks";
 import { MockTag } from "./ui/MockTag";
@@ -16,10 +17,24 @@ import { RefsTab } from "./ui/RefsTab";
 import { RunPrompt } from "./ui/RunPrompt";
 import { TimelineTab } from "./ui/TimelineTab";
 
+/**
+ * Shoot the reference portrait (white pajamas, white background) from the saved
+ * DNA. Fire and forget: References picks the job up and shows it running.
+ */
+function shootPortrait(characterId: string, toast: (m: string) => void) {
+  void studio
+    .generate({ characterId, scene: "", tier: "standard", source: "portrait" })
+    .then(() => announceStudio()) // so References sees the queued job and follows it
+    .catch((e) => toast(toPinoutError(e).message));
+}
+
+const PORTRAIT_NOTE = "Shoots a reference portrait from the DNA right away: white pajamas, white background. 1 credit.";
+
 const TABS = [
   { id: "", label: "Timeline" },
   { id: "references", label: "References" },
   { id: "gallery", label: "Gallery" },
+  { id: "chat", label: "Prompt chat" },
 ] as const;
 
 function CreateCharacter({ full, back }: { full: boolean; back?: string }) {
@@ -44,13 +59,15 @@ function CreateCharacter({ full, back }: { full: boolean; back?: string }) {
       <DnaBuilder
         initial={defaultDna()}
         submitLabel="Create character"
+        note={PORTRAIT_NOTE}
         busy={busy}
         onCancel={back ? () => router.push(back) : undefined}
         onSubmit={async (name, dna) => {
           setBusy(true);
           try {
             const c = await studio.createCharacter(name, dna);
-            router.push(studioHref("", prompt ? null : c.id, prompt ? { prompt, ...(libraryPromptId ? { lib: libraryPromptId } : {}) } : {}));
+            router.push(prompt ? studioHref("", null, { prompt, ...(libraryPromptId ? { lib: libraryPromptId } : {}) }) : studioHref("references", c.id));
+            shootPortrait(c.id, toast);
           } catch (e) {
             toast(toPinoutError(e).message);
           } finally {
@@ -126,9 +143,10 @@ function CharacterHeader({ c, tab, editing, setEditing }: { c: Character; tab: s
   );
 }
 
-/** Character Builder. Routes: Timeline (default), References, Gallery; ?c= picks the character. */
+/** Character Builder. Routes: Timeline (default), References, Gallery, Prompt chat; ?c= picks the character. */
 export default function CharactersWorkspace() {
   const toast = useToast();
+  const router = useRouter();
   const { tab, characterId, creating, prompt, libraryPromptId } = useStudioParams();
   const { data: chars, error } = useCharacters();
   const ent = useEntitlements().data;
@@ -156,11 +174,14 @@ export default function CharactersWorkspace() {
             nameEditable={false}
             initial={selected.dna}
             submitLabel="Save DNA"
+            note="Saving reshoots the reference portrait from the new DNA. 1 credit."
             onCancel={() => setEditing(false)}
             onSubmit={async (_n, dna) => {
               try {
                 await studio.saveDna(selected.id, dna);
                 setEditing(false);
+                router.push(studioHref("references", selected.id));
+                shootPortrait(selected.id, toast);
               } catch (e) {
                 toast(toPinoutError(e).message);
               }
@@ -170,6 +191,8 @@ export default function CharactersWorkspace() {
           <RefsTab character={selected} />
         ) : tab === "gallery" ? (
           <GalleryTab character={selected} />
+        ) : tab === "chat" ? (
+          <ChatTab character={selected} />
         ) : (
           <TimelineTab character={selected} />
         )}

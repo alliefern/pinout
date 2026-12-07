@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getApp } from "@/apps/registry";
+import { APPS } from "@/apps/registry";
 import { PACK, PLANS, dollars, type Purchasable } from "@/lib/billing/plans";
 import { appPost } from "@/lib/apps/client";
 import { toPinoutError } from "@/lib/errors";
@@ -15,7 +15,8 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "
 const signed = (n: number) => (n > 0 ? `+${n}` : n === 0 ? "·" : String(n));
 
 function describe(r: LedgerRow): string {
-  const app = r.app_id ? (getApp(r.app_id)?.name ?? r.app_id) : null;
+  // your own ledger, so a private app you used still gets its name
+  const app = r.app_id ? (APPS.find((a) => a.id === r.app_id)?.name ?? r.app_id) : null;
   const what = app && r.action ? `${app}: ${r.action.replace(/_/g, " ")}` : app;
   switch (r.reason) {
     case "starter":

@@ -24,9 +24,17 @@ export const SHOW_DEV_APPS =
     ? process.env.NEXT_PUBLIC_VERCEL_ENV !== "production"
     : process.env.NODE_ENV !== "production");
 
-/** Apps anyone can see in the arcade (live, beta, soon, and dev where allowed). */
+/** Who's looking. Only `is_admin` matters here: it opens private apps. */
+export type Viewer = { is_admin?: boolean } | null | undefined;
+
+/** Apps anyone can see in the arcade (live, beta, soon, and dev where allowed). Never private ones. */
 export function arcadeApps() {
-  return APPS.filter((a) => a.status !== "dev" || SHOW_DEV_APPS);
+  return APPS.filter((a) => a.status !== "private" && (a.status !== "dev" || SHOW_DEV_APPS));
+}
+
+/** A private app's id, so callers can keep it out of presence and labels. */
+export function isPrivateApp(id: string | null | undefined) {
+  return Boolean(id && APPS.some((a) => a.id === id && a.status === "private"));
 }
 
 /** Apps you can open: shown in the rail. */
@@ -34,8 +42,23 @@ export function runnableApps() {
   return arcadeApps().filter((a) => a.status !== "soon");
 }
 
-export function getApp(id: string | null | undefined) {
-  return id ? arcadeApps().find((a) => a.id === id) ?? null : null;
+/** The app at /apps/<id>, if this viewer may open it. Private apps open for admins only. */
+export function getApp(id: string | null | undefined, viewer?: Viewer) {
+  if (!id) return null;
+  const listed = arcadeApps().find((a) => a.id === id);
+  if (listed) return listed;
+  const hidden = APPS.find((a) => a.id === id && a.status === "private");
+  return hidden && viewer?.is_admin ? hidden : null;
+}
+
+/** Every app this viewer can open, private ones included. */
+export function openableApps(viewer?: Viewer) {
+  return [...runnableApps(), ...(viewer?.is_admin ? APPS.filter((a) => a.status === "private") : [])];
+}
+
+/** The wallet only shows when the viewer can open something that spends credits. */
+export function walletVisible(viewer?: Viewer) {
+  return openableApps(viewer).some((a) => fromCredits(a) !== null);
 }
 
 /** Cheapest action, for the "from N credits" chip. null when the app is free. */
@@ -57,5 +80,5 @@ const TOOL_LABELS: Record<string, string> = {
 /** Human label for a presence `app` value, or null if we don't know it. */
 export function toolLabel(id: string | null | undefined) {
   if (!id) return null;
-  return TOOL_LABELS[id] ?? APPS.find((a) => a.id === id)?.name ?? null;
+  return TOOL_LABELS[id] ?? APPS.find((a) => a.id === id && a.status !== "private")?.name ?? null;
 }

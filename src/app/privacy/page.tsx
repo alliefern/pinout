@@ -77,10 +77,23 @@ export default function Privacy() {
         <ul>
           <li>Your characters: name and the look you set with the controls.</li>
           <li>
+            A reference portrait: when you create a character, and each time you save its look, the studio makes one picture of them
+            in plain white pajamas on a white background, from the look you set. It costs a credit, goes into your References and your
+            Gallery, and you can remove it from References any time.
+          </li>
+          <li>
             Reference photos you upload, plus a record that you ticked &ldquo;this is me, or I have permission&rdquo; and when. Each photo
             goes through the same nudity check as chat uploads before it&apos;s kept.
           </li>
-          <li>Story pitches, timelines, and the scene prompts for each shot, including any you edit.</li>
+          <li>
+            Story pitches, your answers to the story questions (vibe, setting, time span, must-have moments, what to keep out), timelines,
+            milestones you add yourself, and the scene prompts for each shot, including any you edit.
+          </li>
+          <li>
+            The prompt chat: what you type there isn&apos;t stored by us. It lives in your browser tab until you leave, and each message is
+            sent to Anthropic to write prompts. We keep only how many messages you sent that day and what we estimate they cost us, and
+            clear those counts after a week.
+          </li>
           <li>The images it makes, and for each one: the prompt, which model tier made it, and what we estimate it cost us.</li>
         </ul>
         <p>
@@ -107,14 +120,15 @@ export default function Privacy() {
           <li>Our moderation provider scans uploaded images.</li>
           <li>Stripe takes payments, only if you buy something.</li>
           <li>
-            Anthropic (Claude) reads the text it&apos;s asked to check or summarize: prompts shared to the library, the chat behind a Sum
-            up you request, the day&apos;s notes and mentions for the admin digest, and Character Builder prompts.
+            Anthropic (Claude) reads the text it&apos;s asked to check, summarize or write: prompts shared to the library, the chat behind a
+            Sum up you request, the day&apos;s notes and mentions for the admin digest, and in Character Builder your scene prompts, your
+            character&apos;s name, story pitch and story answers (to write timelines), and your prompt chat messages.
           </li>
           <li>
-            Character Builder&apos;s image and story providers, once real generation is switched on: the image provider (fal) gets the
-            scene prompt, the look you set and your locked reference photos; the story provider (Google) gets your character&apos;s name
-            and story pitch. Right now the studio makes placeholder images and sends nothing to either. We&apos;ll update this page, with
-            the date, before that changes.
+            fal.ai makes Character Builder&apos;s images. For each shot it gets the scene prompt, the look you set as text, and your locked
+            reference photos, through short-lived private links. Standard shots use FLUX, a model from Black Forest Labs that fal runs.
+            Premium shots use Nano Banana 2, which is Google&apos;s model, run through fal, so Google processes those prompts and photos too.
+            fal and Google handle that data under their own policies; we keep the finished image in our private storage, not theirs.
           </li>
         </ul>
       </section>
