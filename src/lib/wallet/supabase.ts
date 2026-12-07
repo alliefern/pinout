@@ -1,8 +1,9 @@
 "use client";
 
 import { getSupabase } from "../backend/supabase";
-import { toPinoutError } from "../errors";
+import { PinoutError, toPinoutError } from "../errors";
 import { announceWallet, type WalletClient } from "./client";
+import { notSetUp } from "./notSetUp";
 import { EMPTY_WALLET, type LedgerRow, type PlanId, type Wallet } from "./types";
 
 const PLAN_IDS: PlanId[] = ["studio", "power"];
@@ -13,10 +14,10 @@ export const supabaseWallet: WalletClient = {
   async ensure() {
     const sb = getSupabase();
     const made = await sb.rpc("ensure_wallet");
-    if (made.error) throw toPinoutError(made.error);
+    if (made.error) throw notSetUp(made.error) ? new PinoutError("wallet_off") : toPinoutError(made.error);
     const { data: w, error } = await sb.from("wallets").select("plan_credits, pack_credits, plan_period_end").maybeSingle();
     if (error) throw toPinoutError(error);
-    // the subscription row arrives with migration 0015; until then everyone is on free
+    // the subscription row arrives with migration 0017; until then everyone is on free
     const sub = await sb.from("subscriptions").select("plan, status, cancel_at_period_end").maybeSingle();
     const s = sub.error ? null : sub.data;
     const live = s && ["active", "trialing", "past_due"].includes(s.status);

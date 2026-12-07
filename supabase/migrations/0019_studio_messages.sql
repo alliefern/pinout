@@ -1,4 +1,4 @@
--- 0017_studio_messages: a `studio` message kind for Character Builder's Drop to Chat.
+-- 0019_studio_messages: a `studio` message kind for Character Builder's Drop to Chat.
 -- post_message is copied from 0007 unchanged except for the allowed kinds and the
 -- studio block (marked below). Safe to run twice.
 

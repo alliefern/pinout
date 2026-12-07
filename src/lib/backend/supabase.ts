@@ -420,6 +420,8 @@ export const supabaseBackend: Backend = {
 
   async deleteMessage(id) {
     must(await getSupabase().rpc("delete_message", { p_id: id }));
+    // the message's file was queued for removal; ask the server to sweep it now
+    void fetch("/api/cleanup", { method: "POST" }).catch(() => {});
   },
   async adminBanUser(userId, ban) {
     must(await getSupabase().rpc("admin_ban_user", { p_user: userId, p_ban: ban }));

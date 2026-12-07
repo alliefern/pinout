@@ -1,4 +1,4 @@
--- 0018_removal_requests: "I want this removed" on studio cards in chat.
+-- 0020_removal_requests: "I want this removed" on studio cards in chat.
 --
 -- Anyone signed in can ask an admin to take down a studio image (a character
 -- that looks like them, say). It lands in moderation_log as kind

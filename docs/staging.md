@@ -31,7 +31,7 @@ The end-to-end test runs in **demo mode** (everything in your browser's localSto
 Don't share a database with production. A staging bug that deletes rows should delete fake rows.
 
 1. Create a new Supabase project, for example `gone-shipping-staging`.
-2. In its SQL editor, run every file in `supabase/migrations/` **in order**, `0001` through `0018`. The migrations create the storage buckets too, including the private `studio` bucket.
+2. In its SQL editor, run every file in `supabase/migrations/` **in order**, `0001` through `0020`. The migrations create the storage buckets too, including the private `studio` bucket.
 3. Authentication > Providers: turn on Google and GitHub (test OAuth apps are fine). Authentication > URL Configuration: add your staging URL plus `/auth/callback`.
 4. Make yourself admin after signing in once: `update public.profiles set is_admin = true where handle = 'your-handle';`
 
@@ -112,7 +112,7 @@ Turning on real AI or real money takes deliberate changes in **several places**.
 
 Set each variable **for Production only**, then redeploy. Vercel only reads env changes on a new deploy.
 
-1. In the production Supabase, run any migrations it doesn't have yet, in order (`0014` to `0018` for these phases).
+1. In the production Supabase, run any migrations it doesn't have yet, in order (`0016` to `0020` for these phases).
 2. `CRON_SECRET`. Then check Vercel's Cron Jobs tab shows the sweeper.
 3. `AI_DAILY_BUDGET_USD`, for example `5` for the first week. Start low.
 4. `FAL_KEY`, `GEMINI_API_KEY`, `GEMINI_STORY_MODEL`, plus the endpoint overrides if you used them.

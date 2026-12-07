@@ -91,3 +91,14 @@ test("admin prizes and adjustments, never below zero", () => {
   assert.equal(s.pack_credits, 21);
   assert.equal(sum(s), 21);
 });
+
+test("a database without the wallet migration hides the wallet instead of erroring", async () => {
+  const { notSetUp } = await import("../src/lib/wallet/notSetUp.ts");
+  assert.ok(notSetUp({ code: "PGRST202", message: "Could not find the function public.ensure_wallet without parameters in the schema cache" }));
+  assert.ok(notSetUp({ code: "PGRST205", message: "Could not find the table 'public.wallets' in the schema cache" }));
+  assert.ok(notSetUp({ code: "42883", message: "function public.ensure_wallet() does not exist" }));
+  assert.ok(notSetUp({ message: "Could not find the function public.ensure_wallet" }));
+  assert.equal(notSetUp({ code: "42501", message: "permission denied" }), false);
+  assert.equal(notSetUp({ code: "PGRST301", message: "JWT expired" }), false);
+  assert.equal(notSetUp(null), false);
+});

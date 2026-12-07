@@ -1,14 +1,14 @@
 // The plan limits live in two places: PLANS (what the wallet page shows) and the
-// plan_entitlements seed in 0016 (what the database enforces). This fails if they drift.
+// plan_entitlements seed in 0018 (what the database enforces). This fails if they drift.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PLANS } from "../src/lib/billing/plans.ts";
 
-const sql = readFileSync(new URL("../supabase/migrations/0016_characters.sql", import.meta.url), "utf8");
+const sql = readFileSync(new URL("../supabase/migrations/0018_characters.sql", import.meta.url), "utf8");
 const seed = sql.match(/insert into public\.plan_entitlements values([\s\S]*?)on conflict/)?.[1];
 
-test("0016 seeds every plan", () => {
+test("0018 seeds every plan", () => {
   assert.ok(seed, "couldn't find the plan_entitlements seed");
   for (const id of Object.keys(PLANS)) assert.match(seed, new RegExp(`'${id}'`));
 });

@@ -3989,23 +3989,6 @@ html[data-intro="seen"] .intro {
 }
 
 /* ---------- release notes ---------- */
-.release-btn {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink-2);
-  transition: border-color 0.12s, color 0.12s;
-}
-.release-btn:hover {
-  border-color: var(--line-strong);
-  color: var(--ink);
-}
 .release-dot {
   width: 7px;
   height: 7px;
@@ -4172,58 +4155,6 @@ html[data-intro="seen"] .intro {
   }
 }
 
-/* ---------- temporary "makeover in progress" banner (MakeoverBanner.tsx) ---------- */
-.makeover-banner {
-  position: relative;
-  z-index: 70;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 8px 44px 8px 16px;
-  background: #17153b;
-  color: #fff3dc;
-  font-size: 13px;
-  line-height: 1.35;
-  text-align: center;
-}
-.makeover-tag {
-  flex: none;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #f0481f;
-  color: #17153b;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-}
-.makeover-close {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  color: #fff3dc;
-}
-.makeover-close:hover {
-  background: rgba(255, 243, 220, 0.12);
-}
-@media (max-width: 640px) {
-  .makeover-banner {
-    flex-direction: column;
-    gap: 6px;
-  }
-}
-/* full-height screens make room for the banner while it's showing */
-.h-dvh {
-  height: calc(100dvh - var(--banner-h, 0px));
-}
-
 /* =====================================================================
    Homepage: one screen, animated lake behind it (HomePage.tsx, LakeScene.tsx)
    Dark by default; html[data-home-theme="light"] is the light version.
@@ -4242,7 +4173,7 @@ html.gs-noscroll body {
   --logo-ink: var(--gs-cream);
   --logo-sign: var(--gs-tomato);
   position: relative;
-  height: calc(100dvh - var(--banner-h, 0px));
+  height: 100dvh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -4275,7 +4206,7 @@ html[data-home-theme="light"] .gs-home .intro {
   pointer-events: none;
 }
 .gs-scene {
-  --gs-sw: max(100vw, calc((100dvh - var(--banner-h, 0px)) * 3));
+  --gs-sw: max(100vw, calc(100dvh * 3));
   position: absolute;
   top: 50%;
   left: clamp(calc(100vw - var(--gs-sw)), calc(80vw - 0.486 * var(--gs-sw)), 0px);
@@ -4732,7 +4663,7 @@ button.ship-step-empty:hover {
   background: rgba(0, 0, 0, 0.6);
 }
 
-/* =====================================================================
+/* ==============================================================
    Shell: the Switchboard rail, bottom bar, workspace, arcade (AppShell, Rail, Arcade)
    In a layer so Tailwind's display utilities (hidden, lg:flex) still win.
    ===================================================================== */
@@ -5602,3 +5533,91 @@ button.ship-step-empty:hover {
     color: var(--bg);
   }
 }
+=======
+/* ---------------- message formatting ---------------- */
+.msg-list {
+  margin: 2px 0;
+  padding-left: 1.35em;
+  white-space: normal;
+}
+ul.msg-list { list-style: disc; }
+ol.msg-list { list-style: decimal; }
+.msg-list > li { padding-left: 2px; white-space: pre-wrap; }
+.msg-list > li::marker { color: color-mix(in srgb, currentColor 60%, transparent); }
+.msg-quote {
+  margin: 3px 0;
+  padding: 1px 0 1px 10px;
+  border-left: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  color: color-mix(in srgb, currentColor 82%, transparent);
+}
+/* the real destination of a [text](link), always visible */
+.link-host {
+  margin-left: 4px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.78em;
+  /* a tint of the bubble's own text, so it stays readable on your blue bubbles too */
+  color: color-mix(in srgb, currentColor 72%, transparent);
+}
+
+/* ---------------- composer formatting bar ---------------- */
+.format-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2, var(--surface));
+  animation: format-in 0.14s ease-out;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+@keyframes format-in {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .format-bar { animation: none; }
+}
+.format-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--ink-2);
+  border: 1px solid transparent;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.format-btn:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+.format-btn:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 1px; }
+.format-btn:disabled { opacity: 0.4; }
+.format-sep {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--line);
+}
+.format-tip {
+  margin-left: auto;
+  padding-left: 10px;
+  font-size: 10px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .format-tip { display: none; }
+}
+.format-toggle { color: var(--ink-3); }
+.format-toggle[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+.msg-strike { text-decoration-thickness: 1.5px; color: color-mix(in srgb, currentColor 60%, transparent); }

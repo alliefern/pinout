@@ -8,7 +8,7 @@ import * as R from "./rules";
 import { EMPTY_WALLET } from "./types";
 
 /**
- * The demo board's wallet: the same rules as migration 0014 (src/lib/wallet/rules.ts),
+ * The demo board's wallet: the same rules as migration 0016 (src/lib/wallet/rules.ts),
  * kept in localStorage per demo user. Demo mode has no server to trust, so the
  * charge happens here, before the app route runs, and is refunded if it fails.
  */

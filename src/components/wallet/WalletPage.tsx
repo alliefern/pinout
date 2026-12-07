@@ -39,7 +39,7 @@ function describe(r: LedgerRow): string {
 
 export function WalletPage({ billingEnabled }: { billingEnabled: boolean }) {
   const toast = useToast();
-  const { wallet: w, refresh } = useWallet();
+  const { wallet: w, off, refresh } = useWallet();
   const [rows, setRows] = useState<LedgerRow[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -74,6 +74,14 @@ export function WalletPage({ billingEnabled }: { billingEnabled: boolean }) {
 
   const plan: PlanId = w?.plan ?? "free";
   const paid = plan !== "free";
+
+  if (off)
+    return (
+      <div className="mx-auto max-w-[960px] px-4 py-16 text-center sm:px-6">
+        <h1 className="text-[22px]">Wallet</h1>
+        <p className="mt-2 text-[13.5px] text-ink-2">The wallet isn&apos;t switched on yet. Check back soon.</p>
+      </div>
+    );
 
   return (
     <div className="mx-auto max-w-[960px] space-y-8 px-4 py-8 sm:px-6">

@@ -2,7 +2,7 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 import { clock } from "@/lib/time";
-import { stripCode } from "@/lib/commands";
+import { plainText } from "@/lib/format";
 import type { FeedbackNote, FeedbackRating, Message, PollVote, Profile, Reaction, Stamp } from "@/lib/types";
 import { FeedbackCard } from "./FeedbackCard";
 import { BanIcon, LifebuoyIcon, ReplyIcon, SmileIcon, TrashIcon } from "../Icons";
@@ -260,7 +260,7 @@ function MessageItemBase(p: MessageItemProps) {
           {p.replyTarget ? (
             <>
               <span className="who">{p.replyAuthor?.handle ?? "someone"}</span>
-              <span className="what">{p.replyTarget.deleted_at ? "message removed" : stripCode(p.replyTarget.body) || (p.replyTarget.body ? "code snippet" : "attachment")}</span>
+              <span className="what">{p.replyTarget.deleted_at ? "message removed" : plainText(p.replyTarget.body) || (p.replyTarget.body ? "code snippet" : "attachment")}</span>
             </>
           ) : (
             <span className="what">earlier message</span>

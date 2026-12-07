@@ -90,6 +90,7 @@ const ROOMS: Room[] = [
   ["ship-it", "Drop your live links. Hype only, no unsolicited critiques."],
   ["feedback-wanted", "Post a /feedback card, collect stars and notes. Kind and specific."],
   ["artwork", "AI images, video, LoRAs, workflows, and fighting with weird hands."],
+  ["music", "AI-assisted and AI-generated music. Share tracks, prompts and the stems that almost worked."],
 ].map(([slug, description], i) => ({
   id: `room-${slug}`,
   slug,
@@ -650,7 +651,7 @@ export const demoBackend: Backend = {
     }
     const att = input.attachmentId ? pendingAttachments.get(input.attachmentId) ?? null : null;
     if (input.kind === "studio") {
-      // same rules as post_message in 0017
+      // same rules as post_message in 0019
       const d = input.data as { label?: string; prompt?: string };
       const label = String(d?.label ?? "").trim();
       if (!att || !att.mime.startsWith("image/")) throw new PinoutError("bad_type");

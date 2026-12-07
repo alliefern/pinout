@@ -1,4 +1,4 @@
--- 0016_characters: Character Builder (the first mini app).
+-- 0018_characters: Character Builder (the first mini app).
 --
 -- Owner-only everything. The browser reads its own rows; writes go through the
 -- app's API routes (service role) or a few small RPCs that check ownership.

@@ -1,4 +1,4 @@
--- Wallet rules from migration 0014. Each block raises on failure; NOTICE "ok ..." lines are the passing checks.
+-- Wallet rules from migration 0016. Each block raises on failure; NOTICE "ok ..." lines are the passing checks.
 \set ON_ERROR_STOP 1
 \i supabase/tests/helpers.sql
 

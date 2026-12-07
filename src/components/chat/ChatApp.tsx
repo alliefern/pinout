@@ -47,7 +47,6 @@ import { PromptLibraryLink, RoomList, SponsorWidget, VoteBoxButton } from "./Sid
 import { isOpenStuck, NeedsHand, SolveModal } from "./Stuck";
 import { readSeenTags, TaggedYou, writeSeenTags } from "./Tagged";
 import { mentionsHandle } from "@/lib/mentions";
-import { ReleaseNotesButton } from "./ReleaseNotes";
 import { VoteBoxModal } from "./VoteBox";
 
 interface LogItem {
@@ -984,7 +983,7 @@ export function ChatApp({ active, presenceApp }: { active: boolean; presenceApp:
   const typers = [...typing.keys()].map((id) => profiles.get(id)?.handle).filter(Boolean) as string[];
 
   const left = (
-    <div className="flex h-full flex-col gap-4 p-3">
+    <div className="flex flex-col gap-3.5 p-3">
       <RoomList rooms={rooms} roomId={room.id} counts={counts} pulses={pulses} onJoin={switchRoom} />
       <TaggedYou
         items={tags}
@@ -1006,8 +1005,14 @@ export function ChatApp({ active, presenceApp }: { active: boolean; presenceApp:
         }}
       />
       <PromptLibraryLink />
-      <div className="mt-auto space-y-4">
-        <ReleaseNotesButton />
+    </div>
+  );
+
+  // members first; Recommended sits at the bottom of the right column
+  const right = (fill: boolean) => (
+    <div className={`flex flex-col gap-5 ${fill ? "min-h-full" : ""}`}>
+      <Roster />
+      <div className="mt-auto pt-2">
         <SponsorWidget />
       </div>
     </div>
@@ -1213,7 +1218,7 @@ export function ChatApp({ active, presenceApp }: { active: boolean; presenceApp:
           </main>
 
           <aside className="scroll-quiet hidden w-[236px] flex-none overflow-y-auto p-3 lg:block">
-            <Roster />
+            {right(true)}
           </aside>
         </div>
 
@@ -1230,7 +1235,7 @@ export function ChatApp({ active, presenceApp }: { active: boolean; presenceApp:
                   <CloseIcon />
                 </button>
               </div>
-              {drawer === "left" ? left : <Roster />}
+              {drawer === "left" ? left : right(false)}
             </div>
           </>
         )}

@@ -10,6 +10,7 @@ import { COPY, formatPin } from "@/lib/constants";
 import { isHex, readableOn } from "@/lib/color";
 import type { Profile } from "@/lib/types";
 import { ChatApp } from "../chat/ChatApp";
+import { ReleaseNotesButton } from "../chat/ReleaseNotes";
 import { GoneShippingLogo } from "../GoneShippingLogo";
 import { SoundToggle, ThemeToggle } from "../HeaderToggles";
 import { CloseIcon, GearIcon, LogoutIcon, MenuIcon } from "../Icons";
@@ -162,6 +163,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     admin
                   </Link>
                 )}
+                <ReleaseNotesButton />
                 <Link href="/settings" className="icon-btn" aria-label="Profile settings" data-tip="Settings">
                   <GearIcon />
                 </Link>

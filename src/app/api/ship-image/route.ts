@@ -1,5 +1,6 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { getAdminSupabase, supabaseConfigured } from "@/lib/supabase/server";
+import { sweepStorage } from "@/lib/storageCleanup";
 import { scanImage, sniff } from "@/lib/moderation";
 import { fetchBytes, safeUrl } from "@/lib/safeFetch";
 
@@ -22,6 +23,8 @@ export async function POST(req: NextRequest) {
   if (!supabaseConfigured) return fail("not_configured", 503);
   const admin = getAdminSupabase();
   if (!admin) return fail("not_configured", 503);
+  // tidy storage once the response is out (throttled; see lib/storageCleanup.ts)
+  after(() => sweepStorage(admin).then(() => undefined, () => undefined));
 
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return fail("not_signed_in", 401);

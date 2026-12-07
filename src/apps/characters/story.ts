@@ -16,7 +16,7 @@ export const MIN_NODES = 3;
 export type StoryNode = { title: string; beat: string; wardrobe: string; prompts: string[] };
 export type StoryPlan = { title: string; nodes: StoryNode[] };
 
-/** JSON schema for structured output. Bounds match the validator and migration 0016. */
+/** JSON schema for structured output. Bounds match the validator and migration 0018. */
 export const STORY_SCHEMA = {
   type: "object",
   properties: {

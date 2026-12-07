@@ -1,7 +1,7 @@
 "use client";
 
 import type { Message, Profile, Room } from "@/lib/types";
-import { stripCode } from "@/lib/commands";
+import { plainText } from "@/lib/format";
 import { ago } from "@/lib/time";
 import { Avatar } from "../ui";
 
@@ -78,7 +78,7 @@ export function TaggedYou({
                 <Avatar profile={who} size={22} />
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate text-[12.5px] leading-snug ${isNew ? "font-semibold" : "text-ink-2"}`}>
-                    {stripCode(m.body) || "code snippet"}
+                    {plainText(m.body) || "code snippet"}
                   </span>
                   <span className="mono block truncate text-[10px] text-ink-3">
                     {who?.handle ?? "someone"} · #{room?.slug ?? "room"} · {ago(m.created_at)}

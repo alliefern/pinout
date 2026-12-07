@@ -33,12 +33,12 @@ for f in "$repo"/supabase/migrations/*.sql; do
 done
 echo "ok   migrations 0001+ applied"
 
-# Our migrations (0014 on) must survive a second run.
-for f in "$repo"/supabase/migrations/00{1[4-9],[2-9]}*.sql; do
+# Our migrations (0016 on) must survive a second run.
+for f in "$repo"/supabase/migrations/00{1[6-9],[2-9]}*.sql; do
   [ -e "$f" ] || continue
   psqlq -f "$f" >/dev/null 2>"$tmp/err" || { echo "FAIL re-running $(basename "$f")"; cat "$tmp/err"; exit 1; }
 done
-echo "ok   0014+ re-run cleanly"
+echo "ok   0016+ re-run cleanly"
 
 cd "$repo"
 status=0

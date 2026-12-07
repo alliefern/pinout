@@ -1,5 +1,5 @@
 /**
- * The wallet rules from migration 0014, as pure functions over a plain state
+ * The wallet rules from migration 0016, as pure functions over a plain state
  * object. Demo mode runs on these (src/lib/wallet/demo.ts) and test/wallet-rules
  * checks them against the same cases as supabase/tests/wallet.test.sql.
  *

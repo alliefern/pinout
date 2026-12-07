@@ -1,7 +1,7 @@
 # Billing in Stripe Test Mode
 
 Credits work without any of this: everyone gets 5 starter credits and the wallet runs on
-migration `0014_wallet.sql`. This page is for the paid side (plans and top-up packs),
+migration `0016_wallet.sql`. This page is for the paid side (plans and top-up packs),
 which is **off by default** and **Test Mode only** until someone deliberately flips it.
 
 ## The switches
@@ -27,7 +27,7 @@ All of these are server-only. None of them start with `NEXT_PUBLIC_`.
    - Turn on "Cancel subscriptions" and choose "at end of billing period".
    - Turn on "Switch plans", with both plan prices listed.
    - Leave proration on. Upgrades then send a `subscription_update` invoice, and that's what tops up credits.
-3. Apply migrations `0014_wallet.sql` and `0015_billing.sql` in the Supabase SQL editor, in that order. Both are safe to run twice.
+3. Apply migrations `0016_wallet.sql` and `0017_billing.sql` in the Supabase SQL editor, in that order. Both are safe to run twice.
 
 ## Running it locally
 
@@ -80,7 +80,7 @@ Synthetic `stripe trigger` events aren't tied to a Gone Shipping user, so the we
 
 ## The credit rule
 
-The full rule is in the header of `supabase/migrations/0015_billing.sql`. Short version:
+The full rule is in the header of `supabase/migrations/0017_billing.sql`. Short version:
 
 - A paid invoice for a new subscription or a renewal resets plan credits to that plan's allowance. Monthly credits don't roll over.
 - A paid mid-period upgrade invoice tops up the difference above the most this period has already had.
@@ -92,7 +92,7 @@ The full rule is in the header of `supabase/migrations/0015_billing.sql`. Short 
 
 ```bash
 npm test          # webhook decisions + demo wallet rules (no network)
-npm run test:db   # 0014/0015 on a throwaway local Postgres, including the race test
+npm run test:db   # 0016/0017 on a throwaway local Postgres, including the race test
 ```
 
 `test:db` needs a local PostgreSQL 16 (`initdb`, `pg_ctl`, `psql`).

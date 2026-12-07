@@ -1,16 +1,19 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { toPinoutError } from "@/lib/errors";
 import { WALLET_EVENT, balanceOf, wallet, type Wallet } from "@/lib/wallet";
 
 type WalletCtx = {
   /** null until the first read finishes (or if it failed) */
   wallet: Wallet | null;
   balance: number | null;
+  /** the database doesn't have the wallet yet (migration not run): hide it */
+  off: boolean;
   refresh: () => Promise<void>;
 };
 
-const Ctx = createContext<WalletCtx>({ wallet: null, balance: null, refresh: async () => {} });
+const Ctx = createContext<WalletCtx>({ wallet: null, balance: null, off: false, refresh: async () => {} });
 export const useWallet = () => useContext(Ctx);
 
 /**
@@ -20,12 +23,15 @@ export const useWallet = () => useContext(Ctx);
  */
 export function WalletProvider({ userId, children }: { userId: string; children: ReactNode }) {
   const [w, setW] = useState<Wallet | null>(null);
+  const [off, setOff] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
       setW(await wallet.ensure());
-    } catch {
-      // keep the last good read; the chip just shows a dash before the first one
+      setOff(false);
+    } catch (e) {
+      if (toPinoutError(e).code === "wallet_off") setOff(true);
+      // otherwise keep the last good read; the chip just shows a dash before the first one
     }
   }, []);
 
@@ -46,6 +52,6 @@ export function WalletProvider({ userId, children }: { userId: string; children:
     };
   }, [userId, refresh]);
 
-  const value = useMemo(() => ({ wallet: w, balance: w ? balanceOf(w) : null, refresh }), [w, refresh]);
+  const value = useMemo(() => ({ wallet: w, balance: w ? balanceOf(w) : null, off, refresh }), [w, off, refresh]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

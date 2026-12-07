@@ -1,4 +1,4 @@
-/** Shapes shared by the wallet's Supabase and demo implementations. Mirrors migration 0014. */
+/** Shapes shared by the wallet's Supabase and demo implementations. Mirrors migration 0016. */
 
 export type LedgerReason = "starter" | "plan_grant" | "pack_purchase" | "spend" | "refund" | "prize" | "adjust" | "expire";
 export type LedgerBucket = "plan" | "pack" | "mixed";

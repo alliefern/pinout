@@ -6,6 +6,7 @@ import { extractUrls, linkify, parseBlocks, stripCode } from "@/lib/commands";
 import { CodeBlock, InlineCode } from "./CodeBlock";
 import { STAMPS } from "@/lib/constants";
 import { splitMentions } from "@/lib/mentions";
+import { parseInline, parseLines, type Inline } from "@/lib/format";
 import { BoardContext } from "./BoardContext";
 import { exportElementToPng } from "@/lib/exportPng";
 import { playClick } from "@/lib/sound";
@@ -53,6 +54,52 @@ function Mentions({ text }: { text: string }) {
   );
 }
 
+function hostOf(href: string) {
+  try {
+    return new URL(href).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+function textOf(nodes: Inline[]): string {
+  return nodes.map((n) => (n.t === "text" ? n.text : textOf(n.children))).join("");
+}
+
+/** **bold**, *italic*, ~~strike~~ and [text](https://...) links, as React elements. Plain runs still get autolinks and @mentions. */
+function Formatted({ nodes, inLink = false }: { nodes: Inline[]; inLink?: boolean }) {
+  return (
+    <>
+      {nodes.map((n, i) => {
+        // inside a link's label, text is just text: no nested links or mention chips
+        if (n.t === "text") return inLink ? <span key={i}>{n.text}</span> : <Links key={i} text={n.text} />;
+        if (n.t === "bold") return <strong key={i} className="font-semibold"><Formatted nodes={n.children} inLink={inLink} /></strong>;
+        if (n.t === "italic") return <em key={i}><Formatted nodes={n.children} inLink={inLink} /></em>;
+        if (n.t === "strike") return <s key={i} className="msg-strike"><Formatted nodes={n.children} inLink={inLink} /></s>;
+        // a link's text can say anything, so the real destination is always shown next to it
+        const host = hostOf(n.href);
+        const label = textOf(n.children);
+        const showHost = host && !label.toLowerCase().includes(host.toLowerCase());
+        return (
+          <span key={i}>
+            <a
+              href={n.href}
+              title={n.href}
+              target="_blank"
+              rel="noopener noreferrer nofollow ugc"
+              className="underline decoration-[var(--line-strong)] underline-offset-2 hover:decoration-[var(--ink)]"
+            >
+              <Formatted nodes={n.children} inLink />
+            </a>
+            {showHost && <span className="link-host">{host}</span>}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+/** One line's worth of inline text. `code` wins over everything, so ** inside backticks stays literal. */
 export function RichText({ text }: { text: string }) {
   const parts = text.split(/(`[^`\n]+`)/g);
   return (
@@ -61,7 +108,35 @@ export function RichText({ text }: { text: string }) {
         part.length > 2 && part.startsWith("`") && part.endsWith("`") ? (
           <InlineCode key={i}>{part.slice(1, -1)}</InlineCode>
         ) : (
-          <Links key={i} text={part} />
+          <Formatted key={i} nodes={parseInline(part)} />
+        ),
+      )}
+    </>
+  );
+}
+
+/** A text block: paragraphs, - bullet and 1. numbered lists, and > quotes. */
+function TextBlock({ text }: { text: string }) {
+  const lines = useMemo(() => parseLines(text), [text]);
+  return (
+    <>
+      {lines.map((l, i) =>
+        l.t === "ul" ? (
+          <ul key={i} className="msg-list">
+            {l.items.map((it, j) => (
+              <li key={j}><RichText text={it} /></li>
+            ))}
+          </ul>
+        ) : l.t === "ol" ? (
+          <ol key={i} className="msg-list" start={l.start}>
+            {l.items.map((it, j) => (
+              <li key={j}><RichText text={it} /></li>
+            ))}
+          </ol>
+        ) : l.t === "quote" ? (
+          <blockquote key={i} className="msg-quote"><RichText text={l.text} /></blockquote>
+        ) : (
+          <div key={i}><RichText text={l.text} /></div>
         ),
       )}
     </>
@@ -78,7 +153,7 @@ export function MessageText({ text, className = "" }: { text: string; className?
           <CodeBlock key={i} code={b.code} lang={b.lang} />
         ) : b.text.trim() ? (
           <div key={i} className={`whitespace-pre-wrap break-words ${className}`}>
-            <RichText text={b.text.replace(/^\n+|\n+$/g, "")} />
+            <TextBlock text={b.text.replace(/^\n+|\n+$/g, "")} />
           </div>
         ) : null,
       )}

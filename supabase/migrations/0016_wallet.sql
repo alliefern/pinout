@@ -1,4 +1,4 @@
--- 0014: the credit wallet. One balance shared by every mini app.
+-- 0016: the credit wallet. One balance shared by every mini app.
 -- Assumes 0001 to 0013 are applied. Safe to run twice.
 --
 -- Two buckets:

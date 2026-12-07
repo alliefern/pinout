@@ -1,4 +1,4 @@
--- Character Builder rules from migrations 0016 and 0017. NOTICE "ok ..." lines are the passing checks.
+-- Character Builder rules from migrations 0018 and 0019. NOTICE "ok ..." lines are the passing checks.
 \set ON_ERROR_STOP 1
 \i supabase/tests/helpers.sql
 
@@ -178,7 +178,7 @@ begin
   raise notice 'ok   studio cards need an image and a label; only known fields are kept';
 end $$;
 
--- removal requests (0018)
+-- removal requests (0020)
 do $$
 declare
   owner uuid := pg_temp.new_user('rr_owner');

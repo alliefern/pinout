@@ -12,7 +12,6 @@ import { THEME_BOOT } from "@/lib/prefs";
 import { SITE_URL } from "@/lib/constants";
 import { ToastProvider } from "@/components/ui";
 import { RebrandNotice } from "@/components/RebrandNotice";
-import { MakeoverBanner } from "@/components/MakeoverBanner";
 
 
 export const metadata: Metadata = {
@@ -49,7 +48,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
       </head>
       <body>
-        <MakeoverBanner />
         <ToastProvider>{children}</ToastProvider>
         <RebrandNotice />
       </body>

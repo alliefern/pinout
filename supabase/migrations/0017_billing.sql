@@ -1,8 +1,8 @@
--- 0015_billing: Stripe customers, subscriptions and webhook idempotency.
+-- 0017_billing: Stripe customers, subscriptions and webhook idempotency.
 --
 -- Stripe is the source of truth for who pays for what; these tables are our copy
 -- of it, written only by the webhook (service role). Credits still only move
--- through the wallet functions from 0014.
+-- through the wallet functions from 0016.
 --
 -- The credit rule, in one place (see plan_period() below):
 --   * new subscription or renewal invoice paid -> plan credits reset to that plan's allowance

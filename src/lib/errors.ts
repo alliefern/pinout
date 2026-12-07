@@ -32,6 +32,7 @@ export type PinoutErrorCode =
   | "ai_unavailable"
   | "generation_failed"
   | "billing_off"
+  | "wallet_off"
   | "bad_amount"
   | "too_many_refs"
   | "timeline_limit"
@@ -124,6 +125,8 @@ export function messageFor(code: PinoutErrorCode): string {
       return "That one didn't come out. Your credits are back in your wallet.";
     case "billing_off":
       return "Plans are coming soon. Nothing to buy yet.";
+    case "wallet_off":
+      return "The wallet isn't switched on yet. Check back soon.";
     case "bad_amount":
       return "Whole credits only, up to 10,000 either way.";
     case "too_many_refs":
@@ -189,6 +192,7 @@ const KNOWN: PinoutErrorCode[] = [
   "ai_unavailable",
   "generation_failed",
   "billing_off",
+  "wallet_off",
   "bad_amount",
   "too_many_refs",
   "timeline_limit",

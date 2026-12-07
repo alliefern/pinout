@@ -15,6 +15,51 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-07-cleanup",
+    date: "2026-12-07",
+    title: "Deleted means deleted",
+    notes: [
+      "Delete a message with a file on it and the file is gone from our storage too, not just hidden from chat.",
+      "Files you attach but never send get cleared out after a day.",
+      "Uploads that broke partway (hi, December 4) no longer leave stray copies behind. Those leftovers have been cleared.",
+      "The Makeover in Progress bar is gone. The makeover isn't, it's just done enough to stop apologizing for it.",
+    ],
+    data: "Less of it. We now keep fewer files: deleted, unsent and failed uploads get removed automatically. The privacy page has the details.",
+  },
+  {
+    id: "2026-12-07-tidy-sidebar",
+    date: "2026-12-07",
+    title: "Less scrolling, more rooms",
+    notes: [
+      "Release notes moved to the lightbulb up top, next to settings. The dot still tells you when there's something new.",
+      "Recommended moved to the bottom of the members list on the right, so the rooms list has space to grow.",
+      "On phones, the header shows just the logo so Log out and your avatar fit again.",
+    ],
+    data: "Nothing changes. Stuff moved around; nothing new is stored.",
+  },
+  {
+    id: "2026-12-07-formatting",
+    date: "2026-12-07",
+    title: "Bold moves (and italics, and lists)",
+    notes: [
+      "Hit Aa next to Attach for a formatting bar: bold, italics, strikethrough, links, bullet and numbered lists, quotes and inline code.",
+      "Shortcuts work even with the bar closed: Ctrl/⌘+B, I and K. Shift+Enter keeps a list going.",
+      "If you already type **this** or - lists by hand, they show up formatted now too.",
+      "Links show where they really go. If someone writes [free money](...), you'll see the actual site right next to it.",
+    ],
+    data: "Nothing changes. Formatting is just the characters in your message, stored the same way as before.",
+  },
+  {
+    id: "2026-12-07-music",
+    date: "2026-12-07",
+    title: "#music is open",
+    notes: [
+      "You voted, we built it. #music is for AI-assisted and AI-generated tracks: share a link, say how you made it, swap prompts.",
+      "Audio files can't be uploaded yet, so link to wherever your track lives.",
+    ],
+    data: "Nothing changes. It's a new room; messages there work like every other room.",
+  },
+  {
     id: "2026-12-04-ship-cards",
     date: "2026-12-04",
     title: "Ship cards with actual pictures on them",
