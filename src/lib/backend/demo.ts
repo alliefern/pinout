@@ -11,6 +11,7 @@ import { describeForSummary } from "../summary";
 import { mergeBuildLog } from "../buildlog";
 import { fallbackTitle, guessCategory, ruleCheck } from "../promptLibrary";
 import { PinoutError } from "../errors";
+import { normalizeBlogInput, parseYouTube } from "../feeds";
 import type {
   AdminDigestInput,
   AdminNote,
@@ -25,6 +26,8 @@ import type {
   PollVote,
   PresenceState,
   Profile,
+  ProfileFeed,
+  ProfileLink,
   Reaction,
   Room,
   Sponsor,
@@ -59,6 +62,41 @@ interface DB {
   checkins: { id: string; user_id: string; note: string; created_at: string }[];
   library: LibraryPrompt[];
   prompt_saves: { user_id: string; prompt_id: string }[];
+  // profile page (added later; filled in by pageData() on older boards)
+  profile_pages?: Record<string, string>;
+  profile_links?: ProfileLink[];
+  profile_feeds?: ProfileFeed[];
+}
+
+/** Profile-page tables, with mara.builds' example page on first use. */
+function pageData(db: DB) {
+  if (!db.profile_pages || !db.profile_links || !db.profile_feeds) {
+    db.profile_pages ??= {
+      "bot-mara": `<h2>hi, i'm mara <font color="hotpink">♥</font></h2>
+<p>I build <b>tiny SaaS</b> from a café in Lisbon. Current obsession: onboarding emails that sound like a <i>person</i> wrote them.</p>
+<ul><li>3 products shipped this year</li><li>1 still has users (hi!)</li><li>∞ coffees</li></ul>
+<blockquote>Ship it ugly, fix it in public.</blockquote>
+<center><marquee>✦ now playing: the sound of a Stripe webhook finally working ✦</marquee></center>`,
+    };
+    db.profile_links ??= [
+      { id: "lnk-mara-1", user_id: "bot-mara", position: 1, title: "Inbox Whisperer", note: "Onboarding emails that don't sound like a robot", url: "https://example.com/inbox-whisperer", image_url: null, created_at: ago(9000) },
+      { id: "lnk-mara-2", user_id: "bot-mara", position: 2, title: "My newsletter", note: "Every Friday: one thing I shipped, one thing I broke", url: "https://example.com/newsletter", image_url: null, created_at: ago(8000) },
+      { id: "lnk-mara-3", user_id: "bot-mara", position: 3, title: "Book a teardown", note: null, url: "https://example.com/teardown", image_url: null, created_at: ago(7000) },
+    ];
+    db.profile_feeds ??= [
+      {
+        user_id: "bot-mara",
+        kind: "blog",
+        source: "https://example.com/blog",
+        item: { title: "The trailing slash that ate my weekend", url: "https://example.com/blog/trailing-slash", published_at: ago(2 * 1440), summary: "A Stripe webhook, a 308 redirect and 41 hours I will never get back.", site: "example.com" },
+        fetched_at: ago(60),
+        refresh_after: ago(-300),
+        updated_at: ago(60),
+      },
+    ];
+    save(db);
+  }
+  return { pages: db.profile_pages!, links: db.profile_links!, feeds: db.profile_feeds! };
 }
 
 const id = () => crypto.randomUUID();
@@ -597,6 +635,101 @@ export const demoBackend: Backend = {
   async uploadAvatar(file) {
     // already shrunk to a ~50KB square, so it always fits in localStorage
     return fileToDataUrl(await normalizeAvatar(file));
+  },
+
+  async getAboutHtml(userId) {
+    return pageData(load()).pages[userId] ?? "";
+  },
+  async saveAboutHtml(html) {
+    const u = requireUid();
+    const db = load();
+    pageData(db).pages[u] = html.slice(0, 5000);
+    save(db);
+  },
+  async uploadPageImage() {
+    // demo boards live in localStorage, which can't hold pictures for long
+    throw new PinoutError("bad_type", "Pictures in the About box work on the live site, not in the demo.");
+  },
+  async listProfileLinks(userId) {
+    return pageData(load())
+      .links.filter((l) => l.user_id === userId)
+      .sort((a, b) => a.position - b.position);
+  },
+  async saveProfileLink(input) {
+    const u = requireUid();
+    const db = load();
+    const { links } = pageData(db);
+    const url = normalizeBlogInput(input.url);
+    if (!url) throw new PinoutError("bad_url", "That link doesn't look right. Try https://your-thing.com");
+    const title = input.title.trim().slice(0, 60);
+    if (!title) throw new PinoutError("empty", "Give the link a title.");
+    const row = { title, note: input.note?.trim() ? input.note.trim().slice(0, 100) : null, url, image_url: input.image_url ?? null };
+    let out: ProfileLink;
+    if (input.id) {
+      const i = links.findIndex((l) => l.id === input.id && l.user_id === u);
+      if (i < 0) throw new PinoutError("not_found");
+      out = links[i] = { ...links[i], ...row };
+    } else {
+      const mine = links.filter((l) => l.user_id === u);
+      if (mine.length >= 12) throw new PinoutError("rate_limit", "12 links is the max. Make the best ones count.");
+      out = { id: id(), user_id: u, position: mine.length + 1, created_at: new Date().toISOString(), ...row };
+      links.push(out);
+    }
+    save(db);
+    return out;
+  },
+  async deleteProfileLink(linkId) {
+    const u = requireUid();
+    const db = load();
+    db.profile_links = pageData(db).links.filter((l) => !(l.id === linkId && l.user_id === u));
+    save(db);
+  },
+  async reorderProfileLinks(ids) {
+    const u = requireUid();
+    const db = load();
+    pageData(db).links.forEach((l) => {
+      const i = ids.indexOf(l.id);
+      if (l.user_id === u && i >= 0) l.position = i + 1;
+    });
+    save(db);
+  },
+  async uploadLinkImage(file) {
+    return fileToDataUrl(await normalizeAvatar(file, 160));
+  },
+  async listProfileFeeds(userId) {
+    return pageData(load()).feeds.filter((f) => f.user_id === userId);
+  },
+  async setProfileFeed(kind, source) {
+    const u = requireUid();
+    const db = load();
+    const { feeds } = pageData(db);
+    // no server in the demo, so make up a believable latest item from what was typed
+    let item: ProfileFeed["item"];
+    if (kind === "youtube") {
+      const yt = parseYouTube(source);
+      if (!yt) throw new PinoutError("bad_source");
+      const vid = yt.type === "video" ? yt.id : "aqz-KE-bpKQ";
+      item = { title: yt.type === "video" ? "Your video (the live site shows its real title)" : "Your latest upload (the live site reads your channel)", url: `https://www.youtube.com/watch?v=${vid}`, video_id: vid };
+    } else {
+      const url = normalizeBlogInput(source);
+      if (!url) throw new PinoutError("bad_source");
+      const site = new URL(url).hostname.replace(/^www\./, "");
+      item = { title: "Your latest post (the live site reads your feed)", url, site, published_at: new Date().toISOString(), summary: "In the demo this is a stand-in. On the live site it's the real title, summary and picture." };
+    }
+    const now = new Date().toISOString();
+    const row: ProfileFeed = { user_id: u, kind, source, item, fetched_at: now, refresh_after: now, updated_at: now };
+    db.profile_feeds = [...feeds.filter((f) => !(f.user_id === u && f.kind === kind)), row];
+    save(db);
+    return row;
+  },
+  async clearProfileFeed(kind) {
+    const u = requireUid();
+    const db = load();
+    db.profile_feeds = pageData(db).feeds.filter((f) => !(f.user_id === u && f.kind === kind));
+    save(db);
+  },
+  async refreshProfileFeeds(userId) {
+    return pageData(load()).feeds.filter((f) => f.user_id === userId);
   },
 
   async listRooms() {

@@ -84,3 +84,50 @@ export async function fetchBytes(start: URL, max: number, accept: string): Promi
   }
   return null;
 }
+
+/**
+ * Text from a public URL (HTML pages, RSS/Atom feeds), same SSRF checks and
+ * redirect rules as fetchBytes. Big pages are cut at `maxBytes` instead of
+ * failing: the bits we read (a <head>, the first feed items) come first.
+ */
+export async function fetchText(start: URL, maxBytes: number, accept: string): Promise<{ text: string; type: string; url: URL } | null> {
+  let url = start;
+  for (let hop = 0; hop < 5; hop++) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 6000);
+    try {
+      const res = await fetch(url, {
+        redirect: "manual",
+        signal: ctrl.signal,
+        headers: { "user-agent": "GoneShippingBot/1.0 (+profile feeds)", accept, "accept-language": "en-US,en;q=0.8" },
+      });
+      if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
+        const next = await safeUrl(new URL(res.headers.get("location")!, url).toString());
+        if (!next) return null;
+        url = next;
+        continue;
+      }
+      if (!res.ok || !res.body) return null;
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let text = "";
+      let size = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        text += dec.decode(value, { stream: true });
+        if (size >= maxBytes) {
+          reader.cancel().catch(() => {});
+          break;
+        }
+      }
+      return { text, type: res.headers.get("content-type") || "", url };
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(t);
+    }
+  }
+  return null;
+}

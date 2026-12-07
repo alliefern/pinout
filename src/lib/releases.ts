@@ -15,6 +15,19 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-07-profile-glowup",
+    date: "2026-12-07",
+    title: "Your profile, but make it yours",
+    notes: [
+      "New Page tab in settings. Your profile now has a Featured box: point it at your YouTube channel and it shows your latest video, or at your blog and it shows your latest post with its picture. It keeps itself up to date.",
+      "Link rows, linktree style: a square picture on the left, words on the right, up to 12. Drag them into whatever order you want.",
+      "An About box that takes a little HTML: bold, colors, headings, lists, quotes, dividers, links, your own uploaded pictures, and yes, a marquee. We are bringing it back and we are not sorry.",
+      "Pick your own cursor under Style. Rocket, sparkle, heart, plane and friends. Only you see it, so go wild.",
+      "The careful part: no scripts, embeds, forms or outside pictures in the About box. Every link shows where it actually goes. Pictures are scanned and copied to our storage first, and videos only load from YouTube once someone presses play.",
+    ],
+    data: "New things we keep: your About box text, your link rows and their pictures, and a copy of your latest video or post (title, link, date and a scanned copy of its picture). We check your YouTube or blog every few hours to stay current. Your cursor choice lives in your browser and your profile. Removing a link, the About box or a featured video or post removes it. One honest gap: swap out a link picture and the old one stays in storage until your account is deleted, same as old avatars today. The privacy page has the details.",
+  },
+  {
     id: "2026-12-07-cleanup",
     date: "2026-12-07",
     title: "Deleted means deleted",

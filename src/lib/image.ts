@@ -103,8 +103,8 @@ export function headerArt(url: string | null | undefined): string | null {
   return `url("${url.replace(/["\\\n\r()]/g, "")}")`;
 }
 
-/** Page backgrounds: keep the shape, cap the long side at 2400px, WebP. */
-export async function normalizeBackground(file: File): Promise<File> {
+/** Page backgrounds (and About-box pictures, at a smaller cap): keep the shape, cap the long side, WebP. */
+export async function normalizeBackground(file: File, maxSide = 2400): Promise<File> {
   if (file.size > MAX_INPUT) throw new PinoutError("too_large", "That photo is huge. Try one under 40MB.");
   const looksImage = file.type.startsWith("image/") || /\.(heic|heif|avif|jpe?g|png|gif|webp)$/i.test(file.name);
   if (!looksImage) throw new PinoutError("bad_type", "Pick a photo (JPG, PNG, WebP or HEIC).");
@@ -115,7 +115,7 @@ export async function normalizeBackground(file: File): Promise<File> {
   } catch {
     throw new PinoutError("bad_type", "This browser can't open that format. Try a JPG or PNG.");
   }
-  const scale = Math.min(1, 2400 / Math.max(src.width, src.height));
+  const scale = Math.min(1, maxSide / Math.max(src.width, src.height));
   const w = Math.max(1, Math.round(src.width * scale));
   const h = Math.max(1, Math.round(src.height * scale));
   const canvas = document.createElement("canvas");

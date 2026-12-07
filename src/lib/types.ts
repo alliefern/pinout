@@ -67,6 +67,8 @@ export interface Profile {
   chat_accent?: string | null;
   avatar_frame?: AvatarFrame;
   profile_accent?: ProfileAccent;
+  /** personal: the mouse cursor you see across the site (a preset from lib/cursors.ts) */
+  cursor?: string;
   is_admin: boolean;
   banned_at: string | null;
   last_seen_at: string | null;
@@ -327,4 +329,41 @@ export interface AdminDigestInput {
   mentions: { handle: string; room: string; body: string; at: string }[];
   ideas: { kind: string; title: string; pitch: string; votes: number; at: string }[];
   activity: { messages: number; posters: number; ships: number; new_members: number };
+}
+
+/** A row on your profile page: square picture left, words right. */
+export interface ProfileLink {
+  id: string;
+  user_id: string;
+  position: number;
+  title: string;
+  note: string | null;
+  url: string;
+  /** from our own storage (scanned), never another site */
+  image_url: string | null;
+  created_at: string;
+}
+
+export type FeedKind = "youtube" | "blog";
+
+/** The latest video or post, as the server read it. Pictures are copies in our storage. */
+export interface ProfileFeedItem {
+  title: string;
+  url: string;
+  video_id?: string;
+  image_url?: string;
+  published_at?: string;
+  summary?: string;
+  site?: string;
+  author?: string;
+}
+
+export interface ProfileFeed {
+  user_id: string;
+  kind: FeedKind;
+  source: string;
+  item: ProfileFeedItem | null;
+  fetched_at: string | null;
+  refresh_after: string;
+  updated_at: string;
 }

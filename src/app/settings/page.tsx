@@ -10,12 +10,14 @@ import { isHex, readableOn } from "@/lib/color";
 import { COUNTRIES, pickTimezone } from "@/lib/time";
 import type { AvatarFrame, CardTheme, Profile, ProfileAccent, Socials } from "@/lib/types";
 import { ProfileCard } from "@/components/ProfileCard";
-import { BadgeIcon, BrushIcon, CameraIcon, SOCIAL_ICONS, UserIcon } from "@/components/Icons";
+import { BadgeIcon, BrushIcon, CameraIcon, LinkIcon, SOCIAL_ICONS, UserIcon } from "@/components/Icons";
+import { AboutEditor, FeaturedEditor, LinksEditor } from "@/components/profile/PageEditor";
+import { applyCursor, CURSORS, cursorCss } from "@/lib/cursors";
 import { SiteNav } from "@/components/SiteNav";
 import { Avatar, Flag, FlipButton, useToast } from "@/components/ui";
 import { downloadLaunchPass } from "@/components/chat/Onboarding";
 
-type Tab = "profile" | "style" | "embeds";
+type Tab = "profile" | "page" | "style" | "embeds";
 
 const CHAT_ACCENTS: { label: string; hex: string | null }[] = [
   { label: "Default", hex: null },
@@ -40,7 +42,8 @@ function ColorPill({ value, onChange, label }: { value: string | null | undefine
 
 const TABS: { id: Tab; label: string; hint: string; title: string; Icon: (p: { size?: number }) => React.ReactElement }[] = [
   { id: "profile", label: "Profile", hint: "Photo, name, bio, links", title: "Your profile", Icon: UserIcon },
-  { id: "style", label: "Style", hint: "Frames, themes, backgrounds", title: "Your style", Icon: BrushIcon },
+  { id: "page", label: "Page", hint: "About box, featured, links", title: "Your page", Icon: LinkIcon },
+  { id: "style", label: "Style", hint: "Frames, themes, cursor", title: "Your style", Icon: BrushIcon },
   { id: "embeds", label: "Badges & Embeds", hint: "Share your pin anywhere", title: "Badges & embeds", Icon: BadgeIcon },
 ];
 
@@ -88,6 +91,9 @@ export default function SettingsPage() {
   const [bgBusy, setBgBusy] = useState(false);
   const chatBgFile = useRef<HTMLInputElement>(null);
   const [chatBgBusy, setChatBgBusy] = useState(false);
+  // About box: saved copy and what's in the editor
+  const [about, setAbout] = useState<string | null>(null);
+  const [aboutDraft, setAboutDraft] = useState("");
 
   useEffect(() => {
     setOrigin(process.env.NEXT_PUBLIC_SITE_URL || window.location.origin);
@@ -96,10 +102,19 @@ export default function SettingsPage() {
       if (!p.handle) return router.replace("/chat");
       setMe(p);
       setDraft(p);
+      backend.getAboutHtml(p.id).then(
+        (h) => {
+          setAbout(h);
+          setAboutDraft(h);
+        },
+        () => setAbout(""),
+      );
     });
   }, [router]);
 
-  const dirty = useMemo(() => JSON.stringify(me) !== JSON.stringify(draft), [me, draft]);
+  const profileDirty = useMemo(() => JSON.stringify(me) !== JSON.stringify(draft), [me, draft]);
+  const aboutDirty = about !== null && aboutDraft !== about;
+  const dirty = profileDirty || aboutDirty;
 
   // Escape closes settings and goes back to the board
   useEffect(() => {
@@ -133,6 +148,14 @@ export default function SettingsPage() {
   const save = async () => {
     setBusy(true);
     try {
+      if (aboutDirty) {
+        await backend.saveAboutHtml(aboutDraft);
+        setAbout(aboutDraft);
+      }
+      if (!profileDirty) {
+        toast("Locked in.");
+        return;
+      }
       const p = await backend.updateMyProfile({
         handle: draft.handle,
         country: draft.country,
@@ -148,9 +171,11 @@ export default function SettingsPage() {
         chat_accent: isHex(draft.chat_accent) ? draft.chat_accent : null,
         socials: draft.socials,
         card_theme: draft.card_theme,
+        cursor: draft.cursor ?? "default",
       });
       setMe(p);
       setDraft(p);
+      applyCursor(p.cursor);
       toast("Locked in.");
     } catch (e) {
       toast(e instanceof PinoutError ? e.message : "Couldn't save.");
@@ -384,6 +409,32 @@ export default function SettingsPage() {
             </div>
           )}
 
+          {tab === "page" && (
+            <div className="mt-6 space-y-7">
+              <p className="text-[13px] text-ink-2">
+                Your corner of the internet, in the order it shows on your profile. Featured and links save as you go. The About box saves with the Save button.{" "}
+                <a className="text-link" href={`/u/${me.handle}`} target="_blank" rel="noopener noreferrer">
+                  See your page
+                </a>
+              </p>
+              <section>
+                <h3 className="text-[14px]">Featured</h3>
+                <p className="mt-0.5 mb-3 text-[12.5px] text-ink-3">Your latest YouTube video and your latest blog post, kept current for you.</p>
+                <FeaturedEditor userId={me.id} />
+              </section>
+              <section>
+                <h3 className="text-[14px]">Links</h3>
+                <p className="mt-0.5 mb-3 text-[12.5px] text-ink-3">A square picture on the left, words on the right. Drag the dots to reorder. Up to 12.</p>
+                <LinksEditor userId={me.id} />
+              </section>
+              <section>
+                <h3 className="text-[14px]">About box</h3>
+                <p className="mt-0.5 mb-3 text-[12.5px] text-ink-3">Go full 2006. Light HTML: colors, fonts, lists, a marquee if you must.</p>
+                {about === null ? <div className="skeleton h-[220px] rounded-xl" /> : <AboutEditor value={aboutDraft} onChange={setAboutDraft} />}
+              </section>
+            </div>
+          )}
+
           {tab === "style" && (
             <div className="mt-6 space-y-7">
               <h3 className="settings-group">Avatar</h3>
@@ -592,6 +643,32 @@ export default function SettingsPage() {
                 </button>
               ))}
             </div>
+              </section>
+
+              <h3 className="settings-group">Just for you</h3>
+              <section>
+                <h3 className="text-[14px]">Cursor</h3>
+                <p className="mt-0.5 text-[12.5px] text-ink-3">Your mouse pointer across the site. Only you see it. Hover one to try it on.</p>
+                <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-8">
+                  {CURSORS.map((c) => {
+                    const on = (draft.cursor ?? "default") === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => set("cursor", c.id)}
+                        className="style-pick cursor-pick"
+                        data-on={on}
+                        aria-pressed={on}
+                        style={{ cursor: cursorCss(c.id) }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element -- a 32px SVG from /public */}
+                        {c.id === "default" ? <span className="cursor-pick-normal mono">OS</span> : <img src={`/cursors/${c.id}.svg`} alt="" />}
+                        <span className="mt-1.5 text-[11.5px] font-medium">{c.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </section>
 
               <h3 className="settings-group">Chat</h3>

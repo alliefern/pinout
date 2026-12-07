@@ -19,6 +19,12 @@ export default function Privacy() {
         <ul>
           <li>From Google or GitHub when you sign in: your email address, name and profile picture. We use the email to identify your account. It never shows up on the board.</li>
           <li>What you give us: your public name, country, status, avatar, stack tags, social links and daily note.</li>
+          <li>
+            Your profile page, if you fill it in: your About box, your link rows and their pictures, and the YouTube channel or blog you
+            feature. All of it is public on your profile, because that&apos;s the point. Your cursor choice is saved with your account so
+            it follows you between devices. Only you see it. One gap we haven&apos;t closed yet: when you replace a link picture or take a
+            picture out of your About box, the old copy stays in our storage until your account is deleted, same as old avatars.
+          </li>
           <li>What you post: messages, files, stamps, poll votes, sprint joins and Vote Box ideas.</li>
           <li>Presence: which room you&apos;re in and whether you&apos;re idle. This is live only and isn&apos;t stored.</li>
           <li>Sponsor slot counts: how many times each sponsor card was shown and clicked, in total. We don&apos;t track who clicked.</li>
@@ -99,11 +105,28 @@ export default function Privacy() {
       </section>
 
       <section>
+        <h2>Your featured video and blog post</h2>
+        <p>
+          When you feature a YouTube channel or a blog, our server reads its public feed (and, for a channel name, its public YouTube
+          page) to find your newest video or post. It checks again every few hours when someone visits your profile. We keep the title,
+          link, date, a short summary and a copy of the picture. That picture gets the same nudity scan as any upload, and the old copy
+          is deleted when a newer post replaces it. Pictures on profiles only ever load from our storage, never from someone else&apos;s
+          server, so no outside site learns who looked at your page.
+        </p>
+        <p>
+          A featured video doesn&apos;t load anything from YouTube until a visitor presses play. Then it plays in YouTube&apos;s
+          privacy-enhanced player (youtube-nocookie.com), and from that point YouTube sees that visitor like any other viewer.
+        </p>
+        <p>Remove the feature, or delete your account, and the copy goes with it.</p>
+      </section>
+
+      <section>
         <h2>Who else touches your data</h2>
         <ul>
           <li>Supabase hosts the database, file storage and sign-in.</li>
           <li>Vercel hosts the website.</li>
           <li>Google and GitHub handle sign-in.</li>
+          <li>YouTube and your blog&apos;s host serve the public feeds we read for a featured box. YouTube plays a featured video once a visitor presses play.</li>
           <li>Our moderation provider scans uploaded images.</li>
           <li>Stripe takes payments, only if you buy something.</li>
           <li>
@@ -122,7 +145,7 @@ export default function Privacy() {
       <section>
         <h2>Cookies and local storage</h2>
         <p>
-          We use a sign-in cookie, plus local storage for your theme, sound setting, last room and which tags you&apos;ve already opened. That&apos;s it.
+          We use a sign-in cookie, plus local storage for your theme, cursor, sound setting, last room and which tags you&apos;ve already opened. That&apos;s it.
         </p>
       </section>
 
