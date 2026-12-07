@@ -15,6 +15,18 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-07-cleanup",
+    date: "2026-12-07",
+    title: "Deleted means deleted",
+    notes: [
+      "Delete a message with a file on it and the file is gone from our storage too, not just hidden from chat.",
+      "Files you attach but never send get cleared out after a day.",
+      "Uploads that broke partway (hi, December 4) no longer leave stray copies behind. Those leftovers have been cleared.",
+      "The Makeover in Progress bar is gone. The makeover isn't, it's just done enough to stop apologizing for it.",
+    ],
+    data: "Less of it. We now keep fewer files: deleted, unsent and failed uploads get removed automatically. The privacy page has the details.",
+  },
+  {
     id: "2026-12-07-tidy-sidebar",
     date: "2026-12-07",
     title: "Less scrolling, more rooms",
