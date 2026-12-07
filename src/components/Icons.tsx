@@ -289,3 +289,135 @@ export const BookmarkIcon = ({ filled, ...p }: P & { filled?: boolean }) => (
     <path d="M4.25 2.25h7.5v11.5L8 11l-3.75 2.75z" fill={filled ? "currentColor" : "none"} />
   </Base>
 );
+
+/* Switchboard rail + app arcade. Same 16px grid, 1.5px strokes. */
+export const ChatIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M2.5 3.75a1.25 1.25 0 0 1 1.25-1.25h8.5a1.25 1.25 0 0 1 1.25 1.25v6a1.25 1.25 0 0 1-1.25 1.25H7l-3 2.5V11h-.25A1.25 1.25 0 0 1 2.5 9.75v-6Z" />
+    <path d="M5.25 6.25h5.5M5.25 8.25h3.5" />
+  </Base>
+);
+export const BookIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M3 3.25A1.25 1.25 0 0 1 4.25 2h8.25v10H4.25A1.25 1.25 0 0 0 3 13.25v-10Z" />
+    <path d="M3 13.25A1.25 1.25 0 0 0 4.25 14.5h8.25V12M6 5h4" />
+  </Base>
+);
+export const GridIcon = (p: P) => (
+  <Base {...p}>
+    <rect x="2.25" y="2.25" width="4.5" height="4.5" rx="1" />
+    <rect x="9.25" y="2.25" width="4.5" height="4.5" rx="1" />
+    <rect x="2.25" y="9.25" width="4.5" height="4.5" rx="1" />
+    <rect x="9.25" y="9.25" width="4.5" height="4.5" rx="1" />
+  </Base>
+);
+/** Character Builder: a figure on a stand, like a dress form. */
+export const FigureIcon = (p: P) => (
+  <Base {...p}>
+    <circle cx="8" cy="3.75" r="1.75" />
+    <path d="M5.25 7.25c0-.8.6-1.5 1.5-1.5h2.5c.9 0 1.5.7 1.5 1.5l-.5 3.25h-4.5l-.5-3.25ZM8 10.5v3.25M5.5 13.75h5" />
+  </Base>
+);
+export const LockIcon = (p: P) => (
+  <Base {...p}>
+    <rect x="3.25" y="7" width="9.5" height="6.75" rx="1.5" />
+    <path d="M5.25 7V5a2.75 2.75 0 0 1 5.5 0v2M8 9.75v1.25" />
+  </Base>
+);
+export const CoinIcon = (p: P) => (
+  <Base {...p}>
+    <ellipse cx="8" cy="5" rx="5.25" ry="2.25" />
+    <path d="M2.75 5v6c0 1.25 2.35 2.25 5.25 2.25s5.25-1 5.25-2.25V5M2.75 8c0 1.25 2.35 2.25 5.25 2.25S13.25 9.25 13.25 8" />
+  </Base>
+);
+export const WaveHandIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M5.5 8.5V4a1 1 0 0 1 2 0v3.5M7.5 7V3a1 1 0 0 1 2 0v4M9.5 7.25V4.5a1 1 0 0 1 2 0V9c0 2.75-1.75 4.75-4.25 4.75-1.75 0-2.75-.9-3.75-2.5L2.25 9.2a1 1 0 0 1 1.7-1.05L5.5 10" />
+  </Base>
+);
+export const SwatchIcon = (p: P) => (
+  <Base {...p}>
+    <rect x="2.25" y="2.25" width="4.5" height="11.5" rx="1.25" />
+    <path d="M6.75 5.5 9.9 2.85a1.25 1.25 0 0 1 1.77.15l1.15 1.37a1.25 1.25 0 0 1-.15 1.76L6.75 11" />
+    <path d="M6.75 13.75h5.75a1.25 1.25 0 0 0 1.25-1.25v-2a1.25 1.25 0 0 0-1.25-1.25H11" />
+    <path d="M4.5 11.25v.01" strokeWidth={1.9} />
+  </Base>
+);
+export const FrameIcon = (p: P) => (
+  <Base {...p}>
+    <rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1.5" />
+    <path d="m1.75 10.5 3.5-3 2.75 2.25L10.5 7.5l3.75 3.25" />
+    <circle cx="10.75" cy="5.5" r=".5" fill="currentColor" stroke="none" />
+  </Base>
+);
+export const BoxIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M8 1.75 13.75 4.5v7L8 14.25 2.25 11.5v-7L8 1.75Z" />
+    <path d="M2.25 4.5 8 7.25l5.75-2.75M8 7.25v7" />
+  </Base>
+);
+export const PortraitIcon = (p: P) => (
+  <Base {...p}>
+    <rect x="2.75" y="1.75" width="10.5" height="12.5" rx="1.5" />
+    <circle cx="8" cy="6.5" r="2" />
+    <path d="M4.75 12c.5-1.6 1.7-2.5 3.25-2.5s2.75.9 3.25 2.5" />
+  </Base>
+);
+export const ShipIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M2 10h12l-1.75 3.25H3.75L2 10Z" />
+    <path d="M4 10V7h8v3M6.5 7V4.5h3V7M8 4.5V2.25" />
+  </Base>
+);
+export const DeviceIcon = (p: P) => (
+  <Base {...p}>
+    <rect x="1.75" y="2.75" width="9" height="7" rx="1" />
+    <path d="M4.25 12.75h4M6.25 9.75v3" />
+    <rect x="11.25" y="5.75" width="3" height="7" rx=".75" />
+  </Base>
+);
+export const StickerIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M13.75 9.25V3.5a1.25 1.25 0 0 0-1.25-1.25h-9A1.25 1.25 0 0 0 2.25 3.5v9a1.25 1.25 0 0 0 1.25 1.25h5.75l4.5-4.5Z" />
+    <path d="M9.25 13.75v-3.25a1.25 1.25 0 0 1 1.25-1.25h3.25" />
+  </Base>
+);
+export const FilmIcon = (p: P) => (
+  <Base {...p}>
+    <rect x="2.25" y="2.25" width="11.5" height="11.5" rx="1.5" />
+    <path d="M5 2.25v11.5M11 2.25v11.5M2.25 5.5H5M2.25 8H5M2.25 10.5H5M11 5.5h2.75M11 8h2.75M11 10.5h2.75" />
+  </Base>
+);
+export const WaveformIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M2 8h1M4.75 5.5v5M7.25 3v10M9.75 5v6M12.25 6.75v2.5M14 8h.01" />
+  </Base>
+);
+export const TrophyIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M4.75 2.25h6.5V6a3.25 3.25 0 0 1-6.5 0V2.25Z" />
+    <path d="M4.75 3.75H2.5v1a2.25 2.25 0 0 0 2.4 2.25M11.25 3.75h2.25v1a2.25 2.25 0 0 1-2.4 2.25M8 9.25v2.5M5.25 13.75h5.5l-.5-2h-4.5l-.5 2Z" />
+  </Base>
+);
+
+/* Character Builder */
+export const PinIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M6 2.75h4M7 2.75v3.5L4.75 8.5h6.5L9 6.25v-3.5M8 8.5v4.75" />
+  </Base>
+);
+export const ChevronUpIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M4 10l4-4 4 4" />
+  </Base>
+);
+export const ChevronDownIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M4 6l4 4 4-4" />
+  </Base>
+);
+export const RedoIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M12.75 4.75v3h-3M12.5 7.5A4.75 4.75 0 1 0 11.6 11" />
+  </Base>
+);

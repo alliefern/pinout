@@ -8,6 +8,7 @@ import { SiteNav } from "@/components/SiteNav";
 import { Avatar, Switch, useToast } from "@/components/ui";
 import { TrashIcon } from "@/components/Icons";
 import { SignupsChart } from "@/components/admin/SignupsChart";
+import { GrantCredits } from "@/components/admin/GrantCredits";
 
 const DAY = 86_400_000;
 
@@ -445,6 +446,8 @@ export default function AdminPage() {
             ))}
           </div>
         </section>
+
+        <GrantCredits people={people} />
 
         <section>
           <h2 className="text-[16px]">Banned</h2>

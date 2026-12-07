@@ -25,6 +25,32 @@ export type PinoutErrorCode =
   | "stuck_limit"
   | "need_helper"
   | "already_solved"
+  | "insufficient_credits"
+  | "slot_limit"
+  | "too_many_jobs"
+  | "daily_cap"
+  | "ai_unavailable"
+  | "generation_failed"
+  | "billing_off"
+  | "wallet_off"
+  | "bad_amount"
+  | "too_many_refs"
+  | "timeline_limit"
+  | "bad_asset"
+  | "not_found"
+  | "bad_timeline"
+  | "bad_prompt"
+  | "needs_consent"
+  | "bad_dna"
+  | "bad_idempotency_key"
+  | "idempotency_conflict"
+  | "unknown_action"
+  | "not_a_spend"
+  | "bad_reason"
+  | "bad_user"
+  | "bad_plan"
+  | "bad_mode"
+  | "unknown_subscription"
   | "unknown";
 
 export class PinoutError extends Error {
@@ -85,6 +111,54 @@ export function messageFor(code: PinoutErrorCode): string {
       return "Sign in first.";
     case "not_onboarded":
       return "Finish setting up your pin first.";
+    case "insufficient_credits":
+      return "Not enough credits for that one. Top up in your wallet.";
+    case "slot_limit":
+      return "Your plan's character slots are full. Retire one or upgrade.";
+    case "too_many_jobs":
+      return "Already cooking. Let that one finish first.";
+    case "daily_cap":
+      return "That's the daily limit. Fresh batch tomorrow.";
+    case "ai_unavailable":
+      return "The studio's resting. Back tomorrow.";
+    case "generation_failed":
+      return "That one didn't come out. Your credits are back in your wallet.";
+    case "billing_off":
+      return "Plans are coming soon. Nothing to buy yet.";
+    case "wallet_off":
+      return "The wallet isn't switched on yet. Check back soon.";
+    case "bad_amount":
+      return "Whole credits only, up to 10,000 either way.";
+    case "too_many_refs":
+      return "That's the reference cap for your plan. Remove one first.";
+    case "timeline_limit":
+      return "Your plan gets one timeline per character. Upgrade for more.";
+    case "bad_asset":
+      return "That image isn't available. Upload it again.";
+    case "not_found":
+      return "Couldn't find that. It may have been deleted.";
+    case "bad_timeline":
+      return "The story came back garbled. Try again; no credits were taken.";
+    case "bad_prompt":
+      return "That prompt can't be shot here. Keep it clothed, adult and on the right side of the rules.";
+    case "needs_consent":
+      return "Tick the consent line before the first upload.";
+    case "bad_dna":
+      return "Some of those character settings didn't make sense. Give them another look.";
+    case "bad_idempotency_key":
+      return "That request was missing its receipt number. Try again.";
+    case "idempotency_conflict":
+      return "That request was already used for something else. Try again.";
+    case "unknown_action":
+      return "That action doesn't have a price yet.";
+    case "not_a_spend":
+      return "That charge can't be refunded.";
+    // internal wallet and billing codes; nobody should ever see these
+    case "bad_reason":
+    case "bad_user":
+    case "bad_plan":
+    case "bad_mode":
+    case "unknown_subscription":
     default:
       return "Something shorted out. Try again.";
   }
@@ -111,6 +185,32 @@ const KNOWN: PinoutErrorCode[] = [
   "stuck_limit",
   "need_helper",
   "already_solved",
+  "insufficient_credits",
+  "slot_limit",
+  "too_many_jobs",
+  "daily_cap",
+  "ai_unavailable",
+  "generation_failed",
+  "billing_off",
+  "wallet_off",
+  "bad_amount",
+  "too_many_refs",
+  "timeline_limit",
+  "bad_asset",
+  "not_found",
+  "bad_timeline",
+  "bad_prompt",
+  "needs_consent",
+  "bad_dna",
+  "bad_idempotency_key",
+  "idempotency_conflict",
+  "unknown_action",
+  "not_a_spend",
+  "bad_reason",
+  "bad_user",
+  "bad_plan",
+  "bad_mode",
+  "unknown_subscription",
 ];
 
 /** Map a raw Supabase/Postgres error into a PinoutError. */

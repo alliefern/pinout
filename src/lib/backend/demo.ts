@@ -211,7 +211,8 @@ const BOTS = [
 const BOT_PRESENCE: PresenceState[] = [
   { user_id: "bot-mara", room_id: "room-lounge", idle: false },
   { user_id: "bot-devon", room_id: "room-workbench", idle: false },
-  { user_id: "bot-kofi", room_id: "room-artwork", idle: false },
+  // in the prompt library but still counted in #artwork, so the roster's "in ..." label shows in demo mode
+  { user_id: "bot-kofi", room_id: "room-artwork", idle: false, app: "prompts" },
   { user_id: "bot-lin", room_id: "room-lounge", idle: true },
 ];
 
@@ -649,6 +650,15 @@ export const demoBackend: Backend = {
       };
     }
     const att = input.attachmentId ? pendingAttachments.get(input.attachmentId) ?? null : null;
+    if (input.kind === "studio") {
+      // same rules as post_message in 0019
+      const d = input.data as { label?: string; prompt?: string };
+      const label = String(d?.label ?? "").trim();
+      if (!att || !att.mime.startsWith("image/")) throw new PinoutError("bad_type");
+      if (!label || label.length > 80) throw new PinoutError("empty");
+      const prompt = String(d?.prompt ?? "").trim().slice(0, 600);
+      data = { label, ...(prompt ? { prompt } : {}), app: "characters" };
+    }
     const msg: Message = {
       id: id(),
       room_id: input.roomId,
@@ -1208,6 +1218,15 @@ export const demoBackend: Backend = {
       .map((p) => p.created_at)
       .sort();
   },
+  async requestRemoval(messageId, reason) {
+    const db = load();
+    const m = db.messages.find((x) => x.id === messageId && !x.deleted_at);
+    if (!m || m.kind !== "studio") throw new PinoutError("not_found");
+    const u = requireUid();
+    if (db.moderation_log.some((r) => r.kind === "removal_request" && r.user_id === u && r.detail?.message_id === messageId)) return;
+    logBreaker(db, u, "removal_request", { message_id: messageId, room_id: m.room_id, author_id: m.user_id, excerpt: reason.trim().slice(0, 300) || "No reason given" });
+    save(db);
+  },
   reportBreaker(kind, excerpt, roomId) {
     if (!BREAKER_CODES.has(kind)) return;
     const db = load();
@@ -1281,6 +1300,17 @@ export const demoBackend: Backend = {
 };
 
 const pendingAttachments = new Map<string, Message["attachment"] & object>();
+
+/**
+ * Demo Drop to Chat: hand the chat an image the studio already has (a mock SVG
+ * as a data URL). Mirrors the server's re-scan with the demo's filename rule.
+ */
+export function addDemoAttachment(a: { url: string; name: string; mime: string; size: number }) {
+  if (/nsfw/i.test(a.name)) throw new PinoutError("nsfw");
+  const att = { id: id(), ...a };
+  pendingAttachments.set(att.id, att);
+  return att;
+}
 
 /** Reset the local demo board (used by the tiny reset link in demo mode). */
 export function resetDemo() {

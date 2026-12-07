@@ -10,7 +10,7 @@ import { isOpenStuck } from "./Stuck";
 import { Avatar, Flag } from "../ui";
 import { HoverName } from "./HoverName";
 import { FollowPlus } from "./Follow";
-import { AttachmentView, LinkCards, PollBody, PromptBody, MessageText, ShipBody, StampPicker, StampRow } from "./MessageParts";
+import { AttachmentView, LinkCards, PollBody, PromptBody, StudioBody, MessageText, ShipBody, StampPicker, StampRow } from "./MessageParts";
 
 export interface MessageItemProps {
   message: Message;
@@ -228,6 +228,8 @@ function MessageItemBase(p: MessageItemProps) {
     <ShipBody message={m} author={author} reactions={p.reactions} isMine={isMine} />
   ) : m.kind === "prompt" ? (
     <PromptBody message={m} isMine={isMine} />
+  ) : m.kind === "studio" ? (
+    <StudioBody message={m} isMine={isMine} />
   ) : m.kind === "poll" ? (
     <PollBody message={m} votes={p.votes} meId={p.meId} />
   ) : m.kind === "feedback" ? (
