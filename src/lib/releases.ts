@@ -15,6 +15,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-07-music",
+    date: "2026-12-07",
+    title: "#music is open",
+    notes: [
+      "You voted, we built it. #music is for AI-assisted and AI-generated tracks: share a link, say how you made it, swap prompts.",
+      "Audio files can't be uploaded yet, so link to wherever your track lives.",
+    ],
+    data: "Nothing changes. It's a new room; messages there work like every other room.",
+  },
+  {
     id: "2026-12-04-ship-cards",
     date: "2026-12-04",
     title: "Ship cards with actual pictures on them",

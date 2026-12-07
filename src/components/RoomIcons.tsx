@@ -74,6 +74,15 @@ const ICONS: Record<string, ReactNode> = {
       <circle cx="10.5" cy="5.25" r=".75" pathLength={1} />
     </>
   ),
+  // #music: two beamed notes
+  music: (
+    <>
+      <circle cx="4.75" cy="12" r="1.75" pathLength={1} />
+      <circle cx="11.25" cy="10.5" r="1.75" pathLength={1} />
+      {P("M6.5 12V3.75L13 2.25v8.25")}
+      {P("M6.5 6.25 13 4.75")}
+    </>
+  ),
 };
 
 // rooms added later (from the Vote Box) fall back to a solder pad

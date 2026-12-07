@@ -90,6 +90,7 @@ const ROOMS: Room[] = [
   ["ship-it", "Drop your live links. Hype only, no unsolicited critiques."],
   ["feedback-wanted", "Post a /feedback card, collect stars and notes. Kind and specific."],
   ["artwork", "AI images, video, LoRAs, workflows, and fighting with weird hands."],
+  ["music", "AI-assisted and AI-generated music. Share tracks, prompts and the stems that almost worked."],
 ].map(([slug, description], i) => ({
   id: `room-${slug}`,
   slug,
