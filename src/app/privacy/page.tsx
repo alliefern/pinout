@@ -8,7 +8,7 @@ const CONTACT = CONTACT_EMAIL;
 
 export default function Privacy() {
   return (
-    <LegalPage title="Privacy" updated="December 1, 2026">
+    <LegalPage title="Privacy" updated="December 7, 2026">
       <p>
         Gone Shipping is a public chat room. Anything you post in a room can be read by anyone, signed in or not. Please post like it&apos;s
         on a billboard, because it basically is.
@@ -63,6 +63,33 @@ export default function Privacy() {
       </section>
 
       <section>
+        <h2>Character Builder</h2>
+        <p>If you use Character Builder, we keep what you make in it, and only you can see it:</p>
+        <ul>
+          <li>Your characters: name and the look you set with the controls.</li>
+          <li>
+            Reference photos you upload, plus a record that you ticked &ldquo;this is me, or I have permission&rdquo; and when. Each photo
+            goes through the same nudity check as chat uploads before it&apos;s kept.
+          </li>
+          <li>Story pitches, timelines, and the scene prompts for each shot, including any you edit.</li>
+          <li>The images it makes, and for each one: the prompt, which model tier made it, and what we estimate it cost us.</li>
+        </ul>
+        <p>
+          All of that sits in private storage. Nothing from the studio is public until you press Drop to chat. A drop copies that one
+          image into #artwork, runs the nudity check again, and posts it as you. The prompt goes with it only if you leave &ldquo;Share
+          the prompt&rdquo; on. From then on it&apos;s a chat message like any other: delete it there to take it down.
+        </p>
+        <p>
+          Anyone signed in can ask for a dropped image to be removed. We keep who asked, which message and their reason, so we can
+          review it.
+        </p>
+        <p>
+          Deleting a character deletes its reference photos, images and timelines straight away. Deleting your account deletes all of
+          your characters too.
+        </p>
+      </section>
+
+      <section>
         <h2>Who else touches your data</h2>
         <ul>
           <li>Supabase hosts the database, file storage and sign-in.</li>
@@ -70,6 +97,16 @@ export default function Privacy() {
           <li>Google and GitHub handle sign-in.</li>
           <li>Our moderation provider scans uploaded images.</li>
           <li>Stripe takes payments, only if you buy something.</li>
+          <li>
+            Anthropic (Claude) reads the text it&apos;s asked to check or summarize: prompts shared to the library, the chat behind a Sum
+            up you request, the day&apos;s notes and mentions for the admin digest, and Character Builder prompts.
+          </li>
+          <li>
+            Character Builder&apos;s image and story providers, once real generation is switched on: the image provider (fal) gets the
+            scene prompt, the look you set and your locked reference photos; the story provider (Google) gets your character&apos;s name
+            and story pitch. Right now the studio makes placeholder images and sends nothing to either. We&apos;ll update this page, with
+            the date, before that changes.
+          </li>
         </ul>
       </section>
 

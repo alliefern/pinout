@@ -94,8 +94,8 @@ export const STORY_MODEL: StoryModel = {
   notes: "Pick the cheapest Gemini text model that follows a JSON schema reliably. Confirm the SDK package and structured-output fields in Google's docs.",
 };
 
-/** The mock adapters cost nothing, but they still log a model key so /stats can tell them apart. */
-export const MOCK_MODEL_KEY = "mock";
+/** The mock providers cost nothing, but they still log a model key so /stats can tell them apart. */
+export { MOCK_MODEL_KEY } from "@/lib/ai/providers/mock";
 
 export const isTier = (x: unknown): x is Tier => x === "standard" || x === "premium";
 

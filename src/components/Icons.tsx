@@ -399,3 +399,25 @@ export const TrophyIcon = (p: P) => (
     <path d="M4.75 3.75H2.5v1a2.25 2.25 0 0 0 2.4 2.25M11.25 3.75h2.25v1a2.25 2.25 0 0 1-2.4 2.25M8 9.25v2.5M5.25 13.75h5.5l-.5-2h-4.5l-.5 2Z" />
   </Base>
 );
+
+/* Character Builder */
+export const PinIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M6 2.75h4M7 2.75v3.5L4.75 8.5h6.5L9 6.25v-3.5M8 8.5v4.75" />
+  </Base>
+);
+export const ChevronUpIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M4 10l4-4 4 4" />
+  </Base>
+);
+export const ChevronDownIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M4 6l4 4 4-4" />
+  </Base>
+);
+export const RedoIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M12.75 4.75v3h-3M12.5 7.5A4.75 4.75 0 1 0 11.6 11" />
+  </Base>
+);

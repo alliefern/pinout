@@ -174,6 +174,8 @@ export interface Backend {
   adminSignupTimes(): Promise<string[]>;
   /** the composer blocked a spammy send; record it in the breaker log */
   reportBreaker(kind: string, excerpt: string, roomId: string): void;
+  /** "I want this removed" on a studio card: lands in the admin breaker log */
+  requestRemoval(messageId: string, reason: string): Promise<void>;
 
   // realtime
   connect(userId: string, handlers: RealtimeHandlers): RealtimeConnection;

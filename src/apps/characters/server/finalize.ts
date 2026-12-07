@@ -2,8 +2,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { scanImage } from "@/lib/moderation";
 import { isTier } from "../models";
-import { imageAdapterForProvider } from "../ai/server";
-import type { ImageJob } from "../ai/types";
+import type { ImageRequest } from "@/lib/ai/providers/types";
+import { imageProviderByName } from "./providers";
 import { BUCKET, extFor } from "./storage";
 
 /** After this long a job is called stuck and refunded. */
@@ -49,11 +49,13 @@ export async function finalize(admin: SupabaseClient, row: GenerationRow, now = 
   }
 
   const { data: ch } = await admin.from("characters").select("name").eq("id", row.character_id ?? "").maybeSingle();
-  const job: ImageJob = { tier: isTier(row.tier) ? row.tier : "standard", prompt: row.prompt, refUrls: [], characterName: (ch?.name as string) ?? "", scene: row.prompt };
+  const tier = isTier(row.tier) ? row.tier : "standard";
+  // only the mock reads this back (to redraw); a live provider polls by request id
+  const job: ImageRequest = { prompt: row.prompt, refUrls: [], mockTitle: (ch?.name as string) ?? "", mockCaption: row.prompt };
 
   let status;
   try {
-    status = await imageAdapterForProvider(row.provider, job.tier).status(row.provider_request_id, job);
+    status = await imageProviderByName(row.provider, tier).status(row.provider_request_id, job);
   } catch (e) {
     console.error("[studio] status check failed for", row.id, e instanceof Error ? e.message : e);
     return age > TIMEOUT_MS ? finish(admin, row.id, false, null, "timeout") : row;

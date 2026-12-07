@@ -539,6 +539,9 @@ export const supabaseBackend: Backend = {
   reportBreaker(kind, excerpt, roomId) {
     void getSupabase().rpc("report_breaker", { p_kind: kind, p_excerpt: excerpt, p_room_id: roomId });
   },
+  async requestRemoval(messageId, reason) {
+    must(await getSupabase().rpc("request_removal", { p_message: messageId, p_reason: reason }));
+  },
 
   connect(userId, h: RealtimeHandlers): RealtimeConnection {
     const sb = getSupabase();

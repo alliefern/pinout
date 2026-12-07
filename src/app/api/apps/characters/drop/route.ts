@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
       await cleanup(att.id);
       throw pe;
     }
-    return NextResponse.json({ message, room: roomSlug });
+    return NextResponse.json({ message, room: roomSlug, roomId: room.id });
   } catch (e) {
     return errorResponse(e);
   }

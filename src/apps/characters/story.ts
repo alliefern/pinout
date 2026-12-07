@@ -4,8 +4,11 @@
  * refused with bad_timeline (and the timeline credit is refunded), never repaired
  * into something the person didn't get.
  */
+import type { StructuredRequest } from "@/lib/ai/providers/types";
+import { PinoutError } from "@/lib/errors";
 import { cleanText } from "./dna";
 import { checkScenePrompt, SCENE_MAX } from "./prompt";
+import { mockStoryReply } from "./storyMock";
 
 export const PITCH_MAX = 600;
 export const MIN_NODES = 3;
@@ -85,4 +88,27 @@ export function parseStoryPlan(raw: unknown, maxNodes: number): { ok: true; plan
   }
   if (nodes.length < MIN_NODES) return { ok: false, reason: "too few nodes" };
   return { ok: true, plan: { title, nodes } };
+}
+
+/**
+ * The whole story request, the same on the server and in demo mode: prompt,
+ * schema, validator and the mock's canned reply. A reply that doesn't validate
+ * throws bad_timeline.
+ */
+export function storyRequest({ name, pitch, maxNodes }: { name: string; pitch: string; maxNodes: number }): StructuredRequest<StoryPlan> {
+  const strip = (s: string) => cleanText(s).replace(/[<>]/g, "");
+  return {
+    system: storySystemPrompt(maxNodes),
+    user: `<name>${strip(name).slice(0, 40)}</name>\n<pitch>${strip(pitch).slice(0, PITCH_MAX + 200)}</pitch>`,
+    schema: STORY_SCHEMA as unknown as Record<string, unknown>,
+    validate: (raw) => {
+      const parsed = parseStoryPlan(raw, Math.max(maxNodes, MIN_NODES));
+      if (!parsed.ok) {
+        console.error("[studio] story reply refused:", parsed.reason);
+        throw new PinoutError("bad_timeline");
+      }
+      return parsed.plan;
+    },
+    fixture: () => mockStoryReply({ name, pitch, maxNodes }),
+  };
 }

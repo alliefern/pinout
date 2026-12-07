@@ -123,6 +123,7 @@ export const supabaseStudio: StudioClient = {
   },
   async setLocked(refId, locked) {
     check(await sb().rpc("set_ref_locked", { p_ref: refId, p_locked: locked }));
+    announceStudio();
   },
   async deleteRef(refId) {
     await api("DELETE", `/api/apps/characters/refs?id=${encodeURIComponent(refId)}`);
@@ -137,18 +138,23 @@ export const supabaseStudio: StudioClient = {
   },
   async createTimeline(characterId, pitch) {
     await wallet.run("characters", "timeline", (idem) => api("POST", "/api/apps/characters/timelines", { characterId, pitch, idem }));
+    announceStudio();
   },
   async editNode(nodeId, patch) {
     check(await sb().rpc("edit_node", { p_node: nodeId, p_title: patch.title ?? null, p_prompt_id: patch.promptId ?? null, p_prompt_text: patch.promptText ?? null }));
+    announceStudio();
   },
   async reorderNodes(timelineId, order) {
     check(await sb().rpc("reorder_nodes", { p_timeline: timelineId, p_order: order }));
+    announceStudio();
   },
   async deleteNode(nodeId) {
     check(await sb().rpc("delete_node", { p_node: nodeId }));
+    announceStudio();
   },
   async regenerateNode(nodeId) {
     await wallet.run("characters", "timeline", (idem) => api("POST", "/api/apps/characters/nodes", { nodeId, idem }));
+    announceStudio();
   },
 
   async generate(req) {
@@ -182,10 +188,11 @@ export const supabaseStudio: StudioClient = {
   },
   async setPin(nodeId, generationId, pinned) {
     check(await sb().rpc("set_pin", { p_node: nodeId, p_generation: generationId, p_pinned: pinned }));
+    announceStudio();
   },
 
   async dropToChat(generationId, opts) {
-    const { room } = await api<{ room: string }>("POST", "/api/apps/characters/drop", { generationId, sharePrompt: opts.sharePrompt, room: opts.room });
-    return { room };
+    const { room, roomId } = await api<{ room: string; roomId: string }>("POST", "/api/apps/characters/drop", { generationId, sharePrompt: opts.sharePrompt, room: opts.room });
+    return { room, roomId };
   },
 };

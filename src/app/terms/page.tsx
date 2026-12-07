@@ -8,7 +8,7 @@ const CONTACT = CONTACT_EMAIL;
 
 export default function Terms() {
   return (
-    <LegalPage title="Terms" updated="December 1, 2026">
+    <LegalPage title="Terms" updated="December 7, 2026">
       <p>By signing in to Gone Shipping you agree to these terms. They&apos;re short on purpose.</p>
 
       <section>
@@ -35,6 +35,27 @@ export default function Terms() {
         <p>
           Automated filters block NSFW images, spam and message floods. Admins can delete messages and ban accounts that break these
           rules, with or without warning.
+        </p>
+      </section>
+
+      <section>
+        <h2>Character Builder</h2>
+        <ul>
+          <li>Only upload reference photos of yourself, or of someone who said yes. No photos of anyone under 18.</li>
+          <li>Characters are adults. No kids or teens in any scene, and nothing sexual or revealing. The studio checks every prompt and refuses ones that break this.</li>
+          <li>
+            The images are AI-made. Don&apos;t pass one off as a real photo of a real person, and don&apos;t use one to embarrass, deceive
+            or impersonate anyone.
+          </li>
+          <li>
+            Each image costs credits, shown on the button before you press it. If an image fails or gets blocked by the safety check,
+            those credits go straight back to your wallet.
+          </li>
+        </ul>
+        <p>
+          What you make stays private to you until you drop it into chat. Once it&apos;s dropped, it&apos;s a public post and the rest
+          of these terms apply to it. Delete a character, and its photos, images and timelines go with it. The{" "}
+          <a href="/privacy">privacy page</a> has the details.
         </p>
       </section>
 

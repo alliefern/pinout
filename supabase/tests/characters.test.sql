@@ -177,3 +177,28 @@ begin
   reset role;
   raise notice 'ok   studio cards need an image and a label; only known fields are kept';
 end $$;
+
+-- removal requests (0018)
+do $$
+declare
+  owner uuid := pg_temp.new_user('rr_owner');
+  other uuid := pg_temp.new_user('rr_other');
+  room uuid := (select id from public.rooms where slug = 'artwork');
+  att uuid;
+  msg public.messages;
+  txt public.messages;
+begin
+  insert into public.attachments (user_id, path, url, name, mime, size) values (owner, owner || '/s.svg', 'https://x/s.svg', 's.svg', 'image/svg+xml', 10) returning id into att;
+  perform pg_temp.as_user(owner);
+  msg := public.post_message(room, 'studio', '', '{"label":"Recital"}'::jsonb, null, att);
+  perform pg_temp.as_service();
+  insert into public.messages (room_id, user_id, kind, body) values (room, owner, 'text', 'hello there') returning * into txt;
+  perform pg_temp.as_user(other);
+  perform public.request_removal(msg.id, 'that is my face');
+  perform public.request_removal(msg.id, 'asking twice');
+  perform pg_temp.expect_error(format('select public.request_removal(%L, ''x'')', txt.id), 'not_found');
+  perform pg_temp.as_service();
+  perform pg_temp.eq((select count(*)::int from public.moderation_log where kind = 'removal_request' and user_id = other), 1, 'one request per message');
+  perform pg_temp.eq((select detail ->> 'excerpt' from public.moderation_log where kind = 'removal_request' and user_id = other), 'that is my face', 'reason kept');
+  raise notice 'ok   anyone can ask to remove a studio card, once per card, and only studio cards';
+end $$;

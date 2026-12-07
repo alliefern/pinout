@@ -1,7 +1,7 @@
 import "server-only";
 import { aiConfigured, asData, structuredCall } from "@/lib/ai";
 import { PinoutError } from "@/lib/errors";
-import { aiMode } from "../ai/server";
+import { aiMode } from "@/lib/ai/providers";
 import { checkScenePrompt } from "../prompt";
 
 const SCHEMA = {

@@ -1217,6 +1217,15 @@ export const demoBackend: Backend = {
       .map((p) => p.created_at)
       .sort();
   },
+  async requestRemoval(messageId, reason) {
+    const db = load();
+    const m = db.messages.find((x) => x.id === messageId && !x.deleted_at);
+    if (!m || m.kind !== "studio") throw new PinoutError("not_found");
+    const u = requireUid();
+    if (db.moderation_log.some((r) => r.kind === "removal_request" && r.user_id === u && r.detail?.message_id === messageId)) return;
+    logBreaker(db, u, "removal_request", { message_id: messageId, room_id: m.room_id, author_id: m.user_id, excerpt: reason.trim().slice(0, 300) || "No reason given" });
+    save(db);
+  },
   reportBreaker(kind, excerpt, roomId) {
     if (!BREAKER_CODES.has(kind)) return;
     const db = load();

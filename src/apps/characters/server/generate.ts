@@ -3,7 +3,8 @@ import { PinoutError } from "@/lib/errors";
 import { withCredits } from "@/lib/wallet/server";
 import { IMAGE_MODELS, MOCK_MODEL_KEY, type Tier } from "../models";
 import { buildImagePrompt, SCENE_MAX } from "../prompt";
-import { aiMode, imageAdapterFor } from "../ai/server";
+import { aiMode } from "@/lib/ai/providers";
+import { imageProviderFor } from "./providers";
 import { cleanText, parseDna } from "../dna";
 import { checkPrompt } from "./check";
 import { requireEdit, type Studio } from "./context";
@@ -87,7 +88,7 @@ export async function startGeneration(s: Studio, input: GenerateInput): Promise<
   const mock = aiMode() === "mock";
   const estCost = mock ? 0 : model.estCostUsd;
   // pick the adapter before spending, so a misconfigured live mode refuses for free
-  const adapter = imageAdapterFor(input.tier);
+  const adapter = imageProviderFor(input.tier);
   await checkLoad(s, estCost);
 
   // locked references travel with the request, up to what the model takes
@@ -132,7 +133,7 @@ export async function startGeneration(s: Studio, input: GenerateInput): Promise<
     if (ie || !row) throw ie ?? new PinoutError("unknown");
 
     try {
-      const requestId = await adapter.submit({ tier: input.tier, prompt, refUrls, characterName: ch.name, scene });
+      const requestId = await adapter.submit({ prompt, refUrls, mockTitle: ch.name, mockCaption: scene });
       const { data: running } = await s.admin
         .from("generations")
         .update({ status: "running", provider_request_id: requestId })

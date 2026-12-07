@@ -77,5 +77,7 @@ Works on Kit's free plan. Bots that fill the hidden honeypot field get a fake su
 | Mini apps: registry, manifests, arcade | `src/apps/`, `src/components/apps/`, how-to in `docs/adding-an-app.md` |
 | Credits wallet (`/wallet`), `withCredits()` | `src/lib/wallet/`, `src/components/wallet/`, migration `0014_wallet.sql` |
 | Billing (Stripe, off and Test Mode by default) | `src/lib/billing/`, `src/app/api/billing/`, migration `0015_billing.sql`, `docs/billing-test-mode.md` |
+| Character Builder (studio) | `src/apps/characters/`, `src/app/api/apps/characters/`, migrations `0016`–`0018`, storage bucket `studio` |
+| AI providers (mock, fal, Gemini) and `AI_MODE` | `src/lib/ai/providers/`, model choices in `src/apps/characters/models.ts` |
 | Tests | `npm test` (no network), `npm run test:db` (throwaway local Postgres) |
 | Schema | `supabase/migrations/0001_pinout_init.sql` |

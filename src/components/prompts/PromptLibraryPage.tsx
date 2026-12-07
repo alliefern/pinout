@@ -10,6 +10,9 @@ import { SiteNav } from "../SiteNav";
 import { useInShell } from "../shell/ShellContext";
 import { BookmarkIcon } from "../Icons";
 import { Avatar, FlipButton, Segmented, useToast } from "../ui";
+import { runnableApps } from "@/apps/registry";
+
+const STUDIO_OPEN = runnableApps().some((a) => a.id === "characters");
 
 type Sort = "copied" | "week" | "new";
 type Tab = "all" | "saved" | "yours";
@@ -215,6 +218,7 @@ export function PromptLibraryPage() {
                 onCopy={() => onCopy(p)}
                 onSave={() => toggleSave(p)}
                 onEdit={(patch) => edit(p, patch)}
+                runHref={uid && STUDIO_OPEN ? `/apps/characters?${new URLSearchParams({ prompt: p.body.slice(0, 600), lib: p.id })}` : null}
               />
             ))}
           </div>
@@ -233,6 +237,7 @@ function PromptCard({
   onCopy,
   onSave,
   onEdit,
+  runHref,
 }: {
   p: LibraryPrompt;
   author: Profile | undefined;
@@ -242,6 +247,8 @@ function PromptCard({
   onCopy: () => void;
   onSave: () => void;
   onEdit: (patch: { category?: PromptCategory; remove?: boolean }) => void;
+  /** "Run with Character": the studio with this prompt loaded. null when the studio isn't open here. */
+  runHref: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -296,19 +303,26 @@ function PromptCard({
             </button>
           </>
         ) : (
-          <FlipButton
-            size="sm"
-            variant="ghost"
-            label="Copy"
-            hoverLabel="Copied!"
-            hover={false}
-            flipped={copied}
-            onClick={() => {
-              onCopy();
-              setCopied(true);
-              window.setTimeout(() => setCopied(false), 1600);
-            }}
-          />
+          <>
+            {runHref && (
+              <Link href={runHref} className="mono whitespace-nowrap rounded-md border px-2 text-[10.5px] leading-[26px]" style={{ borderColor: "var(--line-strong)" }}>
+                Run with Character
+              </Link>
+            )}
+            <FlipButton
+              size="sm"
+              variant="ghost"
+              label="Copy"
+              hoverLabel="Copied!"
+              hover={false}
+              flipped={copied}
+              onClick={() => {
+                onCopy();
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 1600);
+              }}
+            />
+          </>
         )}
       </div>
     </article>

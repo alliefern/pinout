@@ -7,8 +7,8 @@ import { wallet } from "@/lib/wallet";
 import { cleanText, DNA_VERSION, parseDna, type Dna } from "../dna";
 import { IMAGE_MODELS, MOCK_MODEL_KEY } from "../models";
 import { checkScenePrompt, SCENE_MAX } from "../prompt";
-import { PITCH_MAX } from "../story";
-import { mockImageAdapter, mockStoryAdapter, mockSvg } from "../ai/mock";
+import { mockImageProvider, mockImageSvg, mockStructuredProvider, svgDataUrl } from "@/lib/ai/providers/mock";
+import { PITCH_MAX, storyRequest } from "../story";
 import { announceStudio, withAccess, type Generation, type Pin, type StudioClient, type StudioEntitlements, type TimelineNode } from "./types";
 
 /**
@@ -108,7 +108,6 @@ async function shrink(file: File, max = 384): Promise<string> {
   return c.toDataURL("image/jpeg", 0.8);
 }
 
-const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 const failRate = () => Number(typeof localStorage !== "undefined" ? localStorage.getItem("goneshipping-mock-fail-rate") ?? 0 : 0) || 0;
 
 export const demoStudio: StudioClient = {
@@ -228,7 +227,7 @@ export const demoStudio: StudioClient = {
     const ch = requireEdit(s0, e, characterId);
     if (e.max_timelines_per_character !== null && s0.timelines.filter((t) => t.character_id === characterId).length >= e.max_timelines_per_character) throw new PinoutError("timeline_limit");
     await wallet.run("characters", "timeline", async () => {
-      const plan = await mockStoryAdapter().plan({ name: ch.name, pitch, maxNodes: e.max_nodes });
+      const plan = await mockStructuredProvider().generateStructured(storyRequest({ name: ch.name, pitch, maxNodes: e.max_nodes }));
       await change((s) => {
         const t = { id: id(), character_id: characterId, title: plan.title, pitch, model: `mock:${MOCK_MODEL_KEY}`, created_at: now() };
         s.timelines.push(t);
@@ -284,7 +283,7 @@ export const demoStudio: StudioClient = {
     const ch = requireEdit(s0, e, t.character_id);
     await wallet.run("characters", "timeline", async () => {
       // the mock has one arc, so a fresh take is the next step's scenes
-      const plan = await mockStoryAdapter().plan({ name: ch.name, pitch: `${t.pitch} ${n.title}`, maxNodes: 6 });
+      const plan = await mockStructuredProvider().generateStructured(storyRequest({ name: ch.name, pitch: `${t.pitch} ${n.title}`, maxNodes: 6 }));
       const fresh = plan.nodes[(n.position + 1) % plan.nodes.length];
       await change((s) => {
         const x = s.nodes.find((y) => y.id === nodeId);
@@ -307,8 +306,8 @@ export const demoStudio: StudioClient = {
     const model = IMAGE_MODELS[req.tier];
     return wallet.run("characters", model.action, async () => {
       // the demo runs the job in the tab; the delay keeps the LEDs honest
-      const adapter = mockImageAdapter({ delayMs: 1200, failRate: failRate() });
-      const job = { tier: req.tier, prompt: scene, refUrls: [], characterName: ch.name, scene };
+      const adapter = mockImageProvider({ delayMs: 1200, failRate: failRate() });
+      const job = { prompt: scene, refUrls: [], mockTitle: ch.name, mockCaption: scene };
       const rid = await adapter.submit(job);
       await sleep(1250);
       const st = await adapter.status(rid, job);
@@ -326,7 +325,7 @@ export const demoStudio: StudioClient = {
         est_cost_usd: 0,
         error: null,
         created_at: now(),
-        url: svgUrl(mockSvg(ch.name, scene)),
+        url: svgDataUrl(mockImageSvg({ title: ch.name, prompt: scene })),
         mime: "image/svg+xml",
       };
       await change((s) => {
@@ -374,6 +373,6 @@ export const demoStudio: StudioClient = {
     const label = (node?.title ?? g.prompt).slice(0, 80);
     const att = addDemoAttachment({ url: g.url, name: `${label}.svg`, mime: g.mime ?? "image/svg+xml", size: g.url.length });
     await demoBackend.postMessage({ roomId: room.id, kind: "studio", body: "", data: { label, ...(opts.sharePrompt ? { prompt: g.prompt } : {}) }, attachmentId: att.id });
-    return { room: room.slug };
+    return { room: room.slug, roomId: room.id };
   },
 };

@@ -12,7 +12,8 @@ import { playClick } from "@/lib/sound";
 import type { Attachment, LinkPreview, Message, PollVote, Profile, Reaction, Stamp } from "@/lib/types";
 import { ShipShareCard } from "../cards";
 import { FileIcon, STAMP_ICONS } from "../Icons";
-import { FlipButton, Lightbox, useToast } from "../ui";
+import { FlipButton, Lightbox, Modal, useToast } from "../ui";
+import { toPinoutError } from "@/lib/errors";
 
 /* ---------------- text with links + `inline code` ---------------- */
 function Links({ text }: { text: string }) {
@@ -345,6 +346,59 @@ export function PromptBody({ message, isMine }: { message: Message; isMine: bool
       <div className="prompt-foot flex justify-end px-2 py-1.5">
         <FlipButton size="sm" variant="ghost" label="Copy" hoverLabel="Copied!" hover={false} flipped={copied} onClick={copy} />
       </div>
+    </div>
+  );
+}
+
+/* ---------------- studio: a Character Builder image dropped into chat ---------------- */
+/** Where "Make your own" goes: the studio with the prompt loaded. */
+export const studioHref = (prompt?: string) => (prompt ? `/apps/characters?prompt=${encodeURIComponent(prompt.slice(0, 600))}` : "/apps/characters");
+
+export function StudioBody({ message, isMine }: { message: Message; isMine: boolean }) {
+  const toast = useToast();
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState("");
+  const [sent, setSent] = useState(false);
+  const label = String(message.data.label ?? "Studio shot");
+  const prompt = typeof message.data.prompt === "string" ? message.data.prompt : undefined;
+  const ask = async () => {
+    try {
+      await backend.requestRemoval(message.id, reason);
+      setSent(true);
+      setAsking(false);
+      toast("Sent to the admins. Thanks for flagging it.");
+    } catch (e) {
+      toast(toPinoutError(e).message);
+    }
+  };
+  return (
+    <div className="studio-card">
+      {message.attachment && <AttachmentView a={message.attachment} />}
+      <div className="px-3 pb-2.5 pt-2">
+        <div className="micro">Character Builder</div>
+        <div className="mt-0.5 text-[13.5px] font-semibold">{label}</div>
+        {prompt && <p className="mt-1 line-clamp-3 text-[12.5px] text-ink-2">{prompt}</p>}
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <a className="key-btn" href={studioHref(prompt)}>
+            Make your own
+          </a>
+          {!isMine && !sent && (
+            <button type="button" className="mono text-[10.5px] text-ink-3 underline" onClick={() => setAsking(true)}>
+              I want this removed
+            </button>
+          )}
+        </div>
+      </div>
+      <Modal open={asking} onClose={() => setAsking(false)} width={380} label="Ask to remove this image">
+        <h2 className="text-[17px]">Ask to remove this image</h2>
+        <p className="mt-1.5 text-[13px] text-ink-2">An admin looks at every request. If it&apos;s your face or your work, say so.</p>
+        <textarea className="field mt-3 w-full text-[16px] sm:text-[13.5px]" rows={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What's wrong with it? (optional)" />
+        <div className="mt-3 flex justify-end">
+          <button type="button" className="key-btn" onClick={ask}>
+            Send to the admins
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }

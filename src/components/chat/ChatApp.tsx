@@ -1,5 +1,6 @@
 "use client";
 
+import { OPEN_ROOM_EVENT } from "@/lib/chatRoom";
 import { createPortal } from "react-dom";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { backend } from "@/lib/backend";
@@ -487,6 +488,16 @@ export function ChatApp({ active, presenceApp }: { active: boolean; presenceApp:
     } catch {}
     tabs.current?.postMessage({ room: id });
   }, []);
+
+  // an app (the studio's Drop to chat) asked to open a room
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const id = (e as CustomEvent<{ roomId?: string }>).detail?.roomId;
+      if (id) switchRoom(id);
+    };
+    window.addEventListener(OPEN_ROOM_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_ROOM_EVENT, onOpen);
+  }, [switchRoom]);
 
   /* ---------- room load ---------- */
   useEffect(() => {

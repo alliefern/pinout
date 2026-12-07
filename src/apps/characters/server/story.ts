@@ -2,8 +2,9 @@ import "server-only";
 import { PinoutError } from "@/lib/errors";
 import { cleanText } from "../dna";
 import { STORY_MODEL } from "../models";
-import { PITCH_MAX, type StoryNode } from "../story";
-import { aiMode, storyAdapter } from "../ai/server";
+import { aiMode } from "@/lib/ai/providers";
+import { PITCH_MAX, storyRequest, type StoryNode } from "../story";
+import { storyProvider } from "./providers";
 import { checkPrompt } from "./check";
 import type { Studio } from "./context";
 
@@ -16,8 +17,8 @@ export function toNodeRows(nodes: StoryNode[]) {
 export async function planStory(s: Studio, name: string, rawPitch: string, maxNodes: number) {
   const pitch = cleanText(rawPitch).slice(0, PITCH_MAX);
   await checkPrompt(pitch, "pitch");
-  const adapter = storyAdapter();
-  const plan = await adapter.plan({ name, pitch, maxNodes });
+  const adapter = storyProvider();
+  const plan = await adapter.generateStructured(storyRequest({ name, pitch, maxNodes }));
   const mock = aiMode() === "mock";
   return { pitch, plan, model: `${adapter.provider}:${adapter.modelKey}`, estCost: mock ? 0 : STORY_MODEL.estCostUsd };
 }

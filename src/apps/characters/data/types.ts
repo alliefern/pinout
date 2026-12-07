@@ -93,7 +93,8 @@ export interface StudioClient {
   listPins(timelineId: string): Promise<Pin[]>;
   setPin(nodeId: string, generationId: string, pinned: boolean): Promise<void>;
 
-  dropToChat(generationId: string, opts: { sharePrompt: boolean; room?: string }): Promise<{ room: string }>;
+  /** room is the slug (for copy), roomId is what chat reopens to */
+  dropToChat(generationId: string, opts: { sharePrompt: boolean; room?: string }): Promise<{ room: string; roomId: string }>;
 }
 
 /** Fired when studio data changes, so the sidebar roster and the workspace stay in step. */
