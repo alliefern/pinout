@@ -958,7 +958,7 @@ export function ChatApp() {
   const typers = [...typing.keys()].map((id) => profiles.get(id)?.handle).filter(Boolean) as string[];
 
   const left = (
-    <div className="flex h-full flex-col gap-4 p-3">
+    <div className="flex flex-col gap-3.5 p-3">
       <RoomList rooms={rooms} roomId={room.id} counts={counts} pulses={pulses} onJoin={switchRoom} />
       <TaggedYou
         items={tags}
@@ -980,8 +980,14 @@ export function ChatApp() {
         }}
       />
       <PromptLibraryLink />
-      <div className="mt-auto space-y-4">
-        <ReleaseNotesButton />
+    </div>
+  );
+
+  // members first; Recommended sits at the bottom of the right column
+  const right = (fill: boolean) => (
+    <div className={`flex flex-col gap-5 ${fill ? "min-h-full" : ""}`}>
+      <Roster />
+      <div className="mt-auto pt-2">
         <SponsorWidget />
       </div>
     </div>
@@ -1006,7 +1012,13 @@ export function ChatApp() {
             {unreadTags > 0 && <span className="release-dot absolute right-1 top-1" aria-hidden="true" />}
           </button>
           <button type="button" onClick={onLogoClick} aria-label="Gone Shipping" className="select-none">
-            <GoneShippingLogo variant="navbar" size={26} />
+            {/* phones get just the mark, so Log out and your avatar fit on one line */}
+            <span className="hidden sm:inline">
+              <GoneShippingLogo variant="navbar" size={26} />
+            </span>
+            <span className="sm:hidden">
+              <GoneShippingLogo variant="favicon" size={30} />
+            </span>
           </button>
           {backend.mode === "demo" && (
             <span className="mono ml-1 hidden rounded border px-1.5 text-[9.5px] leading-[16px] text-ink-3 sm:inline" style={{ borderColor: "var(--line)" }} title="Running on a local demo board until the database is connected">
@@ -1026,6 +1038,7 @@ export function ChatApp() {
                 admin
               </Link>
             )}
+            <ReleaseNotesButton />
             <Link href="/settings" className="icon-btn" aria-label="Profile settings" data-tip="Settings">
               <GearIcon />
             </Link>
@@ -1217,7 +1230,7 @@ export function ChatApp() {
           </main>
 
           <aside className="scroll-quiet hidden w-[236px] flex-none overflow-y-auto p-3 lg:block">
-            <Roster />
+            {right(true)}
           </aside>
         </div>
 
@@ -1234,7 +1247,7 @@ export function ChatApp() {
                   <CloseIcon />
                 </button>
               </div>
-              {drawer === "left" ? left : <Roster />}
+              {drawer === "left" ? left : right(false)}
             </div>
           </>
         )}

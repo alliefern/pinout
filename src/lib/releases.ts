@@ -15,6 +15,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-07-tidy-sidebar",
+    date: "2026-12-07",
+    title: "Less scrolling, more rooms",
+    notes: [
+      "Release notes moved to the lightbulb up top, next to settings. The dot still tells you when there's something new.",
+      "Recommended moved to the bottom of the members list on the right, so the rooms list has space to grow.",
+      "On phones, the header shows just the logo so Log out and your avatar fit again.",
+    ],
+    data: "Nothing changes. Stuff moved around; nothing new is stored.",
+  },
+  {
     id: "2026-12-07-formatting",
     date: "2026-12-07",
     title: "Bold moves (and italics, and lists)",

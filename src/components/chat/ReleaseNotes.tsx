@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { LATEST_RELEASE, RELEASES } from "@/lib/releases";
 import { Modal } from "../ui";
+import { BulbIcon } from "../Icons";
 
 const SEEN_KEY = "goneshipping-release-seen";
 
@@ -10,7 +11,7 @@ function fmt(date: string) {
   return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
-/** Sidebar button: "Release notes", with a dot when there's something you haven't read. */
+/** Header lightbulb that opens the release notes, with a dot when there's something you haven't read. */
 export function ReleaseNotesButton() {
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(false);
@@ -28,10 +29,16 @@ export function ReleaseNotesButton() {
   };
   return (
     <>
-      <button type="button" className="release-btn" onClick={show} aria-haspopup="dialog">
-        <span className="flex-1 text-left">Release notes</span>
-        {unread && <span className="release-dot" aria-label="New" />}
-        <span className="mono text-[10px] text-ink-3">{fmt(RELEASES[0].date).replace(/, \d{4}$/, "")}</span>
+      <button
+        type="button"
+        className="icon-btn relative"
+        onClick={show}
+        aria-haspopup="dialog"
+        aria-label={unread ? `Release notes, new update from ${fmt(RELEASES[0].date)}` : "Release notes"}
+        data-tip="Release notes"
+      >
+        <BulbIcon size={16} />
+        {unread && <span className="release-dot absolute right-[3px] top-[3px]" aria-hidden="true" />}
       </button>
       {open && <ReleaseNotesModal onClose={() => setOpen(false)} />}
     </>
