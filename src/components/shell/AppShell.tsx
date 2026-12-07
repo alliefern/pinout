@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { getApp } from "@/apps/registry";
+import { getApp, isPrivateApp, walletVisible } from "@/apps/registry";
 import { backend } from "@/lib/backend";
 import { bus } from "@/lib/bus";
 import { COPY, formatPin } from "@/lib/constants";
@@ -80,7 +80,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     [me, setMe, unreadTags, headerStart, headerEnd, tool],
   );
 
-  const app = tool && tool !== "chat" && !PUBLIC_TOOLS.has(tool) ? getApp(tool) : null;
+  const app = tool && tool !== "chat" && !PUBLIC_TOOLS.has(tool) ? getApp(tool, me) : null;
   const AppSidebar = app?.Sidebar && app.status !== "soon" ? lazyFor(`${app.id}:sidebar`, app.Sidebar) : null;
 
   const onLogoClick = () => {
@@ -95,7 +95,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isPublic = Boolean(tool && PUBLIC_TOOLS.has(tool));
   const inChat = chrome && tool === "chat";
   const chatAccent = inChat && me && isHex(me.chat_accent) ? me.chat_accent! : null;
-  const presenceApp = tool === "chat" ? null : tool;
+  // a private app never shows up next to anyone's name
+  const presenceApp = tool === "chat" || isPrivateApp(tool) ? null : tool;
 
   // Public tools (the prompt library) render straight away and stay standalone for
   // signed-out visitors. Everything below keeps `children` at the same spot in the
@@ -117,7 +118,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <ShellContext.Provider value={ctx}>
       <InShellContext.Provider value={chrome}>
-        <MaybeWallet userId={me?.id ?? null}>
+        <MaybeWallet userId={me?.id ?? null} enabled={walletVisible(me)}>
         {blocker}
         <div
           className={chrome ? `app-shell flex h-dvh flex-col ${chatAccent ? "has-chat-accent" : ""}` : undefined}
@@ -246,6 +247,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 /** The wallet only exists for signed-in people; signed-out visitors (the public prompt library) skip it. */
-function MaybeWallet({ userId, children }: { userId: string | null; children: ReactNode }) {
-  return userId ? <WalletProvider userId={userId}>{children}</WalletProvider> : <>{children}</>;
+function MaybeWallet({ userId, enabled, children }: { userId: string | null; enabled: boolean; children: ReactNode }) {
+  return userId ? (
+    <WalletProvider userId={userId} enabled={enabled}>
+      {children}
+    </WalletProvider>
+  ) : (
+    <>{children}</>
+  );
 }

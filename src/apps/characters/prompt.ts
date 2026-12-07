@@ -48,6 +48,15 @@ export type ImagePromptInput = {
 };
 
 /** The full prompt sent to the image model. Server only in practice. */
+/**
+ * The reference portrait every character starts with, reshot each time the DNA
+ * is saved. Our words, not a member's, so it skips the model check (the DNA is
+ * controls, and the name already passed the rules). Plain white on white keeps
+ * the face, hair and build easy for the image model to copy into later shots.
+ */
+export const PORTRAIT_SCENE =
+  "Full-body reference photo, standing straight and facing the camera, arms relaxed at the sides, wearing simple white form-fitting pajamas with long sleeves and long pants, on a plain seamless white studio background, soft even lighting, neutral expression.";
+
 export function buildImagePrompt(input: ImagePromptInput): string {
   const name = cleanText(input.name).slice(0, 40) || "the character";
   const parts = [

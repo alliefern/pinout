@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { defaultDna, describeDna, parseDna, SIGNATURE_MAX } from "../src/apps/characters/dna.ts";
 import { buildImagePrompt, checkScenePrompt } from "../src/apps/characters/prompt.ts";
 import { parseStoryPlan } from "../src/apps/characters/story.ts";
-import { endpointFor, IMAGE_MODELS } from "../src/apps/characters/models.ts";
+import { falAppPath, IMAGE_MODELS } from "../src/apps/characters/models.ts";
 import { hash, mockImageProvider, mockImageSvg, mockStructuredProvider } from "../src/lib/ai/providers/mock.ts";
 import { pitchWords } from "../src/apps/characters/storyMock.ts";
 import { storyRequest } from "../src/apps/characters/story.ts";
@@ -84,12 +84,18 @@ test("story plans validate, truncate to the cap, and fail closed", () => {
   assert.equal(parseStoryPlan("nope", 6).ok, false);
 });
 
-test("models fail closed: no verified endpoint means no live endpoint", () => {
+test("image models are verified, priced in credits, and their fal endpoints share an app", () => {
   for (const m of Object.values(IMAGE_MODELS)) {
-    assert.equal(m.verifiedOn === null, m.endpoint === null, `${m.key}: endpoint and verifiedOn go together`);
+    assert.match(m.verifiedOn, /^\d{4}-\d{2}-\d{2}$/, `${m.key}: needs a verified date`);
+    assert.equal(falAppPath(m.editEndpoint), falAppPath(m.textEndpoint), `${m.key}: status URLs use owner/app`);
+    assert.ok(m.credits >= 1 && Number.isInteger(m.credits));
+    assert.ok(m.maxRefs >= 1);
+    const withRefs = m.input("a prompt", ["https://x/a.png", "https://x/b.png"]);
+    assert.equal(withRefs.prompt, "a prompt");
+    assert.deepEqual(withRefs.image_urls, ["https://x/a.png", "https://x/b.png"]);
+    assert.equal(m.input("a prompt", []).image_urls, undefined);
   }
-  assert.equal(endpointFor("standard", {}), null);
-  assert.equal(endpointFor("premium", { FAL_PREMIUM_ENDPOINT: " vendor/model " }), "vendor/model");
+  assert.ok(IMAGE_MODELS.premium.credits > IMAGE_MODELS.standard.credits);
 });
 
 test("mock images are deterministic, escaped and small", () => {

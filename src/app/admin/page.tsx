@@ -9,6 +9,10 @@ import { Avatar, Switch, useToast } from "@/components/ui";
 import { TrashIcon } from "@/components/Icons";
 import { SignupsChart } from "@/components/admin/SignupsChart";
 import { GrantCredits } from "@/components/admin/GrantCredits";
+import Link from "next/link";
+import { APPS } from "@/apps/registry";
+
+const PRIVATE_APPS = APPS.filter((a) => a.status === "private");
 
 const DAY = 86_400_000;
 
@@ -446,6 +450,25 @@ export default function AdminPage() {
             ))}
           </div>
         </section>
+
+        {PRIVATE_APPS.length > 0 && (
+          <section>
+            <h2 className="text-[16px]">Private apps</h2>
+            <p className="mt-1 text-[12.5px] text-ink-3">Admins only. Members can&apos;t see these anywhere, and nothing in them can be dropped to chat.</p>
+            <div className="panel mt-3 divide-y" style={{ borderColor: "var(--line)" }}>
+              {PRIVATE_APPS.map((a) => (
+                <div key={a.id} className="flex items-center justify-between gap-3 px-3 py-2.5" style={{ borderColor: "var(--line)" }}>
+                  <span className="min-w-0 text-[13px]">
+                    {a.name} <span className="text-ink-3">· {a.tagline}</span>
+                  </span>
+                  <Link href={`/apps/${a.id}`} className="text-link mono shrink-0 px-1 py-2 text-[11px]">
+                    open
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         <GrantCredits people={people} />
 

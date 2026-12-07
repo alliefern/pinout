@@ -7,7 +7,11 @@ import { PinIcon } from "@/components/Icons";
 import { useToast } from "@/components/ui";
 import { toPinoutError } from "@/lib/errors";
 import { studio, type Generation } from "../data";
+import { charactersApp } from "../manifest";
 import { DropDialog } from "./DropDialog";
+
+// a private studio keeps everything to itself: no Drop to chat
+const CAN_DROP = charactersApp.status !== "private";
 
 const FAILED: Record<string, string> = {
   nsfw: "Blocked by the safety scan. Credits refunded.",
@@ -42,7 +46,7 @@ export function Shots({
                 alt={labelFor(g)}
                 filename={`${labelFor(g).replace(/[^\w-]+/g, "-").toLowerCase()}.${g.mime === "image/svg+xml" ? "svg" : g.mime?.split("/")[1] ?? "png"}`}
                 footer={labelFor(g)}
-                onDrop={readOnly ? undefined : () => setDropping(g)}
+                onDrop={readOnly || !CAN_DROP ? undefined : () => setDropping(g)}
                 onDelete={
                   readOnly
                     ? undefined

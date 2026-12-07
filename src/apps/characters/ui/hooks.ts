@@ -8,7 +8,9 @@ import { studio, STUDIO_EVENT, type Character, type GenerateRequest, type Genera
 export const BASE = "/apps/characters";
 
 /** Studio links keep the selected character in ?c= so a refresh lands in the same place. */
-export function studioHref(tab: "" | "references" | "gallery", characterId?: string | null, extra: Record<string, string> = {}) {
+export type StudioTab = "" | "references" | "gallery" | "chat";
+
+export function studioHref(tab: StudioTab, characterId?: string | null, extra: Record<string, string> = {}) {
   const q = new URLSearchParams({ ...(characterId ? { c: characterId } : {}), ...extra }).toString();
   return `${BASE}${tab ? `/${tab}` : ""}${q ? `?${q}` : ""}`;
 }
@@ -16,9 +18,9 @@ export function studioHref(tab: "" | "references" | "gallery", characterId?: str
 export function useStudioParams() {
   const sp = useSearchParams();
   const path = usePathname();
-  const tab = path.endsWith("/references") ? "references" : path.endsWith("/gallery") ? "gallery" : "";
+  const tab: StudioTab = path.endsWith("/references") ? "references" : path.endsWith("/gallery") ? "gallery" : path.endsWith("/chat") ? "chat" : "";
   return {
-    tab: tab as "" | "references" | "gallery",
+    tab,
     characterId: sp.get("c"),
     creating: sp.get("new") === "1",
     prompt: sp.get("prompt"),

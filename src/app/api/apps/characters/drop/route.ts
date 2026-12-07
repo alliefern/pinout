@@ -3,7 +3,7 @@ import { errorResponse } from "@/lib/apps/server";
 import { PinoutError } from "@/lib/errors";
 import { scanImage } from "@/lib/moderation";
 import { fallbackTitle } from "@/lib/promptLibrary";
-import { asUser, readJson, studioOpen, studioRequest, uuid } from "@/apps/characters/server/context";
+import { asUser, readJson, studioOpen, studioPrivate, studioRequest, uuid } from "@/apps/characters/server/context";
 import type { GenerationRow } from "@/apps/characters/server/finalize";
 import { BUCKET, extFor } from "@/apps/characters/server/storage";
 
@@ -20,7 +20,8 @@ const DEFAULT_ROOM = "artwork";
  * Anything that fails after the copy deletes the copy, so nothing public is left behind.
  */
 export async function POST(req: NextRequest) {
-  if (!(await studioOpen())) return NextResponse.json({ code: "not_found" }, { status: 404 });
+  // while the studio is private, nothing it makes goes anywhere near chat
+  if (studioPrivate() || !(await studioOpen())) return NextResponse.json({ code: "not_found" }, { status: 404 });
   try {
     const s = await studioRequest(req);
     const b = await readJson(req);

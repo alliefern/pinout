@@ -14,8 +14,11 @@ export type Shelf = (typeof SHELVES)[number]["id"];
  * - beta: same as live, with a BETA tag
  * - soon: a locked tile in the arcade, not in the rail, the route says "soon"
  * - dev:  only on local dev and Vercel previews, never in production
+ * - private: admins only, everywhere, at its URL. Never listed: no rail, arcade,
+ *   prompt library link, roster label or chat drop. For trying an app for real
+ *   (real AI, real database) before anyone else knows it exists.
  */
-export type AppStatus = "live" | "beta" | "soon" | "dev";
+export type AppStatus = "live" | "beta" | "soon" | "dev" | "private";
 
 type Lazy = () => Promise<{ default: ComponentType }>;
 

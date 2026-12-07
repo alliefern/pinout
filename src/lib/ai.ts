@@ -5,6 +5,8 @@ export const aiConfigured = Boolean(process.env.ANTHROPIC_API_KEY);
 
 // Override with AI_MODEL if you want a different Claude model (PINOUT_AI_MODEL still works).
 const MODEL = process.env.AI_MODEL || process.env.PINOUT_AI_MODEL || "claude-opus-5-5";
+/** The Claude model every text call uses, for logs and /stats. */
+export const AI_MODEL_ID = MODEL;
 
 let client: Anthropic | null = null;
 function getClient() {

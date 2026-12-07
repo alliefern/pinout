@@ -8,9 +8,9 @@ The short version: **staging is a separate Supabase project, a Vercel preview, m
 
 | Command | What it covers | Needs |
 | --- | --- | --- |
-| `npm test` | DNA, prompt rules, story validation, mock AI, the go-live switches (`test/ai-mode.test.mjs`), Stripe webhook decisions, wallet rules | Nothing. No network. |
-| `npm run test:db` | Every migration on a throwaway Postgres: wallet, billing, characters, the two-spends race, webhook replay, generations finishing once | Local PostgreSQL 16 (`initdb`, `pg_ctl`, `psql`) |
-| `npm run test:e2e` | The whole Character Builder flow in a real browser, in demo mode with mock AI. 14 steps, from building a character to deleting it, including `MOCK_FAIL_RATE=1` refunds. | A dev server with empty env, and Playwright (below) |
+| `npm test` | DNA, prompt rules, story validation and briefs, the prompt chat contract, mock AI, the fal provider against a fake fetch, the go-live switches (`test/ai-mode.test.mjs`), Stripe webhook decisions, wallet rules | Nothing. No network. |
+| `npm run test:db` | Every migration on a throwaway Postgres: wallet, billing, characters, portraits, your own milestones, the chat counter, the two-spends race, webhook replay, generations finishing once | Local PostgreSQL 16 (`initdb`, `pg_ctl`, `psql`) |
+| `npm run test:e2e` | The whole Character Builder flow in a real browser, in demo mode with mock AI. 17 steps: hidden from non-admins, the auto portrait, story questions, your own milestone, the prompt chat, `MOCK_FAIL_RATE=1` refunds, through to deleting the character. | A dev server with empty env, and Playwright (below) |
 
 For the end-to-end run:
 
@@ -31,7 +31,7 @@ The end-to-end test runs in **demo mode** (everything in your browser's localSto
 Don't share a database with production. A staging bug that deletes rows should delete fake rows.
 
 1. Create a new Supabase project, for example `gone-shipping-staging`.
-2. In its SQL editor, run every file in `supabase/migrations/` **in order**, `0001` through `0020`. The migrations create the storage buckets too, including the private `studio` bucket.
+2. In its SQL editor, run every file in `supabase/migrations/` **in order**, `0001` through `0021`. The migrations create the storage buckets too, including the private `studio` bucket.
 3. Authentication > Providers: turn on Google and GitHub (test OAuth apps are fine). Authentication > URL Configuration: add your staging URL plus `/auth/callback`.
 4. Make yourself admin after signing in once: `update public.profiles set is_admin = true where handle = 'your-handle';`
 
@@ -50,7 +50,7 @@ In Vercel, Project Settings > Environment Variables, set these **for Preview onl
 | `STRIPE_SECRET_KEY` | `sk_test_...` |
 | `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_*` | from Stripe **Test Mode** (see `docs/billing-test-mode.md`) |
 
-Leave `FAL_KEY`, `GEMINI_API_KEY`, `GEMINI_STORY_MODEL`, `AI_DAILY_BUDGET_USD` and `BILLING_LIVE_ENABLED` **unset** on Preview. Character Builder has `status: "dev"`, which shows on previews and never in production.
+Leave `FAL_KEY`, `AI_DAILY_BUDGET_USD` and `BILLING_LIVE_ENABLED` **unset** on Preview. Character Builder has `status: "private"`: admins only, everywhere, and listed nowhere (no rail, arcade, roster label, prompt library link or Drop to chat). Admins open it from **/admin > Private apps**.
 
 Things to know about previews:
 
@@ -62,75 +62,77 @@ Things to know about previews:
 
 Sign in on the preview and check each one. Most also show up in the Supabase table editor.
 
-- [ ] The wallet shows 5 starter credits, and the studio header says **MOCK AI**.
-- [ ] Create a character. A second one is refused on the free plan.
+- [ ] Signed in as a non-admin: `/apps/characters` says "No app on that pin", and nothing mentions the studio anywhere.
+- [ ] As an admin, /admin > Private apps > open. The wallet shows 5 starter credits, and the studio header says **MOCK AI**.
+- [ ] Create a character. You land on References, a reference portrait shoots itself (1 credit) and is filed there, locked. A second character is refused on the free plan.
+- [ ] Edit DNA, Save DNA: a new portrait replaces the old one in References (1 credit); the old one stays in the Gallery.
 - [ ] References: uploads are refused until you tick consent (the server checks too, not just the button). After uploading, the files are in the `studio` bucket under your user id, not in `attachments`.
-- [ ] Map a story: 1 credit, 3 or more nodes, and a `timelines` row.
+- [ ] Answer the story questions, Generate storyline & prompts: 1 credit, the milestone count you picked, and a `timelines` row with the answers in `brief`.
+- [ ] Add a milestone by hand: free, appended at the end.
+- [ ] Prompt chat: a reply with prompts, Run prompt lands in the Gallery (1 credit). `studio_chat_usage` has a count for today and nothing you typed.
 - [ ] Generate: 1 credit. A `generations` row goes from queued to running to succeeded, with `model_key = mock`. The image appears in the `studio` bucket.
 - [ ] Set `MOCK_FAIL_RATE=1` and redeploy. Every generation fails, every credit comes back, and the ledger shows a refund per failure. Then set it back to `0`.
 - [ ] A scene with kids in it is refused before any credit moves.
-- [ ] Drop to chat: the image is copied into `attachments`, and the card shows in #artwork for a second account too. "Share the prompt" off really leaves the prompt out.
-- [ ] "I want this removed" on someone else's card writes a `moderation_log` row.
+- [ ] No Drop to chat button anywhere while the studio is private (the drop route answers 404 too).
 - [ ] Delete the character. Its rows **and** its files in the `studio` bucket are gone.
 - [ ] Stripe Test Mode purchase with card `4242 4242 4242 4242` grants credits. Resending the same event from the Stripe dashboard grants nothing.
 - [ ] Hit the sweeper with curl (section 2). It answers with counts, and a wrong secret gets a 404.
 
 ## 4. Going live
 
-Turning on real AI or real money takes deliberate changes in **several places**. Missing any one of them means mock, or a polite refusal, never a surprise bill:
+The studio is built to go live **privately first**: production, real AI, real money from your own fal and Anthropic accounts, but only admins can open it. Members see nothing until its `status` changes in code.
 
-- AI needs **all** of these:
-  - `AI_MODE` set to exactly `live`.
-  - A non-preview deploy.
-  - The provider key.
-  - A verified endpoint.
-  - `AI_DAILY_BUDGET_USD`.
-  - The provider code written: `src/lib/ai/providers/fal.ts` and `gemini.ts` are stubs that refuse today.
-- Money needs `BILLING_ENABLED=true` **and** `BILLING_LIVE_ENABLED=true` **and** an `sk_live_` key. A live key is refused without the second flag.
-- The app needs a code change, its registry `status`, before production shows it at all.
+Real AI needs **all** of these, and missing any one means mock or a polite refusal, never a surprise bill:
+
+- `AI_MODE` set to exactly `live`, on a non-preview deploy.
+- `AI_DAILY_BUDGET_USD` set. It counts images, timelines and prompt chat messages, by estimate.
+- `FAL_KEY` for images. Stories and the prompt chat use the existing `ANTHROPIC_API_KEY`.
+
+Money needs `BILLING_ENABLED=true` **and** `BILLING_LIVE_ENABLED=true` **and** an `sk_live_` key.
+
+### The models (checked December 7, 2026)
+
+`src/apps/characters/models.ts` has the endpoints and prices, read off fal.ai's own pages that day:
+
+- **Standard, 1 credit:** FLUX.2 klein 9B (`fal-ai/flux-2/klein/9b/edit` with references, `fal-ai/flux-2/klein/9b` without). About $0.01 per megapixel in and out, so a few cents a shot. FLUX's own safety checker is on.
+- **Premium, 3 credits:** Nano Banana 2 (`fal-ai/nano-banana-2/edit`, `fal-ai/nano-banana-2`), Google's model through fal. $0.08 an image at 1K.
+- **Stories and the prompt chat:** Claude, through the same helper as Sum up. A timeline is estimated at $0.10, a chat message at $0.02.
+
+Jobs go through fal's queue: submit, then the status route polls until done. fal's image links are temporary, so finished images are copied into the private `studio` bucket straight away.
+
+Prices change. Recheck fal's pages before raising credit prices or the budget.
 
 ### Before anything (Allie, in the vendor dashboards; the app can't do these)
 
-1. **fal.ai:** a modest prepaid balance, a spending cap, and usage alerts. Reviews of fal's account handling are mixed, so don't park a big balance there.
-2. **Google Cloud:** a budget with alerts on the project that owns `GEMINI_API_KEY`.
-3. **Stripe:** account activated for live payments, live products and prices created, and a live webhook endpoint pointing at production.
-4. **Privacy and terms** reviewed and current, with the AI providers named.
-
-### Write and check the live AI providers
-
-1. Read each model's page on fal.ai and Google's docs **on the day**. Fill in `endpoint` and `verifiedOn` in `src/apps/characters/models.ts` (or use `FAL_STANDARD_ENDPOINT` / `FAL_PREMIUM_ENDPOINT`), and correct `estCostUsd`.
-2. Write `src/lib/ai/providers/fal.ts` and `gemini.ts` against the interfaces in `types.ts`.
-3. Try them **locally against the staging Supabase**, not on a preview (previews force mock):
-
-   ```bash
-   AI_MODE=live AI_DAILY_BUDGET_USD=1 FAL_KEY=... GEMINI_API_KEY=... GEMINI_STORY_MODEL=... npm run build && npm start
-   ```
-
-   Make one timeline and one image of each tier. Check the `generations` rows: the real model key, a sensible `est_cost_usd`, and the image in the `studio` bucket.
+1. **fal.ai:** create a key, load a modest balance, and set a spending limit and usage alerts.
+2. **Anthropic Console:** a monthly spend limit on the key Gone Shipping already uses.
+3. **Image scanning:** production's `NSFW_PROVIDER` is unset, which means uploads (chat and References) are **not really scanned** yet. Add Sightengine keys and set `NSFW_PROVIDER` before any member gets access. Admin-only testing is fine without.
+4. **Stripe (later, for members):** account activated, live products and prices, a live webhook endpoint.
 
 ### Production, in this order
 
 Set each variable **for Production only**, then redeploy. Vercel only reads env changes on a new deploy.
 
-1. In the production Supabase, run any migrations it doesn't have yet, in order (`0016` to `0020` for these phases).
-2. `CRON_SECRET`. Then check Vercel's Cron Jobs tab shows the sweeper.
-3. `AI_DAILY_BUDGET_USD`, for example `5` for the first week. Start low.
-4. `FAL_KEY`, `GEMINI_API_KEY`, `GEMINI_STORY_MODEL`, plus the endpoint overrides if you used them.
-5. `AI_MODE=live`. This is the AI switch.
-6. Stripe live: `STRIPE_SECRET_KEY` (`sk_live_...`), `STRIPE_WEBHOOK_SECRET` (the live endpoint's), and the live `STRIPE_PRICE_*`. Then `BILLING_ENABLED=true` and `BILLING_LIVE_ENABLED=true`. This is the money switch.
-7. In code, through a reviewed PR: Character Builder's `status` in `src/apps/characters/manifest.ts` goes from `dev` to `beta`. Later, once it's earned it, from `beta` to `live`.
+1. In the production Supabase, run the migrations it doesn't have yet, in order (`0016` to `0021`).
+2. `CRON_SECRET` (any long random string). Check Vercel's Cron Jobs tab shows the sweeper.
+3. `AI_DAILY_BUDGET_USD`, for example `5` for the first week.
+4. `AI_MODE=live`.
+5. `FAL_KEY`. Until it's there, images refuse with "AI is unavailable" and refund; stories and the chat already work.
+6. Open /admin > Private apps > Character Builder and try it.
+7. For members, later, through a reviewed PR: `status` in `src/apps/characters/manifest.ts` from `private` to `beta`, plus Stripe live (`STRIPE_*`, `BILLING_ENABLED`, `BILLING_LIVE_ENABLED`).
 
 ### First-day checks
 
-- [ ] fal and Google spend caps and alerts are on (check them, don't assume).
-- [ ] `AI_DAILY_BUDGET_USD` is set. The studio header no longer says MOCK AI.
-- [ ] **One real generation** of each tier: a real image, a `generations` row with a real model key and cost, and the credits in the ledger.
-- [ ] **One real $15 Studio Pass payment**, then refund it in the Stripe dashboard **and cancel the subscription there too**. Heads-up: the app doesn't listen for refunds yet, only checkouts, invoices and subscription changes. So the refund alone leaves the plan credits in the wallet. Canceling the subscription makes them expire at the end of the period (plus a day of grace), or an admin adjustment can take them back sooner. Check the ledger matches what you expect.
+- [ ] fal and Anthropic spend limits and alerts are on (check them, don't assume).
+- [ ] The studio header no longer says MOCK AI.
+- [ ] **One real shot** of each tier: a real image, a `generations` row with a real model key and cost, and the credits in the ledger.
+- [ ] One storyline and a few prompt chat messages.
 - [ ] The sweeper ran: Vercel's cron logs, or its JSON answer.
-- [ ] Tomorrow, compare the vendor dashboards' real spend with the sum of `est_cost_usd`. If they're far apart, fix `estCostUsd` in `models.ts`, because the budget kill switch counts estimates.
+- [ ] Tomorrow, compare fal's and Anthropic's real spend with the estimates (`est_cost_usd` on `generations` and `timelines`, and `studio_chat_usage`). If they're far apart, fix `estCostUsd` in `models.ts` or `CHAT_EST_COST_USD` in `chat.ts`, because the budget counts estimates.
+- [ ] Later, before members: one real $15 Studio Pass payment, then refund it in Stripe **and cancel the subscription there too** (the app doesn't listen for refunds yet).
 
 ### If something goes wrong
 
-- **Stop AI spend:** set `AI_MODE=mock` (or `AI_DAILY_BUDGET_USD=0`) and redeploy. Paid AI calls stop. Jobs already queued with a real vendor are refunded when they're next checked (the mock can't poll them), so members don't pay for anything they don't get.
-- **Stop payments:** set `BILLING_ENABLED=false` and redeploy. Checkout, portal and webhook routes answer 404. Stripe retries webhooks for days, so nothing is lost when you turn it back on.
-- **Hide the app:** set its `status` back to `dev` and deploy.
+- **Stop AI spend:** set `AI_MODE=mock` (or `AI_DAILY_BUDGET_USD=0`) and redeploy. New paid calls stop. Jobs already queued at fal keep being checked with `FAL_KEY` until they finish or refund, because they're already paid for; remove `FAL_KEY` too if you want them refunded instead.
+- **Stop payments:** set `BILLING_ENABLED=false` and redeploy.
+- **Hide the app from admins too:** set its `status` to `dev` (previews only) or `soon` and deploy.

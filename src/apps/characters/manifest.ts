@@ -7,8 +7,9 @@ export const charactersApp: AppManifest = {
   tagline: "Build a character once, then shoot their whole story.",
   shelf: "people",
   icon: FigureIcon,
-  // dev until the studio ships: hidden in production, visible on previews.
-  status: "dev",
+  // private: admins only, everywhere, at /apps/characters. Listed nowhere, and
+  // no drop to chat, until it's approved for members.
+  status: "private",
   badge: "new",
   access: "credits",
   costs: { standard_image: 1, premium_image: 3, timeline: 1 },

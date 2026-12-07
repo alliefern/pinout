@@ -3,7 +3,7 @@ import { PinoutError } from "@/lib/errors";
 import { cleanText } from "../dna";
 import { STORY_MODEL } from "../models";
 import { aiMode } from "@/lib/ai/providers";
-import { PITCH_MAX, storyRequest, type StoryNode } from "../story";
+import { briefProblem, briefText, cleanBrief, emptyBrief, PITCH_MAX, storyRequest, type StoryBrief, type StoryNode } from "../story";
 import { storyProvider } from "./providers";
 import { checkPrompt } from "./check";
 import type { Studio } from "./context";
@@ -14,13 +14,18 @@ export function toNodeRows(nodes: StoryNode[]) {
 }
 
 /** Ask the story model for a plan. Throws bad_timeline (refunded by withCredits) if the reply doesn't validate. */
-export async function planStory(s: Studio, name: string, rawPitch: string, maxNodes: number) {
+export async function planStory(s: Studio, name: string, rawPitch: string, maxNodes: number, rawBrief?: unknown) {
   const pitch = cleanText(rawPitch).slice(0, PITCH_MAX);
-  await checkPrompt(pitch, "pitch");
+  const brief: StoryBrief = rawBrief === undefined ? emptyBrief() : cleanBrief(rawBrief);
+  const why = briefProblem(brief);
+  if (why) throw new PinoutError("bad_prompt", why);
+  // the model check reads the pitch and the answers, minus "Keep out" (a list of
+  // things to leave out reads like the things themselves)
+  await checkPrompt([pitch, briefText({ ...brief, avoid: "" })].filter(Boolean).join("\n"), "pitch");
   const adapter = storyProvider();
-  const plan = await adapter.generateStructured(storyRequest({ name, pitch, maxNodes }));
+  const plan = await adapter.generateStructured(storyRequest({ name, pitch, maxNodes, brief }));
   const mock = aiMode() === "mock";
-  return { pitch, plan, model: `${adapter.provider}:${adapter.modelKey}`, estCost: mock ? 0 : STORY_MODEL.estCostUsd };
+  return { pitch, brief, plan, model: `${adapter.provider}:${adapter.modelKey}`, estCost: mock ? 0 : STORY_MODEL.estCostUsd };
 }
 
 export async function entitlements(s: Studio) {

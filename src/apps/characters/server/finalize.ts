@@ -97,6 +97,13 @@ export async function finalize(admin: SupabaseClient, row: GenerationRow, now = 
     // lost the race: someone else already finished this job
     await admin.storage.from(BUCKET).remove([path]);
     await admin.from("assets").delete().eq("id", asset.id);
+    return done;
+  }
+  if (done.prompt_source === "portrait") {
+    // the new portrait replaces the old one in References. The image itself is a
+    // normal gallery image either way, so a failure here costs nobody anything.
+    const { error: pe } = await admin.rpc("set_portrait_ref", { p_user: row.user_id, p_generation: row.id });
+    if (pe) console.error("[studio] couldn't file the portrait under references", pe.message);
   }
   return done;
 }

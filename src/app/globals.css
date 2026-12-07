@@ -5505,6 +5505,21 @@ button.ship-step-empty:hover {
   .studio-card img {
     border-radius: 0;
   }
+
+  /* the prompt chat */
+  .chat-turn {
+    max-width: 92%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .chat-turn[data-role="me"] {
+    margin-left: auto;
+    max-width: 80%;
+    border-color: var(--line-strong);
+    background: var(--surface-2);
+  }
 }
 @layer components {
   /* pin a shot to its Node: a small keycap on the image corner */

@@ -79,7 +79,10 @@ export async function POST(req: NextRequest) {
   }
 }
 
-/** Remove a reference: the link, the asset row and the file. */
+/**
+ * Remove a reference: the link, the asset row and the file. The auto portrait is
+ * a generated image that also lives in the Gallery, so only its link goes.
+ */
 export async function DELETE(req: NextRequest) {
   if (!(await studioOpen())) return NextResponse.json({ code: "not_found" }, { status: 404 });
   try {
@@ -87,12 +90,17 @@ export async function DELETE(req: NextRequest) {
     const id = uuid(new URL(req.url).searchParams.get("id"));
     const { data: ref } = await s.admin
       .from("character_refs")
-      .select("id, asset_id, characters!inner(user_id)")
+      .select("id, asset_id, portrait, characters!inner(user_id)")
       .eq("id", id)
       .eq("characters.user_id", s.user.id)
-      .maybeSingle<{ id: string; asset_id: string }>();
+      .maybeSingle<{ id: string; asset_id: string; portrait: boolean }>();
     if (!ref) throw new PinoutError("not_found");
-    await removeAssets(s.admin, s.user.id, [ref.asset_id]); // the ref row cascades
+    if (ref.portrait) {
+      const { error } = await s.admin.from("character_refs").delete().eq("id", ref.id);
+      if (error) throw error;
+    } else {
+      await removeAssets(s.admin, s.user.id, [ref.asset_id]); // the ref row cascades
+    }
     return NextResponse.json({ ok: true });
   } catch (e) {
     return errorResponse(e);

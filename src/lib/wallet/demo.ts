@@ -1,6 +1,6 @@
 "use client";
 
-import { getApp } from "@/apps/registry";
+import { APPS } from "@/apps/registry";
 import { demoBackend } from "../backend/demo";
 import { PinoutError, toPinoutError } from "../errors";
 import { announceWallet, type WalletClient } from "./client";
@@ -64,7 +64,8 @@ export const demoWallet: WalletClient = {
 
   async run(appId, action, fn) {
     const uid = await me();
-    const cost = getApp(appId)?.costs[action];
+    // the price list, not who can see the app: AppHost already gated the door
+    const cost = APPS.find((a) => a.id === appId)?.costs[action];
     const idem = crypto.randomUUID();
     const charged = await update(uid, (s) => {
       const r = R.spend(s, { cost, app: appId, action, idem });

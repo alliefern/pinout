@@ -2,7 +2,7 @@ import "server-only";
 import { PinoutError } from "@/lib/errors";
 import { withCredits } from "@/lib/wallet/server";
 import { IMAGE_MODELS, MOCK_MODEL_KEY, type Tier } from "../models";
-import { buildImagePrompt, SCENE_MAX } from "../prompt";
+import { buildImagePrompt, PORTRAIT_SCENE, SCENE_MAX } from "../prompt";
 import { aiMode } from "@/lib/ai/providers";
 import { imageProviderFor } from "./providers";
 import { cleanText, parseDna } from "../dna";
@@ -15,7 +15,7 @@ export type GenerateInput = {
   characterId: string;
   scene: string;
   tier: Tier;
-  source: "node" | "library" | "custom" | "chat";
+  source: "node" | "library" | "custom" | "chat" | "portrait";
   nodeId: string | null;
   libraryPromptId: string | null;
   idem: unknown;
@@ -62,9 +62,11 @@ export async function checkLoad(s: Studio, estCost: number) {
  * failed right here, which refunds through finish_generation (once).
  */
 export async function startGeneration(s: Studio, input: GenerateInput): Promise<GenerationRow> {
-  const scene = cleanText(input.scene).slice(0, SCENE_MAX);
+  const portrait = input.source === "portrait";
+  if (portrait) input = { ...input, tier: "standard", nodeId: null, libraryPromptId: null };
+  const scene = portrait ? PORTRAIT_SCENE : cleanText(input.scene).slice(0, SCENE_MAX);
   await requireEdit(s.admin, s.user.id, input.characterId);
-  await checkPrompt(scene);
+  if (!portrait) await checkPrompt(scene);
 
   const { data: ch, error } = await s.admin.from("characters").select("id, name, dna").eq("id", input.characterId).single<{ id: string; name: string; dna: unknown }>();
   if (error || !ch) throw new PinoutError("not_found");
@@ -91,15 +93,17 @@ export async function startGeneration(s: Studio, input: GenerateInput): Promise<
   const adapter = imageProviderFor(input.tier);
   await checkLoad(s, estCost);
 
-  // locked references travel with the request, up to what the model takes
-  const { data: refs } = await s.admin
+  // locked references travel with the request, up to what the model takes. A new
+  // portrait is drawn from the DNA and uploaded photos only, never the old portrait,
+  // or every reshoot would drift further from the DNA.
+  let refQuery = s.admin
     .from("character_refs")
     .select("position, assets!inner(storage_path, moderation)")
     .eq("character_id", ch.id)
     .eq("locked", true)
-    .eq("assets.moderation", "clean")
-    .order("position")
-    .limit(model.maxRefs);
+    .eq("assets.moderation", "clean");
+  if (portrait) refQuery = refQuery.eq("portrait", false);
+  const { data: refs } = await refQuery.order("position").limit(model.maxRefs);
   const paths = (refs ?? []).map((r) => (r.assets as unknown as { storage_path: string }).storage_path);
   let refUrls: string[] = [];
   if (paths.length && !mock) {
