@@ -133,9 +133,9 @@ export const COPY = {
   checkin: "What's on your bench today?",
   emptyRoom: "Open circuit in here. Break the silence or drop what you're building.",
   rateLimit: "Signal overload. Wait a few seconds before sending again.",
-  nsfw: "Blocked. That image tripped our NSFW filter. Keep the board clean.",
-  tooLarge: "Too heavy. Keep files under 10MB.",
-  badType: "That file type isn't on the board. PNG, JPG, GIF, WebP, JSON, MD or PDF.",
+  nsfw: "Blocked. That one tripped our NSFW filter. Keep the board clean.",
+  tooLarge: "Too heavy. Files up to 10MB, videos up to 50MB.",
+  badType: "That file type isn't on the board. PNG, JPG, GIF, WebP, MP4, MOV, WebM, JSON, MD or PDF.",
   duplicate: "Already sent that one.",
   linkSpam: "Too many links at once. Ease off the URLs.",
   banned: "This account is unplugged from Gone Shipping.",
@@ -146,6 +146,16 @@ export const COPY = {
 };
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+/** Videos get more room: 50 MB is also the most the video scanner takes in one go. */
+export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+/** The scanner checks short videos in one pass; longer ones would need a slower queue. */
+export const MAX_VIDEO_SECONDS = 60;
+
+export const VIDEO_FILES: Record<string, string> = {
+  "video/mp4": "mp4",
+  "video/quicktime": "mov",
+  "video/webm": "webm",
+};
 
 export const ALLOWED_FILES: Record<string, string> = {
   "image/png": "png",
@@ -155,7 +165,11 @@ export const ALLOWED_FILES: Record<string, string> = {
   "application/json": "json",
   "text/markdown": "md",
   "application/pdf": "pdf",
+  ...VIDEO_FILES,
 };
+
+export const isVideoMime = (mime: string | null | undefined) => Boolean(mime && mime in VIDEO_FILES);
+export const maxBytesFor = (mime: string | null | undefined) => (isVideoMime(mime) ? MAX_VIDEO_BYTES : MAX_FILE_BYTES);
 
 export function formatPin(pin: number) {
   return `PIN #${String(pin).padStart(4, "0")}`;

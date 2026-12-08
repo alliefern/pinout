@@ -112,6 +112,8 @@ export interface Backend {
   listMessages(roomId: string, limit?: number): Promise<Message[]>;
   postMessage(input: PostInput): Promise<Message>;
   uploadAttachment(file: File): Promise<Attachment>;
+  /** true once the server can scan videos; until then the composer doesn't offer them */
+  videoUploadsEnabled(): Promise<boolean>;
   /** /ship's featured image from the page's social share image: copied and scanned server-side, never hotlinked */
   importShareImage(imageUrl: string): Promise<Attachment>;
   listShips(userId: string, limit?: number): Promise<Message[]>;

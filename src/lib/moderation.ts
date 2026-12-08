@@ -1,4 +1,5 @@
 import "server-only";
+import { readVideoScan, sniffVideo, type VideoMime, type VideoScan } from "./video";
 
 /* File validation + NSFW scanning for the upload pipeline. */
 
@@ -9,7 +10,8 @@ export type SniffedType =
   | "image/webp"
   | "application/pdf"
   | "application/json"
-  | "text/markdown";
+  | "text/markdown"
+  | VideoMime;
 
 /** Identify a file by its bytes, never by the name or the client's MIME type. */
 export function sniff(buf: Uint8Array, name: string): SniffedType | null {
@@ -20,6 +22,8 @@ export function sniff(buf: Uint8Array, name: string): SniffedType | null {
   if (ascii(0, "GIF87a") || ascii(0, "GIF89a")) return "image/gif";
   if (ascii(0, "RIFF") && ascii(8, "WEBP")) return "image/webp";
   if (ascii(0, "%PDF-")) return "application/pdf";
+  const video = sniffVideo(buf);
+  if (video) return video;
 
   // text formats: must be valid UTF-8 with no NUL bytes
   if (buf.includes(0)) return null;
@@ -85,4 +89,35 @@ export async function scanImage(buf: Uint8Array, name: string, mime: string): Pr
   // mock
   const blockAll = process.env.NSFW_MOCK_BLOCK_ALL === "true";
   return { blocked: blockAll || /nsfw/i.test(name), provider: "mock" };
+}
+
+/**
+ * Videos only go out when a real scanner checks them. With the mock (local
+ * development only), a filename containing "nsfw" is blocked, same as images.
+ * On production without Sightengine keys, videos are switched off entirely.
+ */
+export function videoScanReady() {
+  const provider = (process.env.NSFW_PROVIDER || "mock").toLowerCase();
+  if (provider === "sightengine") return Boolean(process.env.SIGHTENGINE_USER && process.env.SIGHTENGINE_SECRET);
+  return provider === "mock" && process.env.VERCEL_ENV !== "production" && process.env.NODE_ENV !== "production";
+}
+
+/** Nudity check for a whole video: every frame the scanner samples has to pass. */
+export async function scanVideo(buf: Uint8Array, name: string, mime: string): Promise<VideoScan & { provider: string }> {
+  const provider = (process.env.NSFW_PROVIDER || "mock").toLowerCase();
+  if (provider === "sightengine") {
+    const user = process.env.SIGHTENGINE_USER;
+    const secret = process.env.SIGHTENGINE_SECRET;
+    if (!user || !secret) throw new Error("Sightengine keys missing");
+    const form = new FormData();
+    form.append("media", new Blob([buf as BlobPart], { type: mime }), name);
+    form.append("models", "nudity-2.1");
+    form.append("api_user", user);
+    form.append("api_secret", secret);
+    const res = await fetch("https://api.sightengine.com/1.0/video/check-sync.json", { method: "POST", body: form });
+    return { ...readVideoScan(await res.json()), provider };
+  }
+  if (!videoScanReady()) throw new Error("no video scanner on this server");
+  const blocked = /nsfw/i.test(name);
+  return { blocked, provider: "mock", frames: 0, scores: { sexual_activity: blocked ? 1 : 0, sexual_display: 0, erotica: 0 } };
 }

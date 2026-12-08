@@ -8,7 +8,7 @@ const CONTACT = CONTACT_EMAIL;
 
 export default function Privacy() {
   return (
-    <LegalPage title="Privacy" updated="December 7, 2026">
+    <LegalPage title="Privacy" updated="December 8, 2026">
       <p>
         Gone Shipping is a public chat room. Anything you post in a room can be read by anyone, signed in or not. Please post like it&apos;s
         on a billboard, because it basically is.
@@ -46,6 +46,12 @@ export default function Privacy() {
           Every uploaded image is checked for nudity before anyone sees it. That check may send the image to a moderation provider
           (currently Sightengine when enabled). Blocked files are deleted. We keep a short log of blocked uploads and rate-limit hits so
           we can stop spam.
+        </p>
+        <p>
+          Videos in chat (MP4, MOV or WebM, up to 50 MB and 60 seconds) are only accepted while a real scanner is switched on. The
+          whole video goes to Sightengine, which checks frames from it for nudity before anyone sees it. If the check can&apos;t run, the
+          video is refused, never posted unchecked. Blocked videos are deleted, and the log keeps the scores and how many frames were
+          checked, not the video. Up to 5 videos an hour per person, because every check costs money.
         </p>
         <p>
           When you post a link, our server fetches that page once to build the preview (title, description, share image) and keeps it
@@ -141,7 +147,7 @@ export default function Privacy() {
           <li>Vercel hosts the website.</li>
           <li>Google and GitHub handle sign-in.</li>
           <li>YouTube and your blog&apos;s host serve the public feeds we read for a featured box. YouTube plays a featured video once a visitor presses play.</li>
-          <li>Our moderation provider scans uploaded images.</li>
+          <li>Our moderation provider (Sightengine, when switched on) scans uploaded images and every chat video.</li>
           <li>Stripe takes payments, only if you buy something.</li>
           <li>
             Anthropic (Claude) reads the text it&apos;s asked to check, summarize or write: prompts shared to the library, the chat behind a

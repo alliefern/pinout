@@ -7,8 +7,9 @@ import { backend } from "@/lib/backend";
 import type { RealtimeConnection } from "@/lib/backend/types";
 import { bus } from "@/lib/bus";
 import { parseInput, preflight } from "@/lib/commands";
-import { COPY, DEFAULT_ROOM, TYPING_LINES } from "@/lib/constants";
-import { messageFor, toPinoutError } from "@/lib/errors";
+import { COPY, DEFAULT_ROOM, isVideoMime, MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, TYPING_LINES } from "@/lib/constants";
+import { messageFor, PinoutError, toPinoutError } from "@/lib/errors";
+import { videoSeconds } from "@/lib/video";
 import { playChime, playClick, playCreak } from "@/lib/sound";
 import { withinHours } from "@/lib/time";
 import type {
@@ -778,6 +779,13 @@ export function ChatApp({ active, presenceApp }: { active: boolean; presenceApp:
   const upload = useCallback(
     async (f: File) => {
       try {
+        if (isVideoMime(f.type)) {
+          // catch the obvious no's here, before anyone waits on a 50 MB upload
+          if (!(await backend.videoUploadsEnabled())) throw new PinoutError("video_off");
+          if (f.size > MAX_VIDEO_BYTES) throw new PinoutError("too_large");
+          const secs = await videoSeconds(f);
+          if (secs !== null && secs > MAX_VIDEO_SECONDS + 0.5) throw new PinoutError("too_long");
+        }
         return await backend.uploadAttachment(f);
       } catch (e) {
         toast(toPinoutError(e).message);

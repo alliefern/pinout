@@ -4,7 +4,7 @@
 // so the preview works before Supabase is connected. Same interface as the real one.
 
 import { preflight } from "../commands";
-import { ALLOWED_FILES, FOUNDING_PINS, FRAME_IDS, MAX_FILE_BYTES } from "../constants";
+import { ALLOWED_FILES, FOUNDING_PINS, FRAME_IDS, isVideoMime, maxBytesFor } from "../constants";
 import { normalizeAvatar, normalizeBackground, normalizeHeader } from "../image";
 import { mentionsHandle } from "../mentions";
 import { describeForSummary } from "../summary";
@@ -553,12 +553,14 @@ function fileToDataUrl(file: File) {
 }
 
 async function demoUpload(file: File) {
-  if (file.size > MAX_FILE_BYTES) throw new PinoutError("too_large");
+  if (file.size > maxBytesFor(file.type)) throw new PinoutError("too_large");
   const ok = ALLOWED_FILES[file.type] || file.name.toLowerCase().endsWith(".md");
   if (!ok) throw new PinoutError("bad_type");
-  // Mock NSFW scanner: any image with "nsfw" in the filename is blocked.
-  if (file.type.startsWith("image/") && /nsfw/i.test(file.name)) throw new PinoutError("nsfw");
-  const url = file.size < 1_500_000 ? await fileToDataUrl(file) : URL.createObjectURL(file);
+  const video = isVideoMime(file.type);
+  // Mock NSFW scanner: any image or video with "nsfw" in the filename is blocked.
+  if ((file.type.startsWith("image/") || video) && /nsfw/i.test(file.name)) throw new PinoutError("nsfw");
+  // videos never fit in localStorage, so they only play for this tab
+  const url = !video && file.size < 1_500_000 ? await fileToDataUrl(file) : URL.createObjectURL(file);
   return { id: id(), url, name: file.name, mime: file.type || "text/markdown", size: file.size };
 }
 
@@ -851,6 +853,9 @@ export const demoBackend: Backend = {
     });
     pendingAttachments.set(a.id, a);
     return a;
+  },
+  async videoUploadsEnabled() {
+    return true; // the demo's pretend scanner is always "on"
   },
   async importShareImage(image) {
     // the demo has no server to copy it through, so it shows the image straight from the site
