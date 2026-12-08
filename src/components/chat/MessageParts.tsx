@@ -223,8 +223,30 @@ function ImageAttachment({ a }: { a: Attachment }) {
   );
 }
 
+function VideoAttachment({ a }: { a: Attachment }) {
+  // no autoplay, no surprise sound: it waits for a click
+  return (
+    <figure className="mt-1.5 w-fit max-w-full">
+      <video
+        src={a.url}
+        controls
+        playsInline
+        preload="metadata"
+        aria-label={a.name}
+        className="max-h-[320px] max-w-[min(480px,100%)] rounded-lg bg-black"
+        style={{ boxShadow: "0 0 0 1px var(--line)" }}
+      />
+      <figcaption className="mono mt-1 flex items-center gap-2 text-[10.5px] opacity-70">
+        <span className="truncate">{a.name}</span>
+        {a.size > 0 && <span>{a.size < 1024 * 1024 ? `${Math.max(1, Math.round(a.size / 1024))} KB` : `${(a.size / 1024 / 1024).toFixed(1)} MB`}</span>}
+      </figcaption>
+    </figure>
+  );
+}
+
 export function AttachmentView({ a }: { a: Attachment }) {
   if (a.mime.startsWith("image/")) return <ImageAttachment a={a} />;
+  if (a.mime.startsWith("video/")) return <VideoAttachment a={a} />;
   return (
     <a
       href={a.url}

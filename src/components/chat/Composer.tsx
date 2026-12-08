@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useEffect, useMemo, useRef, useState, type ClipboardEvent } from "react";
-import { ALLOWED_FILES, COPY, MAX_FILE_BYTES } from "@/lib/constants";
+import { ALLOWED_FILES, COPY, isVideoMime, MAX_FILE_BYTES, MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS } from "@/lib/constants";
 import { extractUrls, insideOpenFence } from "@/lib/commands";
 import { backend } from "@/lib/backend";
 import { activeMention } from "@/lib/mentions";
@@ -65,7 +65,19 @@ export function Composer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefill?.nonce]);
   const [att, setAtt] = useState<Attachment | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [uploading, setUploading] = useState<false | "file" | "video">(false);
+  // videos only show up in the picker once the server can scan them
+  const [videoOn, setVideoOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    backend
+      .videoUploadsEnabled()
+      .then((on) => live && setVideoOn(on))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
   const [drag, setDrag] = useState(false);
   const ta = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -156,7 +168,7 @@ export function Composer({
   }, [text]);
 
   const pick = async (f: File) => {
-    setUploading(true);
+    setUploading(isVideoMime(f.type) ? "video" : "file");
     const a = await onUpload(f);
     setUploading(false);
     if (a) setAtt(a);
@@ -220,7 +232,7 @@ export function Composer({
     }
   };
 
-  const busy = uploading || (shipStep && share.state === "grabbing");
+  const busy = Boolean(uploading) || (shipStep && share.state === "grabbing");
   const send = async (withAtt: Attachment | null) => {
     if (disabled || busy) return;
     if (!text.trim() && !withAtt) return;
@@ -378,12 +390,24 @@ export function Composer({
         {(att || uploading) && !shipStep && (
           <div className="flex items-center gap-2 border-b px-3 py-1.5" style={{ borderColor: "var(--line)" }}>
             {uploading ? (
-              <span className="mono text-[11px] text-ink-3">scanning file...</span>
+              <span className="mono text-[11px] text-ink-3" role="status">
+                {uploading === "video" ? "uploading + scanning video... this can take up to a minute" : "scanning file..."}
+              </span>
             ) : att ? (
               <>
                 {att.mime.startsWith("image/") ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={att.url} alt="" className="h-9 w-9 rounded object-cover" style={{ boxShadow: "0 0 0 1px var(--line)" }} />
+                ) : isVideoMime(att.mime) ? (
+                  <video
+                    src={att.url}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    aria-hidden
+                    className="h-9 w-14 rounded bg-black object-cover"
+                    style={{ boxShadow: "0 0 0 1px var(--line)" }}
+                  />
                 ) : (
                   <FileIcon />
                 )}
@@ -464,7 +488,9 @@ export function Composer({
             ref={fileRef}
             type="file"
             hidden
-            accept="image/png,image/jpeg,image/gif,image/webp,application/json,.json,text/markdown,.md,application/pdf"
+            accept={`image/png,image/jpeg,image/gif,image/webp,application/json,.json,text/markdown,.md,application/pdf${
+              videoOn && !shipStep ? ",video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" : ""
+            }`}
             onChange={(e) => {
               const f = e.target.files?.[0];
               e.target.value = "";
@@ -479,8 +505,12 @@ export function Composer({
             label="Attach"
             hoverLabel="Drop a file"
             onClick={() => fileRef.current?.click()}
-            disabled={disabled || uploading}
-            title={`Max ${MAX_FILE_BYTES / 1024 / 1024}MB. You can also drop a file here or paste an image.`}
+            disabled={disabled || Boolean(uploading)}
+            title={
+              videoOn
+                ? `Files up to ${MAX_FILE_BYTES / 1024 / 1024}MB, videos up to ${MAX_VIDEO_BYTES / 1024 / 1024}MB and ${MAX_VIDEO_SECONDS} sec. You can also drop a file here or paste an image.`
+                : `Max ${MAX_FILE_BYTES / 1024 / 1024}MB. You can also drop a file here or paste an image.`
+            }
           />
           )}
           {!feedbackMode && (

@@ -24,7 +24,7 @@ import type {
   Sprint,
 } from "../types";
 import type { Backend, RealtimeConnection, RealtimeHandlers } from "./types";
-import { ALLOWED_FILES, MAX_FILE_BYTES } from "../constants";
+import { ALLOWED_FILES, isVideoMime, maxBytesFor } from "../constants";
 import { mergeBuildLog } from "../buildlog";
 
 let client: SupabaseClient | null = null;
@@ -45,7 +45,10 @@ function must<T>(res: { data: T; error: unknown }): NonNullable<T> {
 }
 
 async function moderatedUpload(file: File, target: "attachment" | "avatar" | "header" | "background" | "tile" | "page") {
-  if (file.size > MAX_FILE_BYTES) throw new PinoutError("too_large");
+  const video = isVideoMime(file.type);
+  // videos only go in chat; avatars, headers and tiles stay images
+  if (video && target !== "attachment") throw new PinoutError("bad_type");
+  if (file.size > maxBytesFor(file.type)) throw new PinoutError("too_large");
   const ext = ALLOWED_FILES[file.type] || (file.name.toLowerCase().endsWith(".md") ? "md" : null);
   if (!ext) throw new PinoutError("bad_type");
   const sb = getSupabase();
@@ -284,6 +287,12 @@ export const supabaseBackend: Backend = {
     ) as Message;
   },
   uploadAttachment: (file) => moderatedUpload(file, "attachment"),
+  async videoUploadsEnabled() {
+    // the server only says yes when every video can be scanned before it posts
+    const res = await fetch("/api/moderate", { cache: "no-store" }).catch(() => null);
+    const json = res?.ok ? await res.json().catch(() => ({})) : {};
+    return json.video === true;
+  },
   importShareImage: (image) => authedPost<Attachment>("/api/ship-image", { image }),
   async listBuildLog(userId, limit = 30) {
     const sb = getSupabase();

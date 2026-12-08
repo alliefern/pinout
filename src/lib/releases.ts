@@ -15,6 +15,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-08-chat-videos",
+    date: "2026-12-08",
+    title: "Roll the tape",
+    notes: [
+      "Videos in chat: MP4, MOV or WebM, up to 60 seconds and 50 MB. Attach, drop or pick one like any other file, and it plays right in the message. No autoplay, no surprise audio at 2am.",
+      "Every video gets scanned for nudity before it posts. No scanner, no videos: until that's switched on, the picker just won't offer them.",
+      "Up to 5 videos an hour each. Scanning costs real money per frame, and we'd like to keep the lights on.",
+    ],
+    data: "New: when you post a video, the whole file is sent to our moderation provider (Sightengine) to be checked before anyone sees it. We keep the video in our storage like any other attachment, and delete it when you delete the message or your account. Blocked videos are deleted; we keep a short log with the scores, not the video.",
+  },
+  {
     id: "2026-12-07-friend-space",
     date: "2026-12-07",
     title: "Thanks for the add",

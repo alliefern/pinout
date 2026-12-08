@@ -1,9 +1,13 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 import { getAdminSupabase, supabaseConfigured } from "@/lib/supabase/server";
 import { sweepStorage } from "@/lib/storageCleanup";
-import { scanImage, sniff } from "@/lib/moderation";
+import { scanImage, scanVideo, sniff, videoScanReady } from "@/lib/moderation";
+import { isTooLongError } from "@/lib/video";
+import { MAX_VIDEO_BYTES } from "@/lib/constants";
 
 export const runtime = "nodejs";
+// a 50 MB video has to come down from quarantine, through the scanner and back up
+export const maxDuration = 60;
 
 const MAX = 10 * 1024 * 1024;
 const MAX_AVATAR = 2 * 1024 * 1024;
@@ -12,6 +16,11 @@ const PROFILE_TARGETS = new Set(["avatar", "header", "background", "tile", "page
 
 function fail(code: string, status = 422) {
   return NextResponse.json({ code }, { status });
+}
+
+/** The composer asks this before offering videos, so nobody uploads 50 MB just to hear "not yet". */
+export async function GET() {
+  return NextResponse.json({ video: supabaseConfigured && videoScanReady() }, { headers: { "cache-control": "no-store" } });
 }
 
 /**
@@ -57,7 +66,7 @@ export async function POST(req: NextRequest) {
   const buf = new Uint8Array(await dl.data.arrayBuffer());
 
   const profileImage = PROFILE_TARGETS.has(target ?? "");
-  if (buf.byteLength > (profileImage ? MAX_AVATAR : MAX)) {
+  if (buf.byteLength > (profileImage ? MAX_AVATAR : MAX_VIDEO_BYTES)) {
     await drop();
     await log("too_large", { size: buf.byteLength });
     return fail("too_large");
@@ -68,6 +77,47 @@ export async function POST(req: NextRequest) {
     await drop();
     await log("bad_type", {});
     return fail("bad_type");
+  }
+  const isVideo = mime.startsWith("video/");
+  // only videos get the bigger allowance
+  if (!isVideo && buf.byteLength > MAX) {
+    await drop();
+    await log("too_large", { size: buf.byteLength });
+    return fail("too_large");
+  }
+
+  if (isVideo) {
+    // no scanner, no videos: they never go out unchecked
+    if (!videoScanReady()) {
+      await drop();
+      return fail("video_off", 403);
+    }
+    // each video costs a scan per sampled frame, so keep it to 5 an hour per person
+    const hourAgo = new Date(Date.now() - 60 * 60_000).toISOString();
+    const { count: videos } = await admin
+      .from("attachments")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", uid)
+      .like("mime", "video/%")
+      .gte("created_at", hourAgo);
+    if ((videos ?? 0) >= 5) {
+      await drop();
+      await log("rate_limit", { kind: "video" });
+      return fail("video_limit", 429);
+    }
+    try {
+      const scan = await scanVideo(buf, fileName, mime);
+      if (scan.blocked) {
+        await drop();
+        await log("nsfw", { provider: scan.provider, scores: scan.scores, frames: scan.frames });
+        return fail("nsfw");
+      }
+    } catch (e) {
+      // fail closed, same as images
+      await drop();
+      await log("scan_error", { error: String(e).slice(0, 300), video: true });
+      return isTooLongError(e) ? fail("too_long") : fail("unknown", 502);
+    }
   }
 
   if (mime.startsWith("image/")) {

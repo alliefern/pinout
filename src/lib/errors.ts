@@ -55,6 +55,9 @@ export type PinoutErrorCode =
   | "unknown_subscription"
   | "bad_source"
   | "no_feed"
+  | "video_off"
+  | "too_long"
+  | "video_limit"
   | "unknown";
 
 export class PinoutError extends Error {
@@ -83,6 +86,12 @@ export function messageFor(code: PinoutErrorCode): string {
       return COPY.nsfw;
     case "too_large":
       return COPY.tooLarge;
+    case "video_off":
+      return "Videos aren't switched on yet. They go live once every one can be checked before it posts.";
+    case "too_long":
+      return "Keep videos to 60 seconds or less.";
+    case "video_limit":
+      return "That's 5 videos this hour. Give it a bit before the next one.";
     case "bad_type":
       return COPY.badType;
     case "handle_taken":
@@ -177,6 +186,9 @@ export function messageFor(code: PinoutErrorCode): string {
 }
 
 const KNOWN: PinoutErrorCode[] = [
+  "video_off",
+  "too_long",
+  "video_limit",
   "rate_limit",
   "duplicate",
   "link_spam",
